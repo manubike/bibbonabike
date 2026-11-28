@@ -275,6 +275,9 @@
         <button id="startLv4Btn" type="button" class="w-full py-3 px-5 rounded-2xl bg-gradient-to-r from-rose-600 via-amber-500 to-yellow-400 hover:brightness-110 active:scale-95 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wider shadow-xl transition cursor-pointer">
           🐗 Livello 4 · Massa Marittima &amp; Pappardelle
         </button>
+        <button id="startLv5Btn" type="button" class="w-full py-3 px-5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-rose-500 to-amber-400 hover:brightness-110 active:scale-95 text-white font-black text-xs sm:text-sm uppercase tracking-wider shadow-xl transition cursor-pointer">
+          🕊️ Livello 5 · Livorno GTA Style (Centro)
+        </button>
       </div>
     </div>
   </div>
@@ -455,6 +458,7 @@
       const startLv2Btn = document.getElementById('startLv2Btn');
       const startLv3Btn = document.getElementById('startLv3Btn');
       const startLv4Btn = document.getElementById('startLv4Btn');
+      const startLv5Btn = document.getElementById('startLv5Btn');
 
       const victoryScreen = document.getElementById('victoryScreen');
       const victoryCard = document.getElementById('victoryCard');
@@ -501,6 +505,7 @@
       const COURSE_LENGTH_LV2 = 28000;
       const COURSE_LENGTH_LV3 = 30000;
       const COURSE_LENGTH_LV4 = 32000;
+      const COURSE_LENGTH_LV5 = 34000;
       const END_STOP_DURATION = 10.0;
       const BELVEDERE_PAUSE_DURATION = 5.0;
 
@@ -541,7 +546,7 @@
         'Boia dé, che serpentone a Massa Marittima!',
         'Piega a foho in curva e giù dar salto, dé!',
         'Sento già i’ profumo delle pappardelle ar cinghiale, boia dé!',
-        'Gasse aperto verso Bike Garage and more, via su, grullo!'
+        'Gasse aperto verso Bike Garage and more, via su, sei scemo!'
       ];
 
       const MAGONA_BERM_NAMES = [
@@ -565,15 +570,15 @@
       ];
 
       const LIVORNESE_BOAR_HITS = [
-        '“Boia dé, ma o che tu se’ un cinghiale o ‘na ruspa, grullo?!”',
+        '“Boia dé, ma o che tu se’ un cinghiale o ‘na ruspa, sei scemo?!”',
         '“O maiale d’un cinghiale, levati dar sentiero di ‘ulo, boia dé!”',
         '“Allora un ci siamo, o bestia! Ti mando a fa’ in sugo con le pappardelle, dé!”'
       ];
 
       const LIVORNESE_CONTROSENSO_INSULTS = [
-        '“Ma o che tu se’ grullo fritto, o ciclista d’un cazzo?! Tu va’ controsenso, boia dé!”',
+        '“Ma o che tu se’ sei scemo fritto, o ciclista d’un cazzo?! Tu va’ controsenso, boia dé!”',
         '“O coglione, ma o un tu lo vedi che tu se’ controsenso?! Levati di ‘ulo, boia dé!”',
-        '“Ma o che tu c’hai i’ cervello ne’ ‘ulo a venì controsenso così, grullo?!”',
+        '“Ma o che tu c’hai i’ cervello ne’ ‘ulo a venì controsenso così, sei scemo?!”',
         '“Boia dé, o rincoglionito, gira la bici che qui si scende, ‘un si sale controsenso!”'
       ];
 
@@ -594,8 +599,8 @@
         },
         {
           name: 'Gino della Venezia', role: 'Barcaiolo der Fosso', avatar: '⚓', shirt: '#f59e0b', pants: '#0f172a', hair: '#1e293b',
-          quote: '“Ir mi’ nonno con la Graziella andava più forte di te, grullo!”',
-          replies: ['“Tingiti meno i ’apelli, dé!”', '“Ma icché tu dici, o grullo! Guarda come vola, boia dé!”']
+          quote: '“Ir mi’ nonno con la Graziella andava più forte di te, sei scemo!”',
+          replies: ['“Tingiti meno i ’apelli, dé!”', '“Ma icché tu dici, o sei scemo! Guarda come vola, boia dé!”']
         },
         {
           name: 'Sora Tosca', role: 'Signora der Lungomare', avatar: '👒', shirt: '#ec4899', pants: '#4c1d95', hair: '#e2e8f0',
@@ -608,19 +613,19 @@
           replies: ['“Prima vado a fammi ir gelato all’Orizzonte, boia dé!”', '“Dopo ir quinto Belvedere torno a magnà, dé!”']
         },
         {
-          name: 'Il Grullo d’Ardenza', role: 'Ciclista della Domenica', avatar: '🚴', shirt: '#10b981', pants: '#111827', hair: '#78350f',
+          name: 'Il Sei scemo d’Ardenza', role: 'Ciclista della Domenica', avatar: '🚴', shirt: '#10b981', pants: '#111827', hair: '#78350f',
           quote: '“Allora un ci siamo! La salita della collinetta un tu la reggi, dé!”',
-          replies: ['“O sveglia! Questa c’ha ir motore, un è mica come la tua, dé!”', '“Boia dé, stammi a ruota se tu ci riesci, grullo!”']
+          replies: ['“O sveglia! Questa c’ha ir motore, un è mica come la tua, dé!”', '“Boia dé, stammi a ruota se tu ci riesci, sei scemo!”']
         },
         {
           name: 'Tiziano der Bagno Pancaldi', role: 'Bagnino der Viale', avatar: '🛟', shirt: '#eab308', pants: '#991b1b', hair: '#0f172a',
           quote: '“Oh fenomenoooo, guarda che qui un si fanno le impennate, dé!”',
-          replies: ['“Tingiti meno i ’apelli, dé!”', '“Boia dé, guarda e impara, grullo!”']
+          replies: ['“Tingiti meno i ’apelli, dé!”', '“Boia dé, guarda e impara, sei scemo!”']
         },
         {
           name: 'Lillo der Mercato', role: 'Fruttivendolo Centrale', avatar: '🍉', shirt: '#16a34a', pants: '#1e293b', hair: '#64748b',
           quote: '“Icché tu c’hai nella borraccia, l’acqua der Fosso Reale, dé?”',
-          replies: ['“C’ho la benzina der livornese vero, boia dé!”', '“Pensa a pesà i cocomeri, via su, grullo!”']
+          replies: ['“C’ho la benzina der livornese vero, boia dé!”', '“Pensa a pesà i cocomeri, via su, sei scemo!”']
         },
         {
           name: 'Mirella d’Antignano', role: 'Turista Scettica', avatar: '🕶️', shirt: '#8b5cf6', pants: '#1e1b4b', hair: '#facc15',
@@ -658,7 +663,7 @@
           forkColor: '#f97316',
           frameLight: '#fb923c',
           frameDark: '#7c2d12',
-          lureQuote: '“Dai un tiro solo prima der canalone, grullo!”',
+          lureQuote: '“Dai un tiro solo prima der canalone, sei scemo!”',
           escapeQuote: '“No se… poi rigozzo, dé!”'
         },
         {
@@ -686,7 +691,7 @@
           frameLight: '#facc15',
           frameDark: '#713f12',
           lureQuote: '“Oh fenomenoooo, piglia due tiri prima der salto, dé!”',
-          escapeQuote: '“No, mi vengono i vortici, grullo!”'
+          escapeQuote: '“No, mi vengono i vortici, sei scemo!”'
         },
         {
           name: 'Torbobiker Faina',
@@ -703,7 +708,7 @@
           forkColor: '#3b82f6',
           frameLight: '#60a5fa',
           frameDark: '#1e3a8a',
-          lureQuote: '“Dove tu scappi così a rotta di collo, grullo?”',
+          lureQuote: '“Dove tu scappi così a rotta di collo, sei scemo?”',
           escapeQuote: '“Ma ti levi di ‘ulo, via su!”'
         },
         {
@@ -713,7 +718,7 @@
           frameLight: '#34d399',
           frameDark: '#064e3b',
           lureQuote: '“Fèrmati due minuti sotto le sughere, via su, dé!”',
-          escapeQuote: '“O grullo, io tiro dritto in baracchina, dé!”'
+          escapeQuote: '“O sei scemo, io tiro dritto in baracchina, dé!”'
         },
         {
           name: 'Torbobiker Moro',
@@ -736,7 +741,7 @@
       ];
 
       const RIDER_QUIPS_LV1 = [
-        'Boia dé, che spettacolo!', 'Che gasse, dé!', 'O svegliaaa, grullo!',
+        'Boia dé, che spettacolo!', 'Che gasse, dé!', 'O svegliaaa, sei scemo!',
         'Che stile l’Orbea, dé!', 'Forza Livorno, boia dé!', 'Via su verso l’Orizzonte, dé!', 'Boia dé, che vista!'
       ];
 
@@ -950,6 +955,55 @@
             gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
             osc.start(now);
             osc.stop(now + 0.66);
+          } else if (type === 'pigeon') {
+            const osc = ctxNow.createOscillator();
+            const gain = ctxNow.createGain();
+            osc.connect(gain);
+            gain.connect(ctxNow.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(690, now);
+            osc.frequency.exponentialRampToValueAtTime(1220, now + 0.055);
+            osc.frequency.exponentialRampToValueAtTime(490, now + 0.13);
+            gain.gain.setValueAtTime(0.13, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.145);
+            osc.start(now);
+            osc.stop(now + 0.15);
+          } else if (type === 'greet') {
+            const osc = ctxNow.createOscillator();
+            const gain = ctxNow.createGain();
+            osc.connect(gain);
+            gain.connect(ctxNow.destination);
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(587.33, now);
+            osc.frequency.setValueAtTime(880, now + 0.075);
+            gain.gain.setValueAtTime(0.10, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
+            osc.start(now);
+            osc.stop(now + 0.21);
+          } else if (type === 'ram') {
+            const osc = ctxNow.createOscillator();
+            const gain = ctxNow.createGain();
+            osc.connect(gain);
+            gain.connect(ctxNow.destination);
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(185, now);
+            osc.frequency.linearRampToValueAtTime(88, now + 0.18);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+            osc.start(now);
+            osc.stop(now + 0.20);
+          } else if (type === 'bell') {
+            const osc = ctxNow.createOscillator();
+            const gain = ctxNow.createGain();
+            osc.connect(gain);
+            gain.connect(ctxNow.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1318.5, now);
+            osc.frequency.setValueAtTime(1567.98, now + 0.055);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            osc.start(now);
+            osc.stop(now + 0.23);
           }
         } catch (err) {
           // Ignora errori audio su browser restrittivi
@@ -987,6 +1041,9 @@
         paniniCount: 0,
         lv4JumpsCount: 0,
         lv4BonusCount: 0,
+        lv5PigeonsSquashed: 0,
+        lv5FriendlyGreetings: 0,
+        lv5RamHits: 0,
         panoramaTimer: 0,
         currentBelvedere: null,
         endStopTimer: 0,
@@ -1044,8 +1101,12 @@
       let lv4Obstacles = [];
       let lv4Bonuses = [];
       let lv4Trees = [];
+      let lv5Traffic = [];
+      let lv5Pigeons = [];
+      let lv5SplatEffects = [];
 
       function getCourseLength() {
+        if (state.level === 5) return COURSE_LENGTH_LV5;
         if (state.level === 4) return COURSE_LENGTH_LV4;
         if (state.level === 3) return COURSE_LENGTH_LV3;
         return state.level === 2 ? COURSE_LENGTH_LV2 : COURSE_LENGTH_LV1;
@@ -1123,6 +1184,10 @@
           return y;
         }
 
+        if (state.level === 5) {
+          return Math.sin(worldX * 0.0009) * 5 + Math.cos(worldX * 0.0021) * 3;
+        }
+
         let y = Math.sin(worldX * 0.0016) * 14 + Math.cos(worldX * 0.0007) * 10;
         for (let i = 0; i < BELVEDERE_SPOTS.length; i++) {
           const spot = BELVEDERE_SPOTS[i];
@@ -1149,7 +1214,9 @@
         const lv = state.level;
         if (hudLevelPill) {
           hudLevelPill.textContent = 'LV ' + lv;
-          if (lv === 4) {
+          if (lv === 5) {
+            hudLevelPill.className = 'px-1.5 py-0.5 rounded-md bg-fuchsia-500/25 border border-fuchsia-400/40 text-[9px] font-black text-fuchsia-300 uppercase';
+          } else if (lv === 4) {
             hudLevelPill.className = 'px-1.5 py-0.5 rounded-md bg-rose-500/25 border border-rose-400/40 text-[9px] font-black text-rose-300 uppercase';
           } else if (lv === 3) {
             hudLevelPill.className = 'px-1.5 py-0.5 rounded-md bg-amber-500/25 border border-amber-400/40 text-[9px] font-black text-amber-300 uppercase';
@@ -1160,7 +1227,9 @@
           }
         }
         if (hudLocationLabel) {
-          if (lv === 4) {
+          if (lv === 5) {
+            hudLocationLabel.textContent = 'Centro Livorno · GTA Style';
+          } else if (lv === 4) {
             hudLocationLabel.textContent = 'Massa Marittima · Canyon & Trail';
           } else if (lv === 3) {
             hudLocationLabel.textContent = 'Macchia della Magona · Bibbona';
@@ -1180,6 +1249,9 @@
           } else if (lv === 3) {
             switchLevelHudBtn.textContent = '🐗 Lv.4';
             switchLevelHudBtn.title = 'Passa ar Livello 4 (Massa Marittima)';
+          } else if (lv === 4) {
+            switchLevelHudBtn.textContent = '🕊️ Lv.5';
+            switchLevelHudBtn.title = 'Passa ar Livello 5 (Livorno GTA Style)';
           } else {
             switchLevelHudBtn.textContent = '🌊 Lv.1';
             switchLevelHudBtn.title = 'Passa ar Livello 1 (Lungomare)';
@@ -1211,12 +1283,12 @@
         for (let m = 0; m < 4; m++) {
           const mBadge = document.getElementById('milestone' + m);
           if (mBadge) {
-            mBadge.textContent = lv === 4 ? '🚀' : (lv === 3 ? '🥖' : (lv === 2 ? '🌲' : String(m + 1)));
+            mBadge.textContent = lv === 5 ? '🕊️' : (lv === 4 ? '🚀' : (lv === 3 ? '🥖' : (lv === 2 ? '🌲' : String(m + 1))));
           }
         }
         const endBadge = document.getElementById('milestone4');
         if (endBadge) {
-          endBadge.textContent = lv === 4 ? '🍝' : (lv === 3 ? '🍺' : (lv === 2 ? '🍹' : '🍦'));
+          endBadge.textContent = lv === 5 ? '🏙️' : (lv === 4 ? '🍝' : (lv === 3 ? '🍺' : (lv === 2 ? '🍹' : '🍦')));
         }
       }
 
@@ -1467,6 +1539,61 @@
               scale: 0.85 + ((z * 11) % 35) / 100
             });
           }
+        } else if (state.level === 5) {
+          lv5Traffic = [];
+          lv5Pigeons = [];
+          lv5SplatEffects = [];
+
+          const hostileQuotes = [
+            '“O sei scemo, ti metto sotto co’ la macchina!”',
+            '“Levati di ‘ulo, o ciclista, che ti spiano!”',
+            '“Boia dé, t’ho preso la mira in centro!”'
+          ];
+          const friendlyQuotes = [
+            '“Boia dé, grande Olmetto! Via su a foho!”',
+            '“Bella pe’ te in centro a Livorno, dé!”',
+            '“Che stile sull’Orbea, boia dé, saluti!”'
+          ];
+          const carColors = ['#ef4444', '#f97316', '#111827', '#38bdf8', '#facc15', '#22c55e', '#a855f7'];
+
+          for (let x = 1400; x < COURSE_LENGTH_LV5 - 1200; x += 1550) {
+            const idx = Math.floor(x / 1550);
+            const isHostile = (idx % 2 === 0);
+            lv5Traffic.push({
+              id: idx,
+              x: x,
+              vx: isHostile ? (-245 - (idx % 3) * 35) : (-120 - (idx % 2) * 30),
+              behavior: isHostile ? 'HOSTILE' : 'FRIENDLY',
+              color: carColors[idx % carColors.length],
+              wheelAngle: idx * 0.5,
+              quote: isHostile
+                ? hostileQuotes[idx % hostileQuotes.length]
+                : friendlyQuotes[idx % friendlyQuotes.length],
+              acted: false,
+              alertShown: false
+            });
+          }
+
+          for (let x = 650; x < COURSE_LENGTH_LV5 - 700; x += 560) {
+            const pIdx = Math.floor(x / 780);
+            lv5Pigeons.push({
+              id: pIdx,
+              baseX: x,
+              x: x,
+              vx: ((pIdx % 2 === 0) ? -1 : 1) * (35 + (pIdx % 3) * 14),
+              hopPhase: pIdx * 1.3,
+              wingPhase: pIdx * 0.8,
+              squashed: false
+            });
+          }
+
+          for (let x = 300; x < COURSE_LENGTH_LV5 + 500; x += 340) {
+            sceneryItems.push({
+              x: x,
+              type: (Math.floor(x / 340) % 2 === 0) ? 'palazzo' : 'lamp',
+              scale: 0.9 + ((x * 13) % 25) / 100
+            });
+          }
         }
       }
 
@@ -1488,13 +1615,18 @@
         state.paniniCount = 0;
         state.lv4JumpsCount = 0;
         state.lv4BonusCount = 0;
+        state.lv5PigeonsSquashed = 0;
+        state.lv5FriendlyGreetings = 0;
+        state.lv5RamHits = 0;
         state.panoramaTimer = 0;
         state.currentBelvedere = null;
         state.endStopTimer = 0;
         state.activeNpc = null;
         state.vortexTimer = 0;
 
-        if (state.level === 4) {
+        if (state.level === 5) {
+          state.quipText = 'Centro di Livorno GTA style! Schiaccia i piccioni, occhio a chi ti mette sotto e rispondi ai saluti!';
+        } else if (state.level === 4) {
           state.quipText = 'Massa Marittima, boia dé! Sterza sulle curve, salta i kick e via alle pappardelle!';
         } else if (state.level === 3) {
           state.quipText = 'Macchia della Magona, boia dé! Salta pe’ i panini e occhio ai grulli controsenso!';
@@ -1507,7 +1639,7 @@
 
         state.bike.x = 200;
         state.bike.y = getGroundY(200);
-        state.bike.vx = state.level === 4 ? 520 : ((state.level === 2 || state.level === 3) ? 230 : 0);
+        state.bike.vx = state.level === 4 ? 520 : ((state.level === 2 || state.level === 3 || state.level === 5) ? 210 : 0);
         state.bike.vy = 0;
         state.bike.onGround = true;
         state.bike.wheelAngle = 0;
@@ -1552,6 +1684,12 @@
           startGame(4);
         });
       }
+      if (startLv5Btn) {
+        startLv5Btn.addEventListener('click', function () {
+          playSound('bell');
+          startGame(5);
+        });
+      }
       if (restartBtn) {
         restartBtn.addEventListener('click', function () {
           playSound('ui');
@@ -1561,14 +1699,14 @@
       if (nextLevelBtn) {
         nextLevelBtn.addEventListener('click', function () {
           playSound('ui');
-          const nextLv = state.level === 1 ? 2 : (state.level === 2 ? 3 : (state.level === 3 ? 4 : 1));
+          const nextLv = state.level === 1 ? 2 : (state.level === 2 ? 3 : (state.level === 3 ? 4 : (state.level === 4 ? 5 : 1)));
           startGame(nextLv);
         });
       }
       if (switchLevelHudBtn) {
         switchLevelHudBtn.addEventListener('click', function () {
           playSound('ui');
-          const nextLv = state.level === 1 ? 2 : (state.level === 2 ? 3 : (state.level === 3 ? 4 : 1));
+          const nextLv = state.level === 1 ? 2 : (state.level === 2 ? 3 : (state.level === 3 ? 4 : (state.level === 4 ? 5 : 1)));
           startGame(nextLv);
         });
       }
@@ -1790,7 +1928,7 @@
           if (finalMetricLabel) finalMetricLabel.textContent = 'Panini Presi';
           if (finalBelvedereEl) finalBelvedereEl.textContent = state.paniniCount + ' / ' + paniniItems.length;
           if (nextLevelBtn) nextLevelBtn.textContent = '🐗 Vai ar Livello 4 · Massa Marittima!';
-        } else {
+        } else if (state.level === 4) {
           if (victoryCard) victoryCard.className = 'glass-hud rounded-3xl p-6 sm:p-8 max-w-md w-full text-center shadow-2xl border-2 border-rose-400/80';
           if (victoryEmoji) victoryEmoji.textContent = '🍝🐗🏆';
           if (victoryBadge) {
@@ -1801,6 +1939,18 @@
           if (victoryDesc) victoryDesc.textContent = 'Hai domato le curve e i salti der trail di Massa Marittima e sei arrivato da Bike Garage and more dove ti aspettano le pappardelle ar cinghiale fumanti, boia dé!';
           if (finalMetricLabel) finalMetricLabel.textContent = 'Salti & Bonus';
           if (finalBelvedereEl) finalBelvedereEl.textContent = (state.lv4JumpsCount + state.lv4BonusCount) + ' / ' + (lv4Ramps.length + lv4Bonuses.length);
+          if (nextLevelBtn) nextLevelBtn.textContent = '🕊️ Vai ar Livello 5 · Livorno GTA Style!';
+        } else {
+          if (victoryCard) victoryCard.className = 'glass-hud rounded-3xl p-6 sm:p-8 max-w-md w-full text-center shadow-2xl border-2 border-fuchsia-400/80';
+          if (victoryEmoji) victoryEmoji.textContent = '🕊️🏙️🏆';
+          if (victoryBadge) {
+            victoryBadge.className = 'inline-block px-3 py-1 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/40 text-fuchsia-300 text-[11px] font-black uppercase tracking-wider mb-2';
+            victoryBadge.textContent = 'Centro di Livorno · GTA Style!';
+          }
+          if (victoryTitle) victoryTitle.textContent = 'RE DER CENTRO, BOIA DÉ!';
+          if (victoryDesc) victoryDesc.textContent = 'Hai sfrecciato sull’Orbea nel centro di Livorno tra chi provava a metterti sotto e chi ti salutava, schiacciando i piccioni a foho, dé!';
+          if (finalMetricLabel) finalMetricLabel.textContent = 'Piccioni & Saluti';
+          if (finalBelvedereEl) finalBelvedereEl.textContent = state.lv5PigeonsSquashed + ' 🕊️ · ' + state.lv5FriendlyGreetings + ' 👋';
           if (nextLevelBtn) nextLevelBtn.textContent = '🌊 Torna ar Livello 1 · Lungomare';
         }
 
@@ -2094,12 +2244,18 @@
             nextLandmarkText.textContent = '🥖 Panini: ' + state.paniniCount + '/' + paniniItems.length + ' · Sponde: ' + state.bermCarvedCount + '/' + magonaBerms.length + ' · Birra Garage';
           }
           if (nextLandmarkDist) nextLandmarkDist.textContent = distGarage + ' m';
-        } else {
+        } else if (state.level === 4) {
           const distMassa = Math.max(0, Math.round((COURSE_LENGTH_LV4 - state.bike.x) / 10));
           if (nextLandmarkText) {
             nextLandmarkText.textContent = '🐗 Salti: ' + state.lv4JumpsCount + '/' + lv4Ramps.length + ' · Bonus: ' + state.lv4BonusCount + ' · Bike Garage & Pappardelle';
           }
           if (nextLandmarkDist) nextLandmarkDist.textContent = distMassa + ' m';
+        } else {
+          const distCentro = Math.max(0, Math.round((COURSE_LENGTH_LV5 - state.bike.x) / 10));
+          if (nextLandmarkText) {
+            nextLandmarkText.textContent = '🕊️ Piccioni: ' + state.lv5PigeonsSquashed + '/' + lv5Pigeons.length + ' · Saluti: ' + state.lv5FriendlyGreetings + ' · Centro Livorno GTA';
+          }
+          if (nextLandmarkDist) nextLandmarkDist.textContent = distCentro + ' m';
         }
       }
 
@@ -2182,7 +2338,7 @@
             state.bike.laneX = Math.max(-165, Math.min(165, state.bike.laneX));
             state.bike.vx *= Math.pow(0.28, dt);
             if (state.quipTimer <= 0 && Math.random() < dt * 4) {
-              state.quipText = 'Boia dé, rientra ner sentiero di Massa, grullo!';
+              state.quipText = 'Boia dé, rientra ner sentiero di Massa, sei scemo!';
               state.quipTimer = 1.4;
             }
           }
@@ -2256,7 +2412,7 @@
                   playSound('dizzy');
                   state.quipText = obs.type === 'boar'
                     ? 'O cinghiale di Massa, levati dar trail di ‘ulo, boia dé!'
-                    : 'Boia dé, che tronco in mezzo alla curva, grullo!';
+                    : 'Boia dé, che tronco in mezzo alla curva, sei scemo!';
                   state.quipTimer = 2.1;
                 }
               } else if (state.bike.x > obs.z + 35) {
@@ -2298,6 +2454,7 @@
         // =====================================================================
         const isLv2 = state.level === 2;
         const isLv3 = state.level === 3;
+        const isLv5 = state.level === 5;
         const isTrail = isLv2 || isLv3;
         const dizzyFactor = state.vortexTimer > 0 ? 0.62 : 1.0;
         const maxSpeed = (keys.turbo ? (isTrail ? 850 : 760) : (isTrail ? 630 : 510)) * dizzyFactor;
@@ -2357,7 +2514,13 @@
           playSound('turbo');
         }
         if (state.quipTimer <= 0 && state.bike.vx > 410 && Math.random() < dt * 0.24) {
-          const quipPool = isLv3 ? RIDER_QUIPS_LV3 : (isLv2 ? RIDER_QUIPS_LV2 : RIDER_QUIPS_LV1);
+          const RIDER_QUIPS_LV5 = [
+            'Boia dé, gasse aperto in centro a Livorno!',
+            'Schiaccia i piccioni e occhio alle macchine, dé!',
+            'Via Grande a foho sull’Orbea, sei scemo!',
+            'Che stile GTA a Livorno centro, boia dé!'
+          ];
+          const quipPool = isLv5 ? RIDER_QUIPS_LV5 : (isLv3 ? RIDER_QUIPS_LV3 : (isLv2 ? RIDER_QUIPS_LV2 : RIDER_QUIPS_LV1));
           state.quipText = quipPool[Math.floor(Math.random() * quipPool.length)];
           state.quipTimer = 2.2;
         }
@@ -2381,7 +2544,7 @@
           }
         }
 
-        if (!isLv2 && !isLv3) {
+        if (!isLv2 && !isLv3 && !isLv5) {
           for (let i = 0; i < npcs.length; i++) {
             const npc = npcs[i];
             if (!npc.talked && Math.abs(state.bike.x - npc.x) < 48) {
@@ -2432,7 +2595,7 @@
                 obs.hit = true;
                 state.bike.vx *= 0.45;
                 spawnDust(obs.x, getGroundY(obs.x), 8, 'rgba(120, 83, 52, 0.85)');
-                state.quipText = 'Boia dé, o che radice era, grullo?!';
+                state.quipText = 'Boia dé, o che radice era, sei scemo?!';
                 state.quipTimer = 1.6;
               }
             }
@@ -2566,7 +2729,7 @@
                 berm.missed = true;
                 state.bike.vx *= 0.65;
                 spawnDust(berm.x, getGroundY(berm.x), 9, 'rgba(146, 102, 68, 0.8)');
-                state.quipText = 'Troppo lungo in sponda, o grullo! Frena prima, dé!';
+                state.quipText = 'Troppo lungo in sponda, o sei scemo! Frena prima, dé!';
                 state.quipTimer = 2.0;
                 playSound('dizzy');
               } else if (dx > 45) {
@@ -2621,7 +2784,7 @@
                 wc.resolved = true;
                 state.score += 180;
                 playSound('escape');
-                state.quipText = 'Saltato i’ grullo controsenso, dé! (+180 pts)';
+                state.quipText = 'Saltato i’ sei scemo controsenso, dé! (+180 pts)';
                 state.quipTimer = 2.0;
               } else {
                 wc.resolved = true;
@@ -2640,6 +2803,114 @@
             state.bike.x = COURSE_LENGTH_LV3;
             state.bike.vx = 0;
             state.bike.y = getGroundY(COURSE_LENGTH_LV3);
+            state.cameraBaseY = state.bike.y;
+            state.bike.onGround = true;
+            state.bike.pitch = 0;
+            state.score += 500;
+            state.mode = 'END_STOP';
+            state.endStopTimer = END_STOP_DURATION;
+            const endBadge = document.getElementById('milestone4');
+            if (endBadge) {
+              endBadge.classList.remove('bg-slate-900');
+              endBadge.classList.add('bg-amber-400', 'text-slate-950');
+            }
+            resetKeys();
+            playSound('gelato');
+          }
+        } else if (state.level === 5) {
+          for (let sp = lv5SplatEffects.length - 1; sp >= 0; sp--) {
+            lv5SplatEffects[sp].life -= dt;
+            if (lv5SplatEffects[sp].life <= 0) lv5SplatEffects.splice(sp, 1);
+          }
+
+          for (let m = 0; m < 4; m++) {
+            const secX = ((m + 1) / 5) * COURSE_LENGTH_LV5;
+            if (state.bike.x >= secX) {
+              const badge = document.getElementById('milestone' + m);
+              if (badge) {
+                badge.classList.remove('bg-slate-900');
+                badge.classList.add('bg-amber-400', 'text-slate-950');
+              }
+            }
+          }
+
+          for (let p = 0; p < lv5Pigeons.length; p++) {
+            const pig = lv5Pigeons[p];
+            if (pig.squashed) continue;
+            pig.x += pig.vx * dt;
+            if (Math.abs(pig.x - pig.baseX) > 95) {
+              pig.vx = -pig.vx;
+            }
+            pig.hopPhase += dt * 7;
+            pig.wingPhase += dt * 11;
+
+            const dx = Math.abs(state.bike.x - pig.x);
+            const heightAboveGround = getGroundY(pig.x) - state.bike.y;
+            if (dx < 36 && heightAboveGround < 28) {
+              pig.squashed = true;
+              state.lv5PigeonsSquashed++;
+              state.score += 150;
+              playSound('pigeon');
+              lv5SplatEffects.push({ x: pig.x, y: getGroundY(pig.x) - 10, life: 0.55 });
+              state.quipText = 'Piccione schiacciato, boia dé! (+150 pts)';
+              state.quipTimer = 1.6;
+              updateHud();
+            }
+          }
+
+          for (let t = 0; t < lv5Traffic.length; t++) {
+            const car = lv5Traffic[t];
+            const dist = car.x - state.bike.x;
+            if (Math.abs(dist) < 560) {
+              if (car.behavior === 'HOSTILE' && dist > 0 && dist < 340) {
+                const lungeSpeed = car.vx * 1.35;
+                car.x += lungeSpeed * dt;
+                car.wheelAngle += (lungeSpeed * dt) / 22;
+                if (!car.alertShown) {
+                  car.alertShown = true;
+                  state.quipText = 'Occhio! Ti vuole mette’ sotto, sei scemo!';
+                  state.quipTimer = 1.6;
+                }
+              } else {
+                car.x += car.vx * dt;
+                car.wheelAngle += (car.vx * dt) / 22;
+              }
+            }
+
+            if (!car.acted && Math.abs(state.bike.x - car.x) < 62) {
+              const heightAboveGround = getGroundY(car.x) - state.bike.y;
+              if (car.behavior === 'FRIENDLY') {
+                car.acted = true;
+                state.lv5FriendlyGreetings++;
+                state.score += 120;
+                playSound('greet');
+                state.quipText = car.quote.replace(/[“”]/g, '') + ' (+120 pts)';
+                state.quipTimer = 2.2;
+                updateHud();
+              } else if (car.behavior === 'HOSTILE') {
+                if (!state.bike.onGround && heightAboveGround > 30) {
+                  car.acted = true;
+                  state.score += 160;
+                  playSound('escape');
+                  state.quipText = 'Saltato chi ti voleva mette’ sotto, boia dé! (+160 pts)';
+                  state.quipTimer = 2.0;
+                  updateHud();
+                } else {
+                  car.acted = true;
+                  state.lv5RamHits++;
+                  state.bike.vx = Math.max(150, state.bike.vx * 0.52);
+                  playSound('ram');
+                  state.quipText = car.quote.replace(/[“”]/g, '');
+                  state.quipTimer = 2.3;
+                }
+              }
+            }
+          }
+
+          if (state.bike.x >= COURSE_LENGTH_LV5) {
+            state.bike.x = COURSE_LENGTH_LV5;
+            state.bike.vx = 0;
+            state.bike.y = getGroundY(COURSE_LENGTH_LV5);
             state.cameraBaseY = state.bike.y;
             state.bike.onGround = true;
             state.bike.pitch = 0;
@@ -4623,13 +4894,44 @@
 
         const isLv2 = state.level === 2;
         const isLv3 = state.level === 3;
+        const isLv5 = state.level === 5;
         const riderScreenX = width * 0.45;
         state.cameraX = state.bike.x - riderScreenX;
         const groundScreenTargetY = height * 0.72;
         const baseRoadScreenY = groundScreenTargetY - state.cameraBaseY;
         const riderScreenY = baseRoadScreenY + state.bike.y;
 
-        if (!isLv2 && !isLv3) {
+        if (isLv5) {
+          const gtaSky = ctx.createLinearGradient(0, 0, 0, height * 0.72);
+          gtaSky.addColorStop(0, '#1e1b4b');
+          gtaSky.addColorStop(0.45, '#be185d');
+          gtaSky.addColorStop(1, '#fb923c');
+          ctx.fillStyle = gtaSky;
+          ctx.fillRect(0, 0, width, height);
+
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(width * 0.78, height * 0.20, 32, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = 'rgba(255, 228, 230, 0.30)';
+          for (let c = 0; c < 4; c++) {
+            const cx = ((c * 360 - state.cameraX * 0.08) % (width + 260) + (width + 260)) % (width + 260) - 130;
+            const cy = height * (0.14 + (c % 2) * 0.06);
+            ctx.beginPath();
+            ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+            ctx.arc(cx + 22, cy - 5, 26, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Profilo palazzi storici & Cupola/Voltone di Livorno in lontananza
+          ctx.fillStyle = 'rgba(30, 27, 75, 0.55)';
+          for (let b = 0; b < width + 240; b += 120) {
+            const bx = ((b - state.cameraX * 0.14) % (width + 240) + (width + 240)) % (width + 240) - 120;
+            const bh = 70 + ((b * 17) % 55);
+            ctx.fillRect(bx, height * 0.72 - bh, 96, bh);
+          }
+        } else if (!isLv2 && !isLv3) {
           const skyGrad = ctx.createLinearGradient(0, 0, 0, height * 0.65);
           skyGrad.addColorStop(0, '#0369a1');
           skyGrad.addColorStop(0.55, '#38bdf8');
@@ -4704,7 +5006,7 @@
           ctx.fillRect(0, 0, width, height * 0.08);
         }
 
-        for (let s = 0; s < sceneryItems.length; s++) {
+        for (let s = 0; !isLv5 && s < sceneryItems.length; s++) {
           const item = sceneryItems[s];
           const sx = item.x - state.cameraX;
           if (sx < -140 || sx > width + 140) continue;
@@ -4788,7 +5090,7 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        if (!isLv2 && !isLv3) {
+        if (!isLv2 && !isLv3 && !isLv5) {
           for (let b = 0; b < BELVEDERE_SPOTS.length; b++) {
             const spot = BELVEDERE_SPOTS[b];
             const bx = spot.x - state.cameraX;
@@ -4892,7 +5194,189 @@
           ctx.fill();
         }
 
-        const celebration = state.mode === 'END_STOP' ? (isLv3 ? 'BIRRA' : (isLv2 ? 'APERITIVO' : 'GELATO')) : null;
+        if (isLv5) {
+          for (let s = 0; s < sceneryItems.length; s++) {
+            const scItem = sceneryItems[s];
+            const sx = scItem.x - state.cameraX;
+            if (sx < -180 || sx > width + 180) continue;
+            const sy = baseRoadScreenY + getGroundY(scItem.x);
+            ctx.save();
+            ctx.translate(sx, sy);
+            ctx.scale(scItem.scale, scItem.scale);
+            if (scItem.type === 'palazzo') {
+              ctx.fillStyle = '#d97706';
+              ctx.fillRect(-52, -135, 104, 135);
+              ctx.fillStyle = '#fef3c7';
+              ctx.fillRect(-46, -125, 92, 95);
+              ctx.fillStyle = '#334155';
+              for (let wy = -115; wy <= -55; wy += 28) {
+                for (let wx = -32; wx <= 20; wx += 26) {
+                  ctx.fillRect(wx, wy, 12, 16);
+                }
+              }
+              ctx.fillStyle = '#78350f';
+              ctx.fillRect(-48, -28, 96, 28);
+            } else {
+              ctx.fillStyle = '#1e293b';
+              ctx.fillRect(-2.5, -76, 5, 76);
+              ctx.fillStyle = '#facc15';
+              ctx.beginPath();
+              ctx.arc(0, -80, 6.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+
+          for (let t = 0; t < lv5Traffic.length; t++) {
+            const car = lv5Traffic[t];
+            const cx = car.x - state.cameraX;
+            if (cx < -140 || cx > width + 140) continue;
+            const cy = baseRoadScreenY + getGroundY(car.x);
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(getGroundSlope(car.x));
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(0, 2, 44, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = car.color;
+            ctx.beginPath();
+            ctx.roundRect(-40, -28, 80, 16, 6);
+            ctx.fill();
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.roundRect(-24, -40, 44, 14, 5);
+            ctx.fill();
+
+            [-24, 24].forEach(function (wx) {
+              ctx.save();
+              ctx.translate(wx, -10);
+              ctx.rotate(car.wheelAngle);
+              ctx.fillStyle = '#090d16';
+              ctx.beginPath();
+              ctx.arc(0, 0, 10, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = '#94a3b8';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(-7, 0);
+              ctx.lineTo(7, 0);
+              ctx.stroke();
+              ctx.restore();
+            });
+
+            const tag = car.behavior === 'HOSTILE'
+              ? (car.acted ? '💥 TI VOLEVA SOTTO!' : '⚠️ METTI SOTTO!')
+              : (car.acted ? '👋 CIAO OLMETTO!' : '👋 SALUTO');
+            ctx.font = '800 9px Inter, sans-serif';
+            const tw = ctx.measureText(tag).width + 14;
+            ctx.fillStyle = car.behavior === 'HOSTILE' ? 'rgba(153, 27, 27, 0.92)' : 'rgba(6, 95, 70, 0.92)';
+            ctx.beginPath();
+            ctx.roundRect(-tw / 2, -62, tw, 18, 7);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(tag, 0, -53);
+
+            ctx.restore();
+          }
+
+          for (let p = 0; p < lv5Pigeons.length; p++) {
+            const pig = lv5Pigeons[p];
+            if (pig.squashed) continue;
+            const px = pig.x - state.cameraX;
+            if (px < -50 || px > width + 50) continue;
+            const hop = Math.abs(Math.sin(pig.hopPhase)) * 7;
+            const py = baseRoadScreenY + getGroundY(pig.x) - hop;
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.scale(pig.vx > 0 ? -1 : 1, 1);
+
+            ctx.fillStyle = '#64748b';
+            ctx.beginPath();
+            ctx.ellipse(0, -8, 10, 6.5, -0.15, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#475569';
+            ctx.beginPath();
+            ctx.arc(-8, -13, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.moveTo(-13, -13);
+            ctx.lineTo(-17, -11.5);
+            ctx.lineTo(-13, -10);
+            ctx.closePath();
+            ctx.fill();
+
+            const wingLift = Math.sin(pig.wingPhase) * 4;
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-1, -11);
+            ctx.lineTo(4, -17 + wingLift);
+            ctx.stroke();
+
+            ctx.restore();
+          }
+
+          for (let sp = 0; sp < lv5SplatEffects.length; sp++) {
+            const eff = lv5SplatEffects[sp];
+            const ex = eff.x - state.cameraX;
+            const ey = baseRoadScreenY + eff.y;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, eff.life / 0.55);
+            ctx.fillStyle = '#fde047';
+            ctx.font = '900 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('💨 +150 🕊️', ex, ey - (0.55 - eff.life) * 35);
+            ctx.restore();
+          }
+
+          const finishX = COURSE_LENGTH_LV5 - state.cameraX;
+          if (finishX >= -220 && finishX <= width + 220) {
+            const finishY = baseRoadScreenY + getGroundY(COURSE_LENGTH_LV5);
+            ctx.save();
+            ctx.translate(finishX, finishY);
+            ctx.fillStyle = '#1e1b4b';
+            ctx.fillRect(-95, -135, 16, 135);
+            ctx.fillRect(79, -135, 16, 135);
+            ctx.fillStyle = '#be185d';
+            ctx.beginPath();
+            ctx.roundRect(-105, -162, 210, 34, 9);
+            ctx.fill();
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+            ctx.fillStyle = '#fde047';
+            ctx.font = '900 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('PIAZZA GRANDE · LIVORNO GTA', 0, -147);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '700 8px Inter, sans-serif';
+            ctx.fillText('TRAGUARDO DER CENTRO, BOIA DÉ!', 0, -135);
+            ctx.restore();
+          }
+
+          ctx.save();
+          ctx.font = '900 12px Inter, sans-serif';
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+          ctx.beginPath();
+          ctx.roundRect(width - 148, 156, 134, 24, 9);
+          ctx.fill();
+          ctx.fillStyle = state.lv5RamHits > 0 ? '#fb7185' : '#fde047';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const starsCount = Math.min(5, 1 + state.lv5RamHits + Math.floor(state.lv5PigeonsSquashed / 3));
+          ctx.fillText('LIVORNO GTA ' + '★'.repeat(starsCount), width - 81, 168);
+          ctx.restore();
+        }
+
+        const celebration = state.mode === 'END_STOP' ? (isLv5 ? 'BIRRA' : (isLv3 ? 'BIRRA' : (isLv2 ? 'APERITIVO' : 'GELATO'))) : null;
         drawOlmettoRider(
           riderScreenX,
           riderScreenY,
@@ -4913,7 +5397,7 @@
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
 
-          const headline = isLv3 ? 'BIRRA AR MAGONA BIKE GARAGE, DÉ!' : (isLv2 ? 'APERITIVO IN BARACCHINA, DÉ!' : 'NO… STAI A MILANO, DÉ!');
+          const headline = isLv5 ? 'RE DER CENTRO LIVORNO GTA, DÉ!' : (isLv3 ? 'BIRRA AR MAGONA BIKE GARAGE, DÉ!' : (isLv2 ? 'APERITIVO IN BARACCHINA, DÉ!' : 'NO… STAI A MILANO, DÉ!'));
           ctx.lineWidth = Math.max(5, fontSize * 0.16);
           ctx.strokeStyle = '#0f172a';
           ctx.strokeText(headline, 0, 0);
@@ -4940,11 +5424,13 @@
             ctx.fillStyle = '#ffffff';
             ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
             ctx.lineWidth = 4;
-            const subLabel = isLv3
-              ? '🍺 Magona Bike Garage · Bibbona · ' + Math.ceil(state.endStopTimer) + 's'
-              : (isLv2
-                ? '🍹 Aperitivo in Baracchina · ' + Math.ceil(state.endStopTimer) + 's'
-                : '🍦 Gelateria L’Orizzonte · ' + Math.ceil(state.endStopTimer) + 's');
+            const subLabel = isLv5
+              ? '🕊️ Centro di Livorno GTA · ' + Math.ceil(state.endStopTimer) + 's'
+              : (isLv3
+                ? '🍺 Magona Bike Garage · Bibbona · ' + Math.ceil(state.endStopTimer) + 's'
+                : (isLv2
+                  ? '🍹 Aperitivo in Baracchina · ' + Math.ceil(state.endStopTimer) + 's'
+                  : '🍦 Gelateria L’Orizzonte · ' + Math.ceil(state.endStopTimer) + 's'));
             ctx.strokeText(subLabel, 0, fontSize * 0.85);
             ctx.fillText(subLabel, 0, fontSize * 0.85);
           }
