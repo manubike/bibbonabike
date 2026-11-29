@@ -5247,8 +5247,63 @@ localStorage.setItem(PERMISSIONS_PROMPT_KEY, "1");
 } catch (e) {}
 }
 
-function openStartupPermissionsModal() {
+let pendingPostPermissionsLoginAction = null;
+let lastGeolocationErrorCode = 0;
+
+function formatGeolocationErrorDetail(err) {
+const t = getActiveDict();
+const code = err?.code || 0;
+if (code === 1) {
+return "Permesso GPS negato: abilita la posizione nelle impostazioni del browser/telefono";
+}
+if (code === 2) {
+return "Segnale GPS non disponibile: sposta il dispositivo all'aperto o attiva la localizzazione";
+}
+if (code === 3) {
+return "Timeout ricerca GPS: riprova tra qualche secondo";
+}
+return `${t.gpsDenied}${code ? ` (${code})` : ""}`;
+}
+
+async function verifyInitialNetworkAndCache() {
+const el = document.getElementById("perm-net-status");
+const t = getActiveDict();
+if (!navigator.onLine) {
 updateNetworkStatusUI();
+return false;
+}
+if (el) {
+el.textContent = "Verifica rete...";
+el.className = "text-xs font-semibold px-2 py-0.5 rounded bg-stone-200 text-stone-700";
+}
+try {
+const ctrl = new AbortController();
+const timer = setTimeout(() => ctrl.abort(), 3500);
+await fetch(`${WORKER_API_BASE.replace(/\/+$/, "")}/api/health?ts=${Date.now()}`, {
+method: "GET",
+signal: ctrl.signal,
+cache: "no-store"
+}).catch(() => null);
+clearTimeout(timer);
+} catch (e) {}
+updateNetworkStatusUI();
+if (el && navigator.onLine) {
+el.textContent = t.netOnline;
+el.className = "text-xs font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800";
+}
+return navigator.onLine;
+}
+
+function openStartupPermissionsModal(onCompleteCallback = null) {
+pendingPostPermissionsLoginAction = typeof onCompleteCallback === "function" ? onCompleteCallback : null;
+updateNetworkStatusUI();
+verifyInitialNetworkAndCache();
+const gpsStatus = document.getElementById("perm-gps-status");
+const t = getActiveDict();
+if (gpsStatus && isValidLatLngPair(userCoords)) {
+gpsStatus.textContent = t.gpsGranted;
+gpsStatus.className = "text-xs font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800";
+}
 document.getElementById("startup-permissions-modal").classList.remove("hidden");
 }
 
@@ -5256,10 +5311,16 @@ function dismissStartupPermissions() {
 markStartupPermissionsSeen();
 const modal = document.getElementById("startup-permissions-modal");
 if (modal) modal.classList.add("hidden");
+const nextAction = pendingPostPermissionsLoginAction;
+pendingPostPermissionsLoginAction = null;
+if (typeof nextAction === "function") {
+nextAction();
+}
 }
 
 function handleGpsSuccessPosition(pos, gpsStatus, closeModalAfter = false) {
 const t = getActiveDict();
+lastGeolocationErrorCode = 0;
 const newCoords = [pos.coords.latitude, pos.coords.longitude];
 updateHeadingFromPosition(pos, newCoords);
 userCoords = newCoords;
@@ -5287,7 +5348,7 @@ setTimeout(dismissStartupPermissions, 300);
 
 function requestStartupPermissions() {
 markStartupPermissionsSeen();
-updateNetworkStatusUI();
+verifyInitialNetworkAndCache();
 const gpsStatus = document.getElementById("perm-gps-status");
 const t = getActiveDict();
 
@@ -5295,6 +5356,9 @@ if (!("geolocation" in navigator)) {
 if (gpsStatus) {
 gpsStatus.textContent = t.gpsDenied;
 gpsStatus.className = "text-xs font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800";
+}
+if (pendingPostPermissionsLoginAction) {
+setTimeout(dismissStartupPermissions, 450);
 }
 return;
 }
@@ -5310,18 +5374,37 @@ handleGpsSuccessPosition(pos, gpsStatus, true);
 startWatchingUserLocation();
 },
 (err) => {
+if (err?.code === 1) {
+lastGeolocationErrorCode = 1;
+const deniedMsg = formatGeolocationErrorDetail(err);
+if (gpsStatus) {
+gpsStatus.textContent = deniedMsg;
+gpsStatus.className = "text-xs font-semibold px-2 py-0.5 rounded bg-red-100 text-red-800";
+}
+showToast(deniedMsg);
+if (pendingPostPermissionsLoginAction) {
+setTimeout(dismissStartupPermissions, 900);
+}
+return;
+}
 navigator.geolocation.getCurrentPosition(
 (pos2) => {
 handleGpsSuccessPosition(pos2, gpsStatus, true);
 startWatchingUserLocation();
 },
 (err2) => {
-const code = err2?.code || err?.code || 0;
+const finalErr = err2 || err;
+lastGeolocationErrorCode = finalErr?.code || 0;
+const errMsg = formatGeolocationErrorDetail(finalErr);
 if (gpsStatus) {
-gpsStatus.textContent = `${t.gpsDenied} (${code})`;
+gpsStatus.textContent = errMsg;
 gpsStatus.className = "text-xs font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800";
 }
+showToast(errMsg);
 startWatchingUserLocation();
+if (pendingPostPermissionsLoginAction) {
+setTimeout(dismissStartupPermissions, 900);
+}
 },
 { enableHighAccuracy: false, timeout: 12000, maximumAge: 30000 }
 );
@@ -5615,6 +5698,12 @@ localStorage.setItem(SESSION_MANAGER_NAME_KEY, activeManagerName);
 } catch (e) {}
 
 recordRiderDeparture("login");
+if (localStorage.getItem(PERMISSIONS_PROMPT_KEY) !== "1") {
+openStartupPermissionsModal(() => {
+unlockApplication();
+});
+return;
+}
 await unlockApplication();
 } catch (e) {
 errEl.textContent = "Errore di connessione al server di autenticazione.";
@@ -6472,8 +6561,28 @@ renderUserPositionMarker(target, 12);
 const targetZoom = !navigator.onLine ? Math.min(NAV_ZOOM_LEVEL, OFFLINE_TILE_MAX_ZOOM) : NAV_ZOOM_LEVEL;
 centerMapOnCoords(target, targetZoom, false);
 if (!userCoords) {
-startWatchingUserLocation();
+if ("geolocation" in navigator) {
 showToast(t.toastGpsAcquiring);
+navigator.geolocation.getCurrentPosition(
+(pos) => {
+handleGpsSuccessPosition(pos, document.getElementById("perm-gps-status"), false);
+if (map && isValidLatLngPair(userCoords)) {
+centerMapOnCoords(userCoords, targetZoom, false);
+}
+startWatchingUserLocation();
+},
+(err) => {
+lastGeolocationErrorCode = err?.code || 0;
+showToast(formatGeolocationErrorDetail(err));
+if (err?.code !== 1) {
+startWatchingUserLocation();
+}
+},
+{ enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
+);
+} else {
+showToast(t.gpsDenied);
+}
 }
 }
 
@@ -7807,6 +7916,8 @@ window.addEventListener("DOMContentLoaded", async () => {
 const modal = document.getElementById("startup-permissions-modal");
 if (modal && localStorage.getItem(PERMISSIONS_PROMPT_KEY) === "1") {
 modal.classList.add("hidden");
+} else if (modal) {
+verifyInitialNetworkAndCache();
 }
 applyThemeMode(currentThemeMode);
 const layerSel = document.getElementById("map-layer-select");
