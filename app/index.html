@@ -1141,7 +1141,10 @@ const OFFLINE_TILE_MIN_ZOOM = 11;
 const OFFLINE_TILE_MAX_ZOOM = 16;
 const OFFLINE_TILE_BUFFER_KM = 6.5;
 const OFFLINE_TILE_MAX_COUNT = 1600;
-const OFFLINE_TILE_BATCH_SIZE = 10;
+const OFFLINE_TILE_CONCURRENCY = 10;
+const OFFLINE_TILE_TIMEOUT_MS = 5000;
+const OFFLINE_TILE_MAX_RETRIES = 2;
+const OFFLINE_TILE_RETRY_DELAY_MS = 250;
 const OFFLINE_BOUNDS_STORAGE_KEY = "magona_offline_bounds_v1";
 const ROUTES_STORAGE_KEY = "magona_offline_routes_v3";
 const POIS_STORAGE_KEY = "magona_offline_pois_v2";
@@ -6903,6 +6906,33 @@ pushTileCoords(z, x + dx, y + dy);
 return urls.slice(0, OFFLINE_TILE_MAX_COUNT);
 }
 
+async function fetchTileWithTimeoutAndRetry(url, timeoutMs = OFFLINE_TILE_TIMEOUT_MS, maxRetries = OFFLINE_TILE_MAX_RETRIES) {
+for (let attempt = 0; attempt <= maxRetries; attempt++) {
+const ctrl = new AbortController();
+const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+try {
+const resp = await fetch(url, {
+mode: "cors",
+signal: ctrl.signal,
+cache: "default"
+});
+clearTimeout(timer);
+if (resp && resp.ok) {
+return resp;
+}
+if (resp && (resp.status === 404 || resp.status === 410)) {
+return null;
+}
+} catch (err) {
+clearTimeout(timer);
+}
+if (attempt < maxRetries) {
+await new Promise((r) => setTimeout(r, OFFLINE_TILE_RETRY_DELAY_MS * (attempt + 1)));
+}
+}
+return null;
+}
+
 async function saveOfflineForUser() {
 const t = getActiveDict();
 const box = document.getElementById("offline-download-box");
@@ -6918,9 +6948,7 @@ labelEl.textContent = t.offlineSaving;
 await persistRoutesList(false);
 await persistPoisList(false);
 await loadOsmDrinkingFountains(false);
-for (const r of ROUTES_LIST) {
-await ensureRouteElevationSeries(r);
-}
+await Promise.allSettled(ROUTES_LIST.map((r) => ensureRouteElevationSeries(r)));
 await persistElevationCache();
 
 const targetRoutes = activeRouteId && getRouteById(activeRouteId)
@@ -6957,11 +6985,13 @@ const expandedBounds = computeExpandedOfflineBounds(seedCoords, OFFLINE_TILE_BUF
 saveStoredOfflineBounds(expandedBounds);
 
 const urls = buildWideOfflineTileUrls(expandedBounds, corridorCoords, currentMapLayerKey);
+const totalUrls = urls.length;
 let completed = 0;
 let savedCount = 0;
+let skippedCount = 0;
 
 if (subEl) {
-subEl.textContent = `Download area estesa (+${OFFLINE_TILE_BUFFER_KM} km margine · zoom ${OFFLINE_TILE_MIN_ZOOM}-${OFFLINE_TILE_MAX_ZOOM} · ${urls.length} tasselli)...`;
+subEl.textContent = `Download area estesa (+${OFFLINE_TILE_BUFFER_KM} km margine · zoom ${OFFLINE_TILE_MIN_ZOOM}-${OFFLINE_TILE_MAX_ZOOM} · ${totalUrls} tasselli)...`;
 }
 
 if ("caches" in window) {
@@ -6979,30 +7009,64 @@ const shellAssets = [
 ];
 await Promise.allSettled(shellAssets.map((u) => cache.add(u)));
 
-for (let i = 0; i < urls.length; i += OFFLINE_TILE_BATCH_SIZE) {
-const batch = urls.slice(i, i + OFFLINE_TILE_BATCH_SIZE);
-await Promise.all(
-batch.map(async (url) => {
-try {
-const existing = await cache.match(url, { ignoreSearch: true });
-if (existing) {
-savedCount++;
-} else {
-const resp = await fetch(url, { mode: "cors" });
-if (resp && resp.ok) {
-await cache.put(url, resp.clone());
-savedCount++;
-}
-}
-} catch (err) {}
-completed++;
-})
-);
-const pct = Math.min(99, Math.max(8, Math.round((completed / Math.max(1, urls.length)) * 100)));
+const existingKeys = await cache.keys();
+const cachedUrlSet = new Set(existingKeys.map((req) => req.url.split("?")[0]));
+
+let uiRenderScheduled = false;
+let lastUiRenderTs = 0;
+const scheduleUiProgressUpdate = () => {
+if (uiRenderScheduled) return;
+uiRenderScheduled = true;
+requestAnimationFrame(() => {
+uiRenderScheduled = false;
+const now = performance.now();
+if (now - lastUiRenderTs < 90 && completed < totalUrls) return;
+lastUiRenderTs = now;
+const pct = Math.min(99, Math.max(8, Math.round((completed / Math.max(1, totalUrls)) * 100)));
 bar.style.width = pct + "%";
 pctEl.textContent = pct + "%";
-labelEl.textContent = `${t.offlineSaving} (${savedCount}/${urls.length})`;
+labelEl.textContent = `${t.offlineSaving} (${completed}/${totalUrls})`;
+});
+};
+
+let nextIndex = 0;
+const workerCount = Math.min(OFFLINE_TILE_CONCURRENCY, Math.max(1, totalUrls));
+const workers = Array.from({ length: workerCount }, async () => {
+while (true) {
+const idx = nextIndex++;
+if (idx >= totalUrls) break;
+const url = urls[idx];
+const normalizedUrl = url.split("?")[0];
+
+try {
+if (cachedUrlSet.has(normalizedUrl)) {
+savedCount++;
+} else {
+const existing = await cache.match(url, { ignoreSearch: true });
+if (existing) {
+cachedUrlSet.add(normalizedUrl);
+savedCount++;
+} else {
+const resp = await fetchTileWithTimeoutAndRetry(url);
+if (resp && resp.ok) {
+await cache.put(url, resp);
+cachedUrlSet.add(normalizedUrl);
+savedCount++;
+} else {
+skippedCount++;
 }
+}
+}
+} catch (err) {
+skippedCount++;
+} finally {
+completed++;
+scheduleUiProgressUpdate();
+}
+}
+});
+
+await Promise.all(workers);
 } catch (e) {}
 }
 
@@ -7013,7 +7077,8 @@ localStorage.setItem("magona_offline_ready", "1");
 updateNetworkStatusUI();
 labelEl.textContent = `${t.offlineSaved} (${savedCount} tasselli)`;
 if (subEl) {
-subEl.textContent = `Area offline salvata con margine di ${OFFLINE_TILE_BUFFER_KM} km attorno ai percorsi (zoom ${OFFLINE_TILE_MIN_ZOOM}-${OFFLINE_TILE_MAX_ZOOM}, ${savedCount} tasselli in cache).`;
+const skipInfo = skippedCount > 0 ? `, ${skippedCount} non disponibili saltati` : "";
+subEl.textContent = `Area offline salvata con margine di ${OFFLINE_TILE_BUFFER_KM} km attorno ai percorsi (zoom ${OFFLINE_TILE_MIN_ZOOM}-${OFFLINE_TILE_MAX_ZOOM}, ${savedCount} tasselli in cache${skipInfo}).`;
 }
 showToast(`${t.toastOfflineSaved} (${savedCount} tasselli)`);
 }
