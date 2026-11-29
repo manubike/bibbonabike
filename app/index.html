@@ -6907,6 +6907,7 @@ return urls.slice(0, OFFLINE_TILE_MAX_COUNT);
 }
 
 async function fetchTileWithTimeoutAndRetry(url, timeoutMs = OFFLINE_TILE_TIMEOUT_MS, maxRetries = OFFLINE_TILE_MAX_RETRIES) {
+let lastReason = "network";
 for (let attempt = 0; attempt <= maxRetries; attempt++) {
 const ctrl = new AbortController();
 const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -6918,19 +6919,21 @@ cache: "default"
 });
 clearTimeout(timer);
 if (resp && resp.ok) {
-return resp;
+return { resp, reason: "ok" };
 }
 if (resp && (resp.status === 404 || resp.status === 410)) {
-return null;
+return { resp: null, reason: "missing" };
 }
+lastReason = resp ? `http_${resp.status}` : "network";
 } catch (err) {
 clearTimeout(timer);
+lastReason = err && err.name === "AbortError" ? "timeout" : "network";
 }
 if (attempt < maxRetries) {
 await new Promise((r) => setTimeout(r, OFFLINE_TILE_RETRY_DELAY_MS * (attempt + 1)));
 }
 }
-return null;
+return { resp: null, reason: lastReason };
 }
 
 async function saveOfflineForUser() {
@@ -6942,14 +6945,27 @@ const labelEl = document.getElementById("offline-download-label");
 const subEl = document.getElementById("offline-download-sub");
 box.classList.remove("hidden");
 bar.style.width = "5%";
+bar.classList.remove("bg-emerald-600");
+bar.classList.add("bg-sky-700");
 pctEl.textContent = "5%";
+pctEl.classList.remove("text-emerald-700");
+pctEl.classList.add("text-sky-800");
 labelEl.textContent = t.offlineSaving;
+if (subEl) {
+subEl.textContent = "Preparazione percorsi, punti utili e dati altimetrici...";
+}
 
-await persistRoutesList(false);
-await persistPoisList(false);
-await loadOsmDrinkingFountains(false);
-await Promise.allSettled(ROUTES_LIST.map((r) => ensureRouteElevationSeries(r)));
-await persistElevationCache();
+const withStepTimeout = (promise, ms) =>
+Promise.race([
+Promise.resolve(promise).catch(() => null),
+new Promise((resolve) => setTimeout(() => resolve(null), ms))
+]);
+
+await withStepTimeout(persistRoutesList(false), 3000);
+await withStepTimeout(persistPoisList(false), 3000);
+await withStepTimeout(loadOsmDrinkingFountains(false), 6000);
+await withStepTimeout(Promise.allSettled(ROUTES_LIST.map((r) => ensureRouteElevationSeries(r))), 6000);
+await withStepTimeout(persistElevationCache(), 3000);
 
 const targetRoutes = activeRouteId && getRouteById(activeRouteId)
 ? [getRouteById(activeRouteId), ...ROUTES_LIST.filter((r) => r.id !== activeRouteId)]
@@ -6988,7 +7004,8 @@ const urls = buildWideOfflineTileUrls(expandedBounds, corridorCoords, currentMap
 const totalUrls = urls.length;
 let completed = 0;
 let savedCount = 0;
-let skippedCount = 0;
+let missingTileCount = 0;
+let failedTileCount = 0;
 
 if (subEl) {
 subEl.textContent = `Download area estesa (+${OFFLINE_TILE_BUFFER_KM} km margine · zoom ${OFFLINE_TILE_MIN_ZOOM}-${OFFLINE_TILE_MAX_ZOOM} · ${totalUrls} tasselli)...`;
@@ -7007,25 +7024,35 @@ const shellAssets = [
 "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
 "https://cdn.tailwindcss.com"
 ];
-await Promise.allSettled(shellAssets.map((u) => cache.add(u)));
+await withStepTimeout(Promise.allSettled(shellAssets.map((u) => cache.add(u))), 5000);
 
 const existingKeys = await cache.keys();
 const cachedUrlSet = new Set(existingKeys.map((req) => req.url.split("?")[0]));
 
 let uiRenderScheduled = false;
 let lastUiRenderTs = 0;
-const scheduleUiProgressUpdate = () => {
-if (uiRenderScheduled) return;
-uiRenderScheduled = true;
-requestAnimationFrame(() => {
-uiRenderScheduled = false;
-const now = performance.now();
-if (now - lastUiRenderTs < 90 && completed < totalUrls) return;
-lastUiRenderTs = now;
-const pct = Math.min(99, Math.max(8, Math.round((completed / Math.max(1, totalUrls)) * 100)));
+let downloadFinished = false;
+const renderProgressNow = () => {
+if (downloadFinished) return;
+const ratio = totalUrls > 0 ? completed / totalUrls : 1;
+const pct = completed >= totalUrls
+? 100
+: Math.min(99, Math.max(8, Math.floor(8 + ratio * 91)));
 bar.style.width = pct + "%";
 pctEl.textContent = pct + "%";
 labelEl.textContent = `${t.offlineSaving} (${completed}/${totalUrls})`;
+};
+
+const scheduleUiProgressUpdate = () => {
+if (downloadFinished || uiRenderScheduled) return;
+uiRenderScheduled = true;
+requestAnimationFrame(() => {
+uiRenderScheduled = false;
+if (downloadFinished) return;
+const now = performance.now();
+if (now - lastUiRenderTs < 80 && completed < totalUrls) return;
+lastUiRenderTs = now;
+renderProgressNow();
 });
 };
 
@@ -7047,18 +7074,20 @@ if (existing) {
 cachedUrlSet.add(normalizedUrl);
 savedCount++;
 } else {
-const resp = await fetchTileWithTimeoutAndRetry(url);
-if (resp && resp.ok) {
-await cache.put(url, resp);
+const result = await fetchTileWithTimeoutAndRetry(url);
+if (result && result.resp && result.resp.ok) {
+await cache.put(url, result.resp);
 cachedUrlSet.add(normalizedUrl);
 savedCount++;
+} else if (result && result.reason === "missing") {
+missingTileCount++;
 } else {
-skippedCount++;
+failedTileCount++;
 }
 }
 }
 } catch (err) {
-skippedCount++;
+failedTileCount++;
 } finally {
 completed++;
 scheduleUiProgressUpdate();
@@ -7067,20 +7096,29 @@ scheduleUiProgressUpdate();
 });
 
 await Promise.all(workers);
+downloadFinished = true;
 } catch (e) {}
 }
 
+const totalSkipped = missingTileCount + failedTileCount;
 bar.style.width = "100%";
-pctEl.textContent = "100%";
+bar.classList.remove("bg-sky-700");
+bar.classList.add("bg-emerald-600");
+pctEl.textContent = "100% ✓";
+pctEl.classList.remove("text-sky-800");
+pctEl.classList.add("text-emerald-700");
 
 localStorage.setItem("magona_offline_ready", "1");
 updateNetworkStatusUI();
-labelEl.textContent = `${t.offlineSaved} (${savedCount} tasselli)`;
+labelEl.textContent = `✓ ${t.offlineSaved} (${savedCount}/${totalUrls} tasselli)`;
 if (subEl) {
-const skipInfo = skippedCount > 0 ? `, ${skippedCount} non disponibili saltati` : "";
-subEl.textContent = `Area offline salvata con margine di ${OFFLINE_TILE_BUFFER_KM} km attorno ai percorsi (zoom ${OFFLINE_TILE_MIN_ZOOM}-${OFFLINE_TILE_MAX_ZOOM}, ${savedCount} tasselli in cache${skipInfo}).`;
+const detailParts = [];
+if (missingTileCount > 0) detailParts.push(`${missingTileCount} fuori copertura/mare`);
+if (failedTileCount > 0) detailParts.push(`${failedTileCount} non raggiungibili`);
+const skipInfo = totalSkipped > 0 ? `, ${totalSkipped} saltati: ${detailParts.join(" · ")}` : "";
+subEl.textContent = `✓ Completato: area offline salvata (+${OFFLINE_TILE_BUFFER_KM} km margine · zoom ${OFFLINE_TILE_MIN_ZOOM}-${OFFLINE_TILE_MAX_ZOOM} · ${savedCount} tasselli in cache${skipInfo}).`;
 }
-showToast(`${t.toastOfflineSaved} (${savedCount} tasselli)`);
+showToast(`✓ ${t.toastOfflineSaved} (${savedCount}/${totalUrls})`);
 }
 
 function simplifyCoords(coords, maxPoints = 600) {
