@@ -1056,6 +1056,22 @@ Genera Nuovo Codice
 </div>
 </div>
 
+<!-- Barra diagnostica tecnica non invasiva -->
+<div id="loc-diagnostic-bar" class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs">
+<div class="flex items-center justify-between sm:justify-start gap-2">
+<span class="text-stone-500 font-semibold">Firebase & Sync:</span>
+<span id="loc-diag-firebase-status" class="font-bold text-stone-900">In attesa...</span>
+</div>
+<div class="flex items-center justify-between sm:justify-start gap-2">
+<span class="text-stone-500 font-semibold">Mappa:</span>
+<span id="loc-diag-users-count" class="font-bold text-emerald-700">0 utenti su mappa</span>
+</div>
+<div class="flex items-center justify-between sm:justify-start gap-2 min-w-0">
+<span class="text-stone-500 font-semibold shrink-0">Ultimo errore:</span>
+<span id="loc-diag-last-error" class="font-semibold text-stone-600 truncate" title="Nessun errore">Nessuno</span>
+</div>
+</div>
+
 <div class="relative w-full">
 <div id="loc-users-map"></div>
 </div>
@@ -4925,27 +4941,123 @@ const cleanSub = subPath ? "/" + subPath.replace(/^\/+|\/+$/g, "") : "";
 return `${cleanBase}/${FIREBASE_ROOT_PATH}${cleanSub}.json`;
 }
 
+let lastFirebaseErrorMsg = "";
+
+function setLocalizationLastError(msg) {
+lastFirebaseErrorMsg = msg ? String(msg) : "";
+const el = document.getElementById("loc-diag-last-error");
+if (el) {
+if (lastFirebaseErrorMsg) {
+el.textContent = lastFirebaseErrorMsg;
+el.title = lastFirebaseErrorMsg;
+el.className = "font-bold text-red-600 truncate";
+} else {
+el.textContent = "Nessuno";
+el.title = "Nessun errore";
+el.className = "font-semibold text-emerald-700 truncate";
+}
+}
+}
+
+function updateLocalizationFirebaseDiag(statusText, isOk = true) {
+const el = document.getElementById("loc-diag-firebase-status");
+if (el) {
+el.textContent = statusText;
+el.className = isOk ? "font-bold text-emerald-700" : "font-bold text-amber-700";
+}
+}
+
 async function cloudReadJson(subPath) {
-if (!isFirebaseConfigured() || !navigator.onLine) return null;
+if (!isFirebaseConfigured()) {
+if (subPath.startsWith("users_locations") || subPath.startsWith("commands/")) {
+setLocalizationLastError("URL Firebase RTDB non configurato");
+updateLocalizationFirebaseDiag("Non configurato", false);
+}
+return null;
+}
+if (!navigator.onLine) {
+if (subPath.startsWith("users_locations") || subPath.startsWith("commands/")) {
+updateLocalizationFirebaseDiag("Offline (nessuna rete)", false);
+}
+return null;
+}
 try {
 const resp = await fetch(getFirebaseEndpoint(subPath) + "?ts=" + Date.now(), { cache: "no-store" });
-if (!resp.ok) return null;
+if (!resp.ok) {
+let errDetail = `Firebase HTTP ${resp.status}`;
+try {
+const errJson = await resp.json();
+if (errJson && errJson.error) errDetail += `: ${errJson.error}`;
+} catch (e) {}
+if (subPath.startsWith("users_locations") || subPath.startsWith("commands/")) {
+setLocalizationLastError(errDetail);
+updateLocalizationFirebaseDiag(`Errore (${resp.status})`, false);
+}
+return null;
+}
+if (subPath.startsWith("users_locations") || subPath.startsWith("commands/")) {
+const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+updateLocalizationFirebaseDiag(`Connesso · sync ${nowTime}`, true);
+if (lastFirebaseErrorMsg && lastFirebaseErrorMsg.startsWith("Firebase HTTP")) {
+setLocalizationLastError("");
+}
+}
 return await resp.json();
 } catch (e) {
+if (subPath.startsWith("users_locations") || subPath.startsWith("commands/")) {
+const reason = e && e.name === "AbortError" ? "Timeout rete Firebase" : `Errore rete Firebase: ${e?.message || "connessione fallita"}`;
+setLocalizationLastError(reason);
+updateLocalizationFirebaseDiag("Errore rete", false);
+}
 return null;
 }
 }
 
 async function cloudWriteJson(subPath, payload) {
-if (!isFirebaseConfigured() || !navigator.onLine) return false;
+if (!isFirebaseConfigured()) {
+if (subPath.startsWith("users_locations") || subPath.startsWith("commands/")) {
+setLocalizationLastError("URL Firebase RTDB non configurato");
+updateLocalizationFirebaseDiag("Non configurato", false);
+}
+return false;
+}
+if (!navigator.onLine) {
+if (subPath.startsWith("users_locations") || subPath.startsWith("commands/")) {
+updateLocalizationFirebaseDiag("Offline (scrittura in attesa)", false);
+}
+return false;
+}
 try {
 const resp = await fetch(getFirebaseEndpoint(subPath), {
 method: "PUT",
 headers: { "Content-Type": "application/json" },
 body: JSON.stringify(payload)
 });
-return resp.ok;
+if (!resp.ok) {
+let errDetail = `Firebase scrittura HTTP ${resp.status}`;
+try {
+const errJson = await resp.json();
+if (errJson && errJson.error) errDetail += `: ${errJson.error}`;
+} catch (e) {}
+if (subPath.startsWith("users_locations") || subPath.startsWith("commands/")) {
+setLocalizationLastError(errDetail);
+updateLocalizationFirebaseDiag(`Errore scrittura (${resp.status})`, false);
+}
+return false;
+}
+if (subPath.startsWith("users_locations") || subPath.startsWith("commands/")) {
+const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+updateLocalizationFirebaseDiag(`Connesso · sync ${nowTime}`, true);
+if (lastFirebaseErrorMsg && lastFirebaseErrorMsg.startsWith("Firebase")) {
+setLocalizationLastError("");
+}
+}
+return true;
 } catch (e) {
+if (subPath.startsWith("users_locations") || subPath.startsWith("commands/")) {
+setLocalizationLastError(`Errore scrittura Firebase: ${e?.message || "rete"}`);
+updateLocalizationFirebaseDiag("Errore rete", false);
+}
 return false;
 }
 }
@@ -8076,7 +8188,8 @@ window.addEventListener("offline", updateNetworkStatusUI);
 /* ================= TASK 2: LIVE TRACKING UTENTI SU FIREBASE (15 MIN + FORCE UPDATE) ================= */
 
 const LOCALIZATION_POLL_INTERVAL_MS = 15 * 60 * 1000; // 900.000 ms (15 minuti)
-const LOCALIZATION_COMMAND_POLL_MS = 8000; // Ascolto comando forceLocationUpdate ogni 8s per reattività immediata
+const LOCALIZATION_COMMAND_POLL_MS = 6000; // Ascolto comando forceLocationUpdate ogni 6s
+const LOCALIZATION_TAB_LIVE_POLL_MS = 5000; // Aggiornamento mappa utenti quando la scheda è aperta
 const LOCALIZATION_STALE_THRESHOLD_MS = 35 * 60 * 1000;
 
 let locUsersMap = null;
@@ -8112,9 +8225,10 @@ function formatRelativeMinutesLabel(tsMs) {
 const num = Number(tsMs);
 if (!Number.isFinite(num) || num <= 0) return "Sconosciuto";
 const diffSec = Math.max(0, Math.floor((Date.now() - num) / 1000));
-if (diffSec < 60) return "Adesso (< 1 min fa)";
+if (diffSec < 60) return `Adesso (${diffSec}s fa)`;
 const diffMin = Math.floor(diffSec / 60);
-if (diffMin < 60) return `${diffMin} min fa`;
+const remSec = diffSec % 60;
+if (diffMin < 60) return `${diffMin}m ${remSec}s fa`;
 const diffHours = Math.floor(diffMin / 60);
 const remMin = diffMin % 60;
 const d = new Date(num);
@@ -8122,39 +8236,102 @@ const timeStr = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
 return `${diffHours}h ${remMin}m fa (${timeStr})`;
 }
 
-async function publishOwnLocationToFirebase(reason = "auto_15m") {
-if (!isFirebaseConfigured() || !navigator.onLine) return false;
-const userId = getCurrentDeviceTrackingId();
-if (!userId) return false;
+function formatGeolocationErrorReason(err) {
+if (!err) return "Posizione GPS non disponibile";
+if (err.code === 1) return "GPS: permesso negato dal browser/dispositivo";
+if (err.code === 2) return "GPS: posizione non disponibile (segnale assente)";
+if (err.code === 3) return "GPS: timeout acquisizione posizione";
+return `GPS: ${err.message || "errore sconosciuto"}`;
+}
 
-const acquireCoords = () => new Promise((resolve) => {
+async function acquireFreshDeviceCoords(timeoutMs = 8000, maximumAgeMs = 15000) {
+if (typeof window !== "undefined" && window.isSecureContext === false && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+setLocalizationLastError("GPS bloccato: richiesto contesto sicuro HTTPS");
+}
+
 if (!("geolocation" in navigator)) {
-resolve(isValidLatLngPair(userCoords) ? userCoords : null);
+if (isValidLatLngPair(userCoords)) return { coords: userCoords, error: null };
+return { coords: null, error: "Geolocalizzazione non supportata dal browser" };
+}
+
+return await new Promise((resolve) => {
+let settled = false;
+const finish = (coords, errorMsg) => {
+if (settled) return;
+settled = true;
+resolve({ coords, error: errorMsg || null });
+};
+
+const onSuccess = (pos) => {
+const lat = Number(pos?.coords?.latitude);
+const lng = Number(pos?.coords?.longitude);
+if (Number.isNaN(lat) || Number.isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+finish(isValidLatLngPair(userCoords) ? userCoords : null, "Coordinate GPS non valide");
 return;
 }
-navigator.geolocation.getCurrentPosition(
-(pos) => {
-const fresh = [pos.coords.latitude, pos.coords.longitude];
+const fresh = [lat, lng];
 userCoords = fresh;
 if (map) {
 renderUserPositionMarker(userCoords, pos.coords.accuracy);
 }
-resolve(fresh);
-},
-() => {
-resolve(isValidLatLngPair(userCoords) ? userCoords : null);
-},
-{ enableHighAccuracy: true, timeout: 7000, maximumAge: 15000 }
-);
-});
+finish(fresh, null);
+};
 
-const coordsToSend = await acquireCoords();
-if (!isValidLatLngPair(coordsToSend)) return false;
+const onFallbackError = (err2) => {
+if (isValidLatLngPair(userCoords)) {
+finish(userCoords, formatGeolocationErrorReason(err2));
+} else {
+finish(null, formatGeolocationErrorReason(err2));
+}
+};
+
+const onPrimaryError = () => {
+navigator.geolocation.getCurrentPosition(
+onSuccess,
+onFallbackError,
+{ enableHighAccuracy: false, timeout: Math.max(5000, timeoutMs), maximumAge: Math.max(15000, maximumAgeMs) }
+);
+};
+
+try {
+navigator.geolocation.getCurrentPosition(
+onSuccess,
+onPrimaryError,
+{ enableHighAccuracy: true, timeout: timeoutMs, maximumAge: maximumAgeMs }
+);
+} catch (e) {
+onFallbackError(e);
+}
+});
+}
+
+async function publishOwnLocationToFirebase(reason = "auto_15m") {
+if (!isFirebaseConfigured()) {
+setLocalizationLastError("Firebase Realtime Database non configurato");
+updateLocalizationFirebaseDiag("Non configurato", false);
+return false;
+}
+if (!navigator.onLine) {
+updateLocalizationFirebaseDiag("Offline (in attesa rete)", false);
+return false;
+}
+
+const userId = String(getCurrentDeviceTrackingId() || "").trim();
+if (!userId || userId === "undefined" || userId === "null") {
+setLocalizationLastError("ID dispositivo non valorizzato");
+return false;
+}
+
+const { coords: coordsToSend, error: gpsErr } = await acquireFreshDeviceCoords(8000, reason === "force_command" || reason === "manual_trigger" ? 0 : 15000);
+if (!isValidLatLngPair(coordsToSend)) {
+setLocalizationLastError(gpsErr || "Impossibile leggere coordinate GPS");
+return false;
+}
 
 const activeRoute = activeRouteId ? getRouteById(activeRouteId) : null;
 const payload = {
 userId,
-userName: getCurrentDeviceDisplayName(),
+userName: getCurrentDeviceDisplayName() || userId,
 managerId: activeManagerId || SUPER_MANAGER_ID,
 role: isManagerUser ? "manager" : "client",
 lat: +Number(coordsToSend[0]).toFixed(6),
@@ -8164,7 +8341,13 @@ timestamp: Date.now(),
 reason
 };
 
-return await cloudWriteJson(`users_locations/${encodeURIComponent(userId)}`, payload);
+const wrote = await cloudWriteJson(`users_locations/${encodeURIComponent(userId)}`, payload);
+if (wrote && !gpsErr) {
+setLocalizationLastError("");
+} else if (wrote && gpsErr) {
+setLocalizationLastError(`${gpsErr} (usata ultima posizione nota)`);
+}
+return wrote;
 }
 
 function initLocalizationMapIfNeeded() {
@@ -8195,7 +8378,7 @@ const allEntries = Object.values(locUsersCache).filter((u) => {
 if (!u || typeof u !== "object") return false;
 const lat = Number(u.lat);
 const lng = Number(u.lng);
-if (Number.isNaN(lat) || Number.isNaN(lng)) return false;
+if (Number.isNaN(lat) || Number.isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return false;
 if (!isSuperManager && u.managerId && u.managerId !== activeManagerId) return false;
 return true;
 });
@@ -8204,6 +8387,11 @@ allEntries.sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0
 
 const countEl = document.getElementById("loc-users-count");
 if (countEl) countEl.textContent = String(allEntries.length);
+
+const diagCountEl = document.getElementById("loc-diag-users-count");
+if (diagCountEl) {
+diagCountEl.textContent = `${allEntries.length} ${allEntries.length === 1 ? "utente" : "utenti"} su mappa`;
+}
 
 const syncBadge = document.getElementById("loc-last-sync-badge");
 if (syncBadge) {
@@ -8216,11 +8404,12 @@ locUsersMarkersLayer.clearLayers();
 allEntries.forEach((u) => {
 const lat = Number(u.lat);
 const lng = Number(u.lng);
-const ageMs = Date.now() - (Number(u.timestamp) || 0);
+const tsNum = Number(u.timestamp) || 0;
+const ageMs = tsNum > 0 ? Math.max(0, Date.now() - tsNum) : Infinity;
 const isStale = ageMs > LOCALIZATION_STALE_THRESHOLD_MS;
 const statusText = isStale ? "Inattivo / Segnale datato" : "Online / Attivo";
-const relTime = formatRelativeMinutesLabel(u.timestamp);
-const exactTime = u.timestamp ? new Date(Number(u.timestamp)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "--:--";
+const relTime = formatRelativeMinutesLabel(tsNum);
+const exactTime = tsNum > 0 ? new Date(tsNum).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "--:--";
 const displayName = escapeHtml(u.userName || u.userId || "Utente");
 
 const pinIcon = L.divIcon({
@@ -8235,7 +8424,7 @@ popupAnchor: [0, -14]
 });
 
 const popupHtml = `
-<div style="min-width:175px;font-size:12px;">
+<div style="min-width:185px;font-size:12px;">
 <div style="font-weight:800;color:#141413;">${displayName}</div>
 <div style="margin-top:3px;color:${isStale ? "#b45309" : "#047857"};font-weight:700;">● ${statusText}</div>
 <div style="margin-top:2px;color:#57534e;">Ultimo agg.: <strong>${escapeHtml(relTime)}</strong> (${exactTime})</div>
@@ -8256,10 +8445,11 @@ listEl.innerHTML = `<div class="col-span-full text-xs text-stone-500 py-2">Nessu
 listEl.innerHTML = allEntries.map((u) => {
 const lat = Number(u.lat);
 const lng = Number(u.lng);
-const ageMs = Date.now() - (Number(u.timestamp) || 0);
+const tsNum = Number(u.timestamp) || 0;
+const ageMs = tsNum > 0 ? Math.max(0, Date.now() - tsNum) : Infinity;
 const isStale = ageMs > LOCALIZATION_STALE_THRESHOLD_MS;
-const relTime = formatRelativeMinutesLabel(u.timestamp);
-const exactTime = u.timestamp ? new Date(Number(u.timestamp)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "--:--";
+const relTime = formatRelativeMinutesLabel(tsNum);
+const exactTime = tsNum > 0 ? new Date(tsNum).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "--:--";
 return `
 <div onclick="focusSingleLocalizationUser(${lat}, ${lng})" class="p-3 rounded-xl bg-stone-50 hover:bg-stone-100 border border-stone-200 text-xs space-y-1 cursor-pointer transition">
 <div class="flex items-center justify-between gap-2">
@@ -8269,6 +8459,7 @@ ${isStale ? "Inattivo" : "Attivo"}
 </span>
 </div>
 <div class="text-stone-600">🕒 ${escapeHtml(relTime)} (${exactTime})</div>
+<div class="text-[11px] text-stone-400">${lat.toFixed(5)}, ${lng.toFixed(5)}</div>
 ${u.routeName ? `<div class="text-stone-500 truncate">🚵 ${escapeHtml(u.routeName)}</div>` : ""}
 </div>
 `;
@@ -8285,7 +8476,14 @@ locUsersMap.setView([lat, lng], 15, { animate: true });
 function fitLocalizationAllUsers() {
 if (!locUsersMap) return;
 const pts = Object.values(locUsersCache)
-.filter((u) => u && !Number.isNaN(Number(u.lat)) && !Number.isNaN(Number(u.lng)))
+.filter((u) => {
+if (!u || typeof u !== "object") return false;
+const lat = Number(u.lat);
+const lng = Number(u.lng);
+if (Number.isNaN(lat) || Number.isNaN(lng)) return false;
+if (!isSuperManager && u.managerId && u.managerId !== activeManagerId) return false;
+return true;
+})
 .map((u) => [Number(u.lat), Number(u.lng)]);
 
 if (pts.length === 0) {
@@ -8302,7 +8500,14 @@ locUsersMap.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
 }
 
 async function fetchUsersLocationsFromFirebase() {
-if (!isFirebaseConfigured() || !navigator.onLine) return;
+if (!isFirebaseConfigured()) {
+updateLocalizationFirebaseDiag("Non configurato", false);
+return;
+}
+if (!navigator.onLine) {
+updateLocalizationFirebaseDiag("Offline", false);
+return;
+}
 const data = await cloudReadJson("users_locations");
 if (data && typeof data === "object") {
 renderLocalizationUsersOnMapAndList(data);
@@ -8313,8 +8518,8 @@ renderLocalizationUsersOnMapAndList({});
 
 async function checkForceLocationCommandFromFirebase() {
 if (!isFirebaseConfigured() || !navigator.onLine) return;
-const cmdTs = await cloudReadJson("commands/forceLocationUpdate");
-const numTs = Number(cmdTs);
+const cmdData = await cloudReadJson("commands/forceLocationUpdate");
+const numTs = typeof cmdData === "object" && cmdData !== null ? Number(cmdData.timestamp ?? cmdData.ts) : Number(cmdData);
 if (Number.isFinite(numTs) && numTs > 0 && numTs !== lastHandledForceCommandTs) {
 lastHandledForceCommandTs = numTs;
 try { localStorage.setItem("magona_last_force_loc_ts", String(numTs)); } catch (e) {}
@@ -8328,6 +8533,7 @@ await fetchUsersLocationsFromFirebase();
 async function triggerForceLocationUpdate() {
 if (!isManagerUser) return;
 if (!isFirebaseConfigured() || !navigator.onLine) {
+setLocalizationLastError(!navigator.onLine ? "Connessione Internet assente" : "Firebase non configurato");
 showToast("Connessione Internet richiesta per aggiornare le posizioni");
 return;
 }
@@ -8344,19 +8550,27 @@ const nowTs = Date.now();
 lastHandledForceCommandTs = nowTs;
 try { localStorage.setItem("magona_last_force_loc_ts", String(nowTs)); } catch (e) {}
 
-await cloudWriteJson("commands/forceLocationUpdate", nowTs);
-await publishOwnLocationToFirebase("manual_trigger");
-showToast("📡 Richiesta posizione attuale inviata a tutti i dispositivi");
+const cmdOk = await cloudWriteJson("commands/forceLocationUpdate", {
+timestamp: nowTs,
+requestedBy: getCurrentDeviceTrackingId()
+});
 
-// Aggiornamenti progressivi mentre i client rispondono al comando Firebase
+const ownOk = await publishOwnLocationToFirebase("manual_trigger");
+await fetchUsersLocationsFromFirebase();
+
+if (!cmdOk && !ownOk) {
+showToast("⚠️ Errore scrittura Firebase: controlla regole o rete");
+} else {
+showToast("📡 Richiesta posizione attuale inviata a tutti i dispositivi");
+}
+
 setTimeout(() => fetchUsersLocationsFromFirebase(), 2000);
 setTimeout(() => fetchUsersLocationsFromFirebase(), 4500);
-setTimeout(() => {
+locForceBtnCooldownTimer = setTimeout(() => {
 fetchUsersLocationsFromFirebase();
 if (btn) btn.disabled = false;
 if (spinner) spinner.classList.add("hidden");
 if (btnText) btnText.textContent = "↻ Aggiorna posizioni ora";
-showToast("✓ Posizioni utenti aggiornate");
 }, 7000);
 }
 
@@ -8374,8 +8588,12 @@ fitLocalizationAllUsers();
 function startFirebaseLocationTrackingServices() {
 stopFirebaseLocationTrackingServices();
 
-// 1. Pubblicazione iniziale + ogni 15 minuti (900.000 ms)
+updateLocalizationFirebaseDiag(navigator.onLine ? "Inizializzazione..." : "Offline", navigator.onLine);
+
+// 1. Pubblicazione iniziale + controllo comando immediato + intervallo ogni 15 minuti (900.000 ms)
 publishOwnLocationToFirebase("session_start");
+checkForceLocationCommandFromFirebase();
+
 locAutoPublishTimer = setInterval(() => {
 publishOwnLocationToFirebase("auto_15m");
 }, LOCALIZATION_POLL_INTERVAL_MS);
@@ -8385,15 +8603,15 @@ locForceCommandPollTimer = setInterval(() => {
 checkForceLocationCommandFromFirebase();
 }, LOCALIZATION_COMMAND_POLL_MS);
 
-// 3. Per i gestori: aggiornamento periodico della mappa utenti (anche ogni 15m e live)
+// 3. Per i gestori: caricamento immediato e aggiornamento rapido quando la scheda è aperta
 if (isManagerUser) {
 fetchUsersLocationsFromFirebase();
 locListenerTimer = setInterval(() => {
 const tabEl = document.getElementById("tab-localization");
-if (tabEl && !tabEl.classList.contains("hidden")) {
+if (tabEl && !tabEl.classList.contains("hidden") && navigator.onLine) {
 fetchUsersLocationsFromFirebase();
 }
-}, LOCALIZATION_POLL_INTERVAL_MS);
+}, LOCALIZATION_TAB_LIVE_POLL_MS);
 }
 }
 
