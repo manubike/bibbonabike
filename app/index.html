@@ -3517,15 +3517,91 @@ coords: [+lat.toFixed(6), +lon.toFixed(6)]
 return parsed;
 }
 
+function isIosStandaloneWebClip() {
+try {
+return Boolean(
+(typeof window !== "undefined" && window.navigator && window.navigator.standalone === true) ||
+(typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches)
+);
+} catch (e) {
+return false;
+}
+}
+
+async function fetchOverpassSingleEndpoint(endpoint, encodedBody, timeoutMs) {
+const canUseAbort = typeof AbortController === "function" && !isIosStandaloneWebClip();
+const ctrl = canUseAbort ? new AbortController() : null;
+let timer = null;
+
+try {
+const fetchPromise = fetch(endpoint, {
+method: "POST",
+headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+body: encodedBody,
+signal: ctrl ? ctrl.signal : undefined,
+cache: "no-store",
+mode: "cors",
+credentials: "omit"
+});
+
+const resp = await new Promise((resolve, reject) => {
+timer = setTimeout(() => {
+if (ctrl) {
+try { ctrl.abort(); } catch (e) {}
+}
+reject(new Error("Overpass timeout"));
+}, timeoutMs);
+
+fetchPromise.then(
+(r) => {
+clearTimeout(timer);
+resolve(r);
+},
+(err) => {
+clearTimeout(timer);
+reject(err);
+}
+);
+});
+
+if (!resp || !resp.ok) {
+throw new Error(`HTTP ${resp ? resp.status : 0}`);
+}
+const json = await resp.json();
+const parsed = parseOverpassFountainElements(json?.elements);
+if (parsed.length === 0) {
+throw new Error("Empty Overpass elements");
+}
+return parsed;
+} finally {
+if (timer) clearTimeout(timer);
+}
+}
+
 async function queryOverpassFountainEndpoints(bbox, timeoutMs = 4500) {
-const overpassQuery = `[out:json][timeout:6];(node["amenity"="drinking_water"](${bbox});way["amenity"="drinking_water"](${bbox});node["man_made"="water_tap"]["drinking_water"!="no"](${bbox});node["drinking_water"="yes"](${bbox});node["natural"="spring"]["drinking_water"!="no"](${bbox}););out center qt;`;
+const isStandalone = isIosStandaloneWebClip();
+const effectiveTimeoutMs = isStandalone ? Math.max(timeoutMs, 11000) : timeoutMs;
+const serverTimeoutSec = isStandalone ? 12 : 6;
+const overpassQuery = `[out:json][timeout:${serverTimeoutSec}];(node["amenity"="drinking_water"](${bbox});way["amenity"="drinking_water"](${bbox});node["man_made"="water_tap"]["drinking_water"!="no"](${bbox});node["drinking_water"="yes"](${bbox});node["natural"="spring"]["drinking_water"!="no"](${bbox}););out center qt;`;
 const encodedBody = "data=" + encodeURIComponent(overpassQuery);
 
 const endpoints = [
-"https://overpass.kumi.systems/api/interpreter",
 "https://overpass-api.de/api/interpreter",
+"https://overpass.kumi.systems/api/interpreter",
 "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
 ];
+
+if (isStandalone) {
+for (const endpoint of endpoints) {
+try {
+const parsed = await fetchOverpassSingleEndpoint(endpoint, encodedBody, effectiveTimeoutMs);
+if (Array.isArray(parsed) && parsed.length > 0) {
+return parsed;
+}
+} catch (e) {}
+}
+return null;
+}
 
 const raceAbortController = new AbortController();
 const endpointControllers = [];
@@ -3537,7 +3613,7 @@ const childCtrl = new AbortController();
 endpointControllers.push(childCtrl);
 const onParentAbort = () => childCtrl.abort();
 raceAbortController.signal.addEventListener("abort", onParentAbort, { once: true });
-const timer = setTimeout(() => childCtrl.abort(), timeoutMs);
+const timer = setTimeout(() => childCtrl.abort(), effectiveTimeoutMs);
 
 try {
 const resp = await fetch(endpoint, {
@@ -5707,8 +5783,13 @@ await requestScreenWakeLock(true);
 }
 
 document.addEventListener("visibilitychange", function () {
-if (document.visibilityState === "visible" && keepScreenAwakeEnabled) {
+if (document.visibilityState === "visible") {
+if (keepScreenAwakeEnabled) {
 requestScreenWakeLock(false);
+}
+if (navigator.onLine && osmDrinkingFountains.every((item) => String(item?.id || "").startsWith("osm-seed-"))) {
+loadOsmDrinkingFountains(true);
+}
 }
 });
 
