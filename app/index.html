@@ -3398,13 +3398,14 @@ showToast(labels[currentMapLayerKey] || labels.osm);
 
 /* ================= OPENSTREETMAP DRINKING FOUNTAINS (OVERPASS + TOGGLE) ================= */
 
-const OSM_FOUNTAINS_CACHE_VERSION = 2;
-const OSM_FOUNTAINS_BBOX_CACHE_KEY = "magona_osm_fountains_bbox_v2";
+const OSM_FOUNTAINS_CACHE_VERSION = 3;
 const OSM_FOUNTAINS_DEFAULT_AREA_BBOX = "43.14,10.48,43.42,10.82";
 let osmFountainsInFlightPromise = null;
+let osmFountainsInFlightBbox = "";
 let osmFountainsAbortController = null;
 let osmFountainsRenderFrameId = null;
 let osmFountainsDeferredBootTimer = null;
+let osmFountainsExpandTimer = null;
 let osmFountainsMoveEndTimer = null;
 let osmFountainsMapListenerBound = false;
 
@@ -3424,7 +3425,7 @@ osmFountainsVisible = !osmFountainsVisible;
 updateOsmFountainCounterBadge();
 renderOsmFountainsOnMap();
 if (osmFountainsVisible && osmDrinkingFountains.length === 0) {
-loadOsmDrinkingFountains(true);
+loadOsmDrinkingFountains(true, OSM_FOUNTAINS_DEFAULT_AREA_BBOX, { timeoutMs: 12000 });
 }
 showToast(osmFountainsVisible ? "Fontanelle OSM visibili" : "Fontanelle OSM nascoste");
 }
@@ -3508,9 +3509,9 @@ const z = typeof map.getZoom === "function" ? map.getZoom() : 13;
 if (z < 11) return;
 const viewBbox = getInitialViewportOsmBbox();
 const cached = loadStoredOsmFountainsSync();
-const isFresh = cached.ts && (Date.now() - cached.ts < OSM_FOUNTAINS_TTL_MS);
+const isFresh = cached.ts && (Date.now() - cached.ts < OSM_FOUNTAINS_TTL_MS) && cached.v === OSM_FOUNTAINS_CACHE_VERSION;
 if (isFresh && isBboxCoveredByList(viewBbox, cached.coveredBboxes)) return;
-loadOsmDrinkingFountains(false, viewBbox, { silent: true, timeoutMs: 6500 });
+loadOsmDrinkingFountains(false, viewBbox, { silent: true, timeoutMs: 8500 });
 }, 900);
 });
 }
@@ -3519,6 +3520,10 @@ function scheduleOsmDrinkingFountainsBootLoad() {
 if (osmFountainsDeferredBootTimer) {
 clearTimeout(osmFountainsDeferredBootTimer);
 osmFountainsDeferredBootTimer = null;
+}
+if (osmFountainsExpandTimer) {
+clearTimeout(osmFountainsExpandTimer);
+osmFountainsExpandTimer = null;
 }
 
 const cachedSync = loadStoredOsmFountainsSync();
@@ -3530,30 +3535,27 @@ renderOsmFountainsOnMap();
 
 const runNonBlockingBootFetch = () => {
 const viewportBbox = getInitialViewportOsmBbox();
-loadOsmDrinkingFountains(false, viewportBbox, { isBoot: true, timeoutMs: 6000 }).then(() => {
+loadOsmDrinkingFountains(false, viewportBbox, { isBoot: true, timeoutMs: 7500 }).then(() => {
 if (!navigator.onLine) return;
 const latestCache = loadStoredOsmFountainsSync();
-const fullCovered = isBboxCoveredByList(OSM_FOUNTAINS_DEFAULT_AREA_BBOX, latestCache.coveredBboxes);
+const fullCovered = latestCache.v === OSM_FOUNTAINS_CACHE_VERSION &&
+isBboxCoveredByList(OSM_FOUNTAINS_DEFAULT_AREA_BBOX, latestCache.coveredBboxes);
 const isFresh = latestCache.ts && (Date.now() - latestCache.ts < OSM_FOUNTAINS_TTL_MS);
 if (!fullCovered || !isFresh) {
-const expandArea = () => {
-loadOsmDrinkingFountains(false, OSM_FOUNTAINS_DEFAULT_AREA_BBOX, { silent: true, timeoutMs: 8000 });
-};
-if (typeof window.requestIdleCallback === "function") {
-window.requestIdleCallback(expandArea, { timeout: 4500 });
-} else {
-setTimeout(expandArea, 2500);
-}
+osmFountainsExpandTimer = setTimeout(() => {
+osmFountainsExpandTimer = null;
+loadOsmDrinkingFountains(false, OSM_FOUNTAINS_DEFAULT_AREA_BBOX, { silent: true, timeoutMs: 12000 });
+}, 1400);
 }
 });
 };
 
 if (typeof window.requestIdleCallback === "function") {
 osmFountainsDeferredBootTimer = setTimeout(() => {
-window.requestIdleCallback(runNonBlockingBootFetch, { timeout: 1500 });
-}, 350);
+window.requestIdleCallback(runNonBlockingBootFetch, { timeout: 1200 });
+}, 300);
 } else {
-osmFountainsDeferredBootTimer = setTimeout(runNonBlockingBootFetch, 450);
+osmFountainsDeferredBootTimer = setTimeout(runNonBlockingBootFetch, 350);
 }
 }
 
@@ -3599,7 +3601,7 @@ parentSignal.removeEventListener("abort", onParentAbort);
 }
 }
 
-function fetchOverpassFastestElements(overpassQuery, timeoutMs = 6500) {
+function fetchOverpassFastestElements(overpassQuery, timeoutMs = 9500) {
 const endpoints = [
 "https://overpass-api.de/api/interpreter",
 "https://overpass.kumi.systems/api/interpreter",
@@ -3628,7 +3630,7 @@ resolve(elements);
 pending--;
 if (!settled && pending <= 0) {
 settled = true;
-resolve([]);
+resolve(null);
 }
 });
 });
@@ -3652,9 +3654,9 @@ renderOsmFountainsOnMap();
 
 const targetBbox = customBbox || OSM_FOUNTAINS_DEFAULT_AREA_BBOX;
 const latestSync = loadStoredOsmFountainsSync();
-const isFresh = latestSync.ts && (Date.now() - latestSync.ts < OSM_FOUNTAINS_TTL_MS);
-const alreadyCoversTarget = isBboxCoveredByList(targetBbox, latestSync.coveredBboxes) ||
-(targetBbox === OSM_FOUNTAINS_DEFAULT_AREA_BBOX && latestSync.v === OSM_FOUNTAINS_CACHE_VERSION);
+const isFresh = latestSync.ts && (Date.now() - latestSync.ts < OSM_FOUNTAINS_TTL_MS) &&
+latestSync.v === OSM_FOUNTAINS_CACHE_VERSION;
+const alreadyCoversTarget = isBboxCoveredByList(targetBbox, latestSync.coveredBboxes);
 
 if (!forceRefresh && isFresh && osmDrinkingFountains.length > 0 && alreadyCoversTarget) {
 updateOsmFountainCounterBadge();
@@ -3666,17 +3668,26 @@ updateOsmFountainCounterBadge();
 return osmDrinkingFountains;
 }
 
-if (osmFountainsInFlightPromise && !forceRefresh) {
+if (osmFountainsInFlightPromise) {
+if (!forceRefresh && osmFountainsInFlightBbox === targetBbox) {
 return osmFountainsInFlightPromise;
 }
+try {
+await osmFountainsInFlightPromise;
+} catch (e) {}
+}
 
-const timeoutMs = Number(options.timeoutMs) || 6500;
-const overpassTimeoutSec = Math.max(5, Math.min(12, Math.ceil(timeoutMs / 1000)));
-const overpassQuery = `[out:json][timeout:${overpassTimeoutSec}];(nwr["amenity"="drinking_water"](${targetBbox});node["man_made"="water_tap"]["drinking_water"!="no"](${targetBbox});node["drinking_water"="yes"](${targetBbox});node["natural"="spring"]["drinking_water"!="no"](${targetBbox}););out center qt;`;
+const timeoutMs = Number(options.timeoutMs) || 10000;
+const overpassTimeoutSec = Math.max(8, Math.min(18, Math.ceil(timeoutMs / 1000) + 3));
+const overpassQuery = `[out:json][timeout:${overpassTimeoutSec}];(node["amenity"="drinking_water"](${targetBbox});way["amenity"="drinking_water"](${targetBbox});node["man_made"="water_tap"]["drinking_water"!="no"](${targetBbox});node["drinking_water"="yes"](${targetBbox});node["natural"="spring"]["drinking_water"!="no"](${targetBbox}););out center;`;
 
+osmFountainsInFlightBbox = targetBbox;
 const runTask = (async () => {
 try {
 const elements = await fetchOverpassFastestElements(overpassQuery, timeoutMs);
+if (elements === null) {
+return osmDrinkingFountains;
+}
 const parsed = [];
 elements.forEach((el) => {
 const lat = Number(el.lat ?? el.center?.lat);
@@ -3703,12 +3714,13 @@ osmDrinkingFountains = mergeOsmFountains(osmDrinkingFountains, parsed);
 await saveStoredOsmFountains(osmDrinkingFountains, targetBbox);
 updateOsmFountainCounterBadge();
 renderOsmFountainsOnMap();
-} else if (osmDrinkingFountains.length > 0) {
+} else {
 await saveStoredOsmFountains(osmDrinkingFountains, targetBbox);
 }
 } catch (e) {
 } finally {
 osmFountainsInFlightPromise = null;
+osmFountainsInFlightBbox = "";
 updateOsmFountainCounterBadge();
 }
 return osmDrinkingFountains;
