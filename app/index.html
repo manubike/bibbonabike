@@ -3517,8 +3517,9 @@ coords: [+lat.toFixed(6), +lon.toFixed(6)]
 return parsed;
 }
 
-async function queryOverpassFountainEndpoints(bbox, timeoutMs = 4500) {
-const overpassQuery = `[out:json][timeout:6];(node["amenity"="drinking_water"](${bbox});way["amenity"="drinking_water"](${bbox});node["man_made"="water_tap"]["drinking_water"!="no"](${bbox});node["drinking_water"="yes"](${bbox});node["natural"="spring"]["drinking_water"!="no"](${bbox}););out center qt;`;
+async function queryOverpassFountainEndpoints(bbox, timeoutMs = 12000) {
+const overpassQueryTimeoutSec = Math.max(10, Math.ceil(timeoutMs / 1000));
+const overpassQuery = `[out:json][timeout:${overpassQueryTimeoutSec}];(node["amenity"="drinking_water"](${bbox});way["amenity"="drinking_water"](${bbox});node["man_made"="water_tap"]["drinking_water"!="no"](${bbox});node["drinking_water"="yes"](${bbox});node["natural"="spring"]["drinking_water"!="no"](${bbox}););out center qt;`;
 const encodedBody = "data=" + encodeURIComponent(overpassQuery);
 
 const endpoints = [
@@ -3587,16 +3588,25 @@ bestCacheTs = idbCached.ts || 0;
 }
 if (idbCached.items.length > bestCacheItems.length) {
 bestCacheItems = idbCached.items;
-osmDrinkingFountains = mergeOsmFountains(osmDrinkingFountains, idbCached.items);
+const hasRealInIdb = idbCached.items.some((item) => !String(item?.id || "").startsWith("osm-seed-"));
+const baseList = hasRealInIdb
+? osmDrinkingFountains.filter((item) => !String(item?.id || "").startsWith("osm-seed-"))
+: osmDrinkingFountains;
+osmDrinkingFountains = mergeOsmFountains(baseList, idbCached.items);
 updateOsmFountainCounterBadge();
 renderOsmFountainsOnMap();
 }
 }
 
+const initialSeedCount = osmDrinkingFountains.filter((item) => String(item?.id || "").startsWith("osm-seed-")).length;
+const initialCachedRealCount = osmDrinkingFountains.length - initialSeedCount;
+console.log(`[OSM Fontanelle] Stato iniziale — Cache reali: ${initialCachedRealCount} | Seed fallback: ${initialSeedCount} | Totale: ${osmDrinkingFountains.length}`);
+
 const isFresh = bestCacheTs && (Date.now() - bestCacheTs < OSM_FOUNTAINS_TTL_MS);
-const hasRealCache = bestCacheItems.length > 0;
+const hasRealCache = bestCacheItems.some((item) => !String(item?.id || "").startsWith("osm-seed-"));
 if (!forceRefresh && !customBbox && isFresh && hasRealCache) {
 updateOsmFountainCounterBadge();
+renderOsmFountainsOnMap();
 return osmDrinkingFountains;
 }
 
@@ -3617,25 +3627,34 @@ const runNetworkSync = async () => {
 osmFountainsLastNetworkSyncTs = Date.now();
 const localBbox = customBbox || "43.21,10.53,43.34,10.68";
 const wideBbox = "43.14,10.48,43.42,10.82";
+let networkReceivedCount = 0;
 
-const firstResult = await queryOverpassFountainEndpoints(localBbox, 4500);
+const firstResult = await queryOverpassFountainEndpoints(localBbox, 12000);
 if (Array.isArray(firstResult) && firstResult.length > 0) {
-const nonSeedCurrent = osmDrinkingFountains.filter((item) => !String(item.id || "").startsWith("osm-seed-"));
+networkReceivedCount += firstResult.length;
+const nonSeedCurrent = osmDrinkingFountains.filter((item) => !String(item?.id || "").startsWith("osm-seed-"));
 osmDrinkingFountains = mergeOsmFountains(nonSeedCurrent, firstResult);
 await saveStoredOsmFountains(osmDrinkingFountains);
 updateOsmFountainCounterBadge();
 renderOsmFountainsOnMap();
+console.log(`[OSM Fontanelle] Risposta Overpass area locale — Arrivate dalla rete: ${firstResult.length} | Cache/seed precedenti: ${initialCachedRealCount}/${initialSeedCount} | Totale attivo senza seed: ${osmDrinkingFountains.length}`);
 }
 
 if (!customBbox && localBbox !== wideBbox) {
-const wideResult = await queryOverpassFountainEndpoints(wideBbox, 6500);
+const wideResult = await queryOverpassFountainEndpoints(wideBbox, 15000);
 if (Array.isArray(wideResult) && wideResult.length > 0) {
-const nonSeedCurrent = osmDrinkingFountains.filter((item) => !String(item.id || "").startsWith("osm-seed-"));
+networkReceivedCount += wideResult.length;
+const nonSeedCurrent = osmDrinkingFountains.filter((item) => !String(item?.id || "").startsWith("osm-seed-"));
 osmDrinkingFountains = mergeOsmFountains(nonSeedCurrent, wideResult);
 await saveStoredOsmFountains(osmDrinkingFountains);
 updateOsmFountainCounterBadge();
 renderOsmFountainsOnMap();
+console.log(`[OSM Fontanelle] Risposta Overpass area ampia — Arrivate dalla rete: ${wideResult.length} (cumulato rete: ${networkReceivedCount}) | Cache/seed iniziali: ${initialCachedRealCount}/${initialSeedCount} | Totale attivo senza seed: ${osmDrinkingFountains.length}`);
 }
+}
+
+if (networkReceivedCount === 0) {
+console.log(`[OSM Fontanelle] Nessuna nuova fontanella ricevuta dalla rete — Mantenute in cache/seed: ${initialCachedRealCount} reali, ${initialSeedCount} seed`);
 }
 };
 
@@ -3666,6 +3685,7 @@ if (!osmFountainsVisible) return;
 osmFountainsLayer = L.layerGroup().addTo(map);
 const t = getActiveDict();
 const sharedOsmWaterIcon = createPoiLeafletIcon("water", true);
+let renderedCount = 0;
 
 osmDrinkingFountains.forEach((f) => {
 if (!isValidLatLngPair(f.coords)) return;
@@ -3695,7 +3715,11 @@ L.marker([lat, lng], {
 icon: sharedOsmWaterIcon,
 zIndexOffset: 420
 }).addTo(osmFountainsLayer).bindPopup(popupHtml);
+renderedCount++;
 });
+
+const remainingSeedCount = osmDrinkingFountains.filter((item) => String(item?.id || "").startsWith("osm-seed-")).length;
+console.log(`[OSM Fontanelle] Render mappa completato — Renderizzate sulla mappa: ${renderedCount} | In memoria: ${osmDrinkingFountains.length} (reali: ${osmDrinkingFountains.length - remainingSeedCount}, seed: ${remainingSeedCount})`);
 }
 
 hydrateOsmFountainsImmediate();
