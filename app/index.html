@@ -8305,7 +8305,39 @@ onFallbackError(e);
 });
 }
 
+function isExcludedFromLocalizationMap(u) {
+if (!u || typeof u !== "object") return true;
+const role = String(u.role || "").trim().toLowerCase();
+if (role === "manager" || role === "admin" || role === "super") return true;
+const uid = String(u.userId || "").trim().toUpperCase();
+if (uid === "SUPER_GESTORE" || uid.startsWith("GESTORE_") || uid === "GESTORE" || uid === "ADMIN") return true;
+const uname = String(u.userName || "").trim().toLowerCase();
+if (uname.includes("(admin)") || uname.includes("(gestore)")) return true;
+const lat = Number(u.lat);
+const lng = Number(u.lng);
+if (Number.isNaN(lat) || Number.isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return true;
+const pt = [lat, lng];
+if (isValidLatLngPair(DEFAULT_BASE_COORDS) && haversineMeters(pt, DEFAULT_BASE_COORDS) < 15) return true;
+if (isValidLatLngPair(activeBaseCoords) && haversineMeters(pt, activeBaseCoords) < 15) return true;
+if (Array.isArray(partnerManagersList)) {
+for (const p of partnerManagersList) {
+if (isValidLatLngPair(p?.baseCoords) && haversineMeters(pt, p.baseCoords) < 15) return true;
+}
+}
+return false;
+}
+
+function getFilteredLocalizationUsers(usersObj) {
+const source = usersObj && typeof usersObj === "object" ? usersObj : {};
+return Object.values(source).filter((u) => {
+if (isExcludedFromLocalizationMap(u)) return false;
+if (!isSuperManager && u.managerId && u.managerId !== activeManagerId) return false;
+return true;
+});
+}
+
 async function publishOwnLocationToFirebase(reason = "auto_15m") {
+if (isManagerUser || isSuperManager) return false;
 if (!isFirebaseConfigured()) {
 setLocalizationLastError("Firebase Realtime Database non configurato");
 updateLocalizationFirebaseDiag("Non configurato", false);
@@ -8333,7 +8365,7 @@ const payload = {
 userId,
 userName: getCurrentDeviceDisplayName() || userId,
 managerId: activeManagerId || SUPER_MANAGER_ID,
-role: isManagerUser ? "manager" : "client",
+role: "client",
 lat: +Number(coordsToSend[0]).toFixed(6),
 lng: +Number(coordsToSend[1]).toFixed(6),
 routeName: activeRoute ? (getLocalizedRouteField(activeRoute, "name") || activeRoute.name || "") : "",
@@ -8355,7 +8387,7 @@ const container = document.getElementById("loc-users-map");
 if (!container || typeof L === "undefined") return;
 
 if (!locUsersMap) {
-locUsersMap = L.map("loc-users-map").setView(activeBaseCoords, 12);
+locUsersMap = L.map("loc-users-map").fitWorld();
 locUsersTileLayer = createBaseTileLayer(currentMapLayerKey).addTo(locUsersMap);
 locUsersMarkersLayer = L.layerGroup().addTo(locUsersMap);
 } else {
@@ -8374,14 +8406,7 @@ locUsersMap.invalidateSize({ pan: false });
 
 function renderLocalizationUsersOnMapAndList(usersObj) {
 locUsersCache = usersObj && typeof usersObj === "object" ? usersObj : {};
-const allEntries = Object.values(locUsersCache).filter((u) => {
-if (!u || typeof u !== "object") return false;
-const lat = Number(u.lat);
-const lng = Number(u.lng);
-if (Number.isNaN(lat) || Number.isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return false;
-if (!isSuperManager && u.managerId && u.managerId !== activeManagerId) return false;
-return true;
-});
+const allEntries = getFilteredLocalizationUsers(locUsersCache);
 
 allEntries.sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
 
@@ -8475,20 +8500,10 @@ locUsersMap.setView([lat, lng], 15, { animate: true });
 
 function fitLocalizationAllUsers() {
 if (!locUsersMap) return;
-const pts = Object.values(locUsersCache)
-.filter((u) => {
-if (!u || typeof u !== "object") return false;
-const lat = Number(u.lat);
-const lng = Number(u.lng);
-if (Number.isNaN(lat) || Number.isNaN(lng)) return false;
-if (!isSuperManager && u.managerId && u.managerId !== activeManagerId) return false;
-return true;
-})
-.map((u) => [Number(u.lat), Number(u.lng)]);
+const pts = getFilteredLocalizationUsers(locUsersCache).map((u) => [Number(u.lat), Number(u.lng)]);
 
 if (pts.length === 0) {
-locUsersMap.setView(activeBaseCoords, 13, { animate: true });
-showToast("Nessun utente sulla mappa: centrato sulla base");
+showToast("Nessun utente attivo sulla mappa");
 return;
 }
 if (pts.length === 1) {
@@ -8555,10 +8570,9 @@ timestamp: nowTs,
 requestedBy: getCurrentDeviceTrackingId()
 });
 
-const ownOk = await publishOwnLocationToFirebase("manual_trigger");
 await fetchUsersLocationsFromFirebase();
 
-if (!cmdOk && !ownOk) {
+if (!cmdOk) {
 showToast("⚠️ Errore scrittura Firebase: controlla regole o rete");
 } else {
 showToast("📡 Richiesta posizione attuale inviata a tutti i dispositivi");
