@@ -3476,7 +3476,6 @@ return parsed;
 }
 
 async function loadOsmDrinkingFountains(forceRefresh = false, customBbox = null) {
-async function loadOsmDrinkingFountains(forceRefresh = false, customBbox = null) {
 const cachedSync = loadStoredOsmFountainsSync();
 const idbPromise = idbRead(OSM_FOUNTAINS_STORAGE_KEY);
 
@@ -3487,22 +3486,6 @@ if (bestCacheItems.length > 0) {
 osmDrinkingFountains = mergeOsmFountains(osmDrinkingFountains, bestCacheItems);
 updateOsmFountainCounterBadge();
 renderOsmFountainsOnMap();
-}
-
-const isFreshSync = bestCacheTs && (Date.now() - bestCacheTs < OSM_FOUNTAINS_TTL_MS);
-if (!forceRefresh && !customBbox && isFreshSync && osmDrinkingFountains.length > 0) {
-idbPromise.then((idbCached) => {
-if (idbCached && Array.isArray(idbCached.items) && idbCached.items.length > 0) {
-const merged = mergeOsmFountains(osmDrinkingFountains, idbCached.items);
-if (merged.length !== osmDrinkingFountains.length) {
-osmDrinkingFountains = merged;
-updateOsmFountainCounterBadge();
-renderOsmFountainsOnMap();
-}
-}
-}).catch(() => {});
-updateOsmFountainCounterBadge();
-return osmDrinkingFountains;
 }
 
 const idbCached = await idbPromise;
@@ -3529,7 +3512,7 @@ return osmDrinkingFountains;
 }
 
 const bbox = customBbox || "43.14,10.48,43.42,10.82";
-const overpassQuery = `[out:json][timeout:6];(nwr["amenity"="drinking_water"](${bbox});node["man_made"="water_tap"]["drinking_water"!="no"](${bbox});node["drinking_water"="yes"](${bbox});node["natural"="spring"]["drinking_water"!="no"](${bbox}););out center qt;`;
+const overpassQuery = `[out:json][timeout:10];(nwr["amenity"="drinking_water"](${bbox});node["man_made"="water_tap"]["drinking_water"!="no"](${bbox});node["drinking_water"="yes"](${bbox});node["natural"="spring"]["drinking_water"!="no"](${bbox}););out center qt;`;
 const encodedBody = "data=" + encodeURIComponent(overpassQuery);
 
 const endpoints = [
@@ -3543,36 +3526,14 @@ const endpointControllers = [];
 
 try {
 const parsedWinner = await Promise.any(
-endpoints.map(async (endpoint, idx) => {
+endpoints.map(async (endpoint) => {
 const childCtrl = new AbortController();
 endpointControllers.push(childCtrl);
 const onParentAbort = () => childCtrl.abort();
 raceAbortController.signal.addEventListener("abort", onParentAbort, { once: true });
-const staggerMs = idx === 0 ? 0 : (idx === 1 ? 250 : 550);
-const timeoutMs = idx === 0 ? 4200 : 3800;
-let timer = null;
-let staggerTimer = null;
+const timer = setTimeout(() => childCtrl.abort(), 6500);
 
 try {
-if (staggerMs > 0) {
-await new Promise((resolve, reject) => {
-if (raceAbortController.signal.aborted || childCtrl.signal.aborted) {
-reject(new DOMException("Aborted", "AbortError"));
-return;
-}
-const onAbort = () => {
-clearTimeout(staggerTimer);
-reject(new DOMException("Aborted", "AbortError"));
-};
-staggerTimer = setTimeout(() => {
-childCtrl.signal.removeEventListener("abort", onAbort);
-resolve();
-}, staggerMs);
-childCtrl.signal.addEventListener("abort", onAbort, { once: true });
-});
-}
-
-timer = setTimeout(() => childCtrl.abort(), timeoutMs);
 const resp = await fetch(endpoint, {
 method: "POST",
 headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
@@ -3581,7 +3542,6 @@ signal: childCtrl.signal,
 cache: "no-store"
 });
 clearTimeout(timer);
-timer = null;
 if (!resp.ok) {
 throw new Error(`HTTP ${resp.status}`);
 }
@@ -3592,8 +3552,7 @@ throw new Error("Empty Overpass elements");
 }
 return parsed;
 } finally {
-if (staggerTimer) clearTimeout(staggerTimer);
-if (timer) clearTimeout(timer);
+clearTimeout(timer);
 raceAbortController.signal.removeEventListener("abort", onParentAbort);
 }
 })
@@ -3612,9 +3571,6 @@ renderOsmFountainsOnMap();
 }
 } catch (e) {
 raceAbortController.abort();
-endpointControllers.forEach((c) => {
-try { c.abort(); } catch (err) {}
-});
 }
 
 updateOsmFountainCounterBadge();
@@ -7631,7 +7587,7 @@ new Promise((resolve) => setTimeout(() => resolve(null), ms))
 
 await withStepTimeout(persistRoutesList(false), 3000);
 await withStepTimeout(persistPoisList(false), 3000);
-await withStepTimeout((osmDrinkingFountains.length > 0 ? Promise.resolve(osmDrinkingFountains) : loadOsmDrinkingFountains(false)), 3500);
+await withStepTimeout(loadOsmDrinkingFountains(false), 6000);
 await withStepTimeout(Promise.allSettled(ROUTES_LIST.map((r) => ensureRouteElevationSeries(r))), 6000);
 await withStepTimeout(persistElevationCache(), 3000);
 
