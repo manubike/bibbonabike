@@ -3056,12 +3056,21 @@ const bearer = activeManagerToken || activeSessionClientCode;
 if (bearer) {
 headers["Authorization"] = `Bearer ${bearer}`;
 }
-const resp = await fetch(`${cleanBase}${endpointPath}`, {
+const ctrl = new AbortController();
+const timeoutMs = options.timeoutMs || 10000;
+const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+let resp;
+try {
+resp = await fetch(`${cleanBase}${endpointPath}`, {
 method: options.method || "GET",
 headers,
 body: options.body ? JSON.stringify(options.body) : undefined,
-cache: "no-store"
+cache: "no-store",
+signal: ctrl.signal
 });
+} finally {
+clearTimeout(timer);
+}
 let data = null;
 try {
 data = await resp.json();
@@ -4195,7 +4204,7 @@ const pool = loadClientCodesPool(activeManagerId);
 if (isFirebaseConfigured() && navigator.onLine) {
 for (const item of pool) {
 if (item && item.code) {
-await cloudWriteJson(`code_lookup/${item.code}`, {
+await cloudWriteJson(`code_lookup/${encodeURIComponent(String(item.code).trim().toUpperCase())}`, {
 managerId: activeManagerId,
 managerName: activeManagerName,
 baseCoords: [lat, lng],
@@ -4208,8 +4217,9 @@ baseLabel: newLabel
 showToast(ok ? "✓ Base struttura salvata" : "Salvato in locale (verifica rete)");
 }
 
+let isAddingPartner = false;
 async function addPartnerAccount() {
-if (!isSuperManager) return;
+if (!isSuperManager || isAddingPartner) return;
 const nameInput = document.getElementById("partner-name-input");
 const passInput = document.getElementById("partner-pass-input");
 const addrInput = document.getElementById("partner-base-addr-input");
@@ -4233,6 +4243,8 @@ showToast("Questa password gestore è già utilizzata");
 return;
 }
 
+isAddingPartner = true;
+try {
 const id = "partner_" + Date.now().toString(36);
 partnerManagersList.unshift({
 id,
@@ -4252,6 +4264,9 @@ if (latInput) latInput.value = "";
 if (lngInput) lngInput.value = "";
 renderPartnerManagersUI();
 showToast(ok ? `✓ Gestore "${name}" creato` : "Salvato in locale (verifica rete)");
+} finally {
+isAddingPartner = false;
+}
 }
 
 async function togglePartnerActive(partnerId) {
@@ -4485,9 +4500,12 @@ const raw = localStorage.getItem(SESSION_ALERT_FLAGS_KEY);
 if (raw) {
 const parsed = JSON.parse(raw);
 if (parsed && typeof parsed === "object") {
+const savedFlagRouteId = String(parsed.routeId || "");
+if (!activeRouteId || savedFlagRouteId === activeRouteId) {
 alertMetaInviato = Boolean(parsed.alertMetaInviato);
 alert1500mInviato = Boolean(parsed.alert1500mInviato);
 sessionInitialRoadDistM = typeof parsed.sessionInitialRoadDistM === "number" ? parsed.sessionInitialRoadDistM : null;
+}
 }
 }
 } catch (e) {}
@@ -5061,7 +5079,10 @@ updateLocalizationFirebaseDiag("Offline (nessuna rete)", false);
 return null;
 }
 try {
-const resp = await fetch(getFirebaseEndpoint(subPath) + "?ts=" + Date.now(), { cache: "no-store" });
+const controller = new AbortController();
+const timeoutId = setTimeout(() => controller.abort(), 8000);
+const resp = await fetch(getFirebaseEndpoint(subPath) + "?ts=" + Date.now(), { cache: "no-store", signal: controller.signal });
+clearTimeout(timeoutId);
 if (!resp.ok) {
 let errDetail = `Firebase HTTP ${resp.status}`;
 try {
@@ -5107,11 +5128,15 @@ updateLocalizationFirebaseDiag("Offline (scrittura in attesa)", false);
 return false;
 }
 try {
+const controller = new AbortController();
+const timeoutId = setTimeout(() => controller.abort(), 8000);
 const resp = await fetch(getFirebaseEndpoint(subPath), {
 method: "PUT",
 headers: { "Content-Type": "application/json" },
-body: JSON.stringify(payload)
+body: JSON.stringify(payload),
+signal: controller.signal
 });
+clearTimeout(timeoutId);
 if (!resp.ok) {
 let errDetail = `Firebase scrittura HTTP ${resp.status}`;
 try {
@@ -5946,12 +5971,17 @@ loadClientCodesPool(activeManagerId).forEach((c) => reserved.add(String(c.code).
 return reserved;
 }
 
+let isRotatingClientCode = false;
+
 async function rotateClientPassword() {
-if (!isManagerUser || !activeManagerToken) return;
+if (!isManagerUser || !activeManagerToken || isRotatingClientCode) return;
 if (!navigator.onLine) {
 showToast("Connessione richiesta per generare un nuovo codice");
 return;
 }
+isRotatingClientCode = true;
+const genBtn = document.getElementById("btn-gen-code");
+if (genBtn) genBtn.disabled = true;
 
 const normMgr = String(activeManagerId || SUPER_MANAGER_ID).trim().toLowerCase() || SUPER_MANAGER_ID;
 const prevCodesSet = new Set(loadClientCodesPool(normMgr).map((c) => String(c.code).trim().toUpperCase()));
@@ -6044,6 +6074,9 @@ return;
 }
 } catch (e) {
 showToast("Errore di rete durante la creazione del codice");
+} finally {
+isRotatingClientCode = false;
+if (genBtn) genBtn.disabled = false;
 }
 }
 
@@ -6106,9 +6139,13 @@ showToast(`Codice ${upper} rimosso in locale (verifica connessione)`);
 }
 }
 
+let isLoginSubmitting = false;
+
 async function submitAccessPassword() {
+if (isLoginSubmitting) return;
 const input = document.getElementById("access-password-input");
 const errEl = document.getElementById("auth-error");
+const loginBtn = document.getElementById("btn-login");
 const val = (input ? input.value : "").trim().toUpperCase();
 
 if (!val) {
@@ -6149,6 +6186,8 @@ errEl.classList.remove("hidden");
 return;
 }
 
+isLoginSubmitting = true;
+if (loginBtn) loginBtn.disabled = true;
 try {
 const res = await callWorkerApi("/api/login", {
 method: "POST",
@@ -6233,6 +6272,9 @@ await unlockApplication();
 } catch (e) {
 errEl.textContent = "Errore di connessione al server di autenticazione.";
 errEl.classList.remove("hidden");
+} finally {
+isLoginSubmitting = false;
+if (loginBtn) loginBtn.disabled = false;
 }
 }
 
@@ -6350,6 +6392,8 @@ renderElevationProfileCanvas(currRoute, activeRouteElevations);
 async function lockApplication() {
 liveNavActive = false;
 hasInitialNavZoomed = false;
+followUserCenter = true;
+clearTimeout(followPauseTimer);
 isSuperManager = false;
 isManagerUser = false;
 activeManagerToken = "";
@@ -6358,8 +6402,39 @@ activeManagerName = SUPER_MANAGER_NAME;
 activeSessionClientCode = "";
 sessionDepartureIso = "";
 activeRouteId = "";
+userCoords = null;
+prevGpsCoords = null;
+currentHeadingDeg = 0;
+targetHeadingDeg = 0;
+smoothedHeadingDeg = 0;
+routeAdherenceHistory = [];
+routeAdherenceRouteId = "";
+isCurrentlyOffRoute = false;
+alertMetaInviato = false;
+alert1500mInviato = false;
+hasLeftBaseArea = false;
+sessionInitialRoadDistM = null;
+sessionRemainingRoadDistM = null;
+sessionRemainingBaseRoadDistM = null;
+riderAlertsList = [];
+riderDeparturesList = [];
+partnerManagersList = [];
+locUsersCache = {};
+managerCodesLoadedMap = {};
 ROUTES_LIST = JSON.parse(JSON.stringify(DEFAULT_ROUTES));
 setActiveBaseLocation(DEFAULT_BASE_COORDS, `${SUPER_MANAGER_NAME} · ${DEFAULT_BASE_ADDRESS_LABEL}`);
+if (map) {
+if (routePolyline) { map.removeLayer(routePolyline); routePolyline = null; }
+if (poiRouteLayer) { map.removeLayer(poiRouteLayer); poiRouteLayer = null; }
+if (returnToBaseLayer) { map.removeLayer(returnToBaseLayer); returnToBaseLayer = null; }
+if (userMarker) { map.removeLayer(userMarker); userMarker = null; }
+if (userAccuracyCircle) { map.removeLayer(userAccuracyCircle); userAccuracyCircle = null; }
+}
+const navBannerEl = document.getElementById("nav-status-banner");
+if (navBannerEl) navBannerEl.classList.add("hidden");
+updateOffRouteBanner(false);
+const stageEl = document.getElementById("map-stage");
+if (stageEl) stageEl.classList.remove("is-fullscreen");
 try {
 localStorage.removeItem(SESSION_ROLE_KEY);
 localStorage.removeItem(SESSION_TOKEN_KEY);
@@ -6393,6 +6468,7 @@ document.getElementById("access-password-input").value = "";
 
 async function switchTab(tabName) {
 if (tabName === "manager" && !isManagerUser) return;
+if (tabName === "localization" && !isManagerUser) return;
 if (tabName === "tours" && !isSuperManager) return;
 document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
 document.getElementById("tab-" + tabName).classList.remove("hidden");
@@ -6722,9 +6798,10 @@ if (changed && !isManagerUser && activeSessionClientCode) {
 recordRiderDeparture("route_select");
 }
 
-if (map) {
+const validRouteCoords = Array.isArray(route.coords) ? route.coords.filter(isValidLatLngPair) : [];
+if (map && validRouteCoords.length > 0) {
 if (routePolyline) map.removeLayer(routePolyline);
-routePolyline = L.polyline(route.coords, {
+routePolyline = L.polyline(validRouteCoords, {
 color: "#0f766e",
 weight: 5,
 opacity: 0.9
@@ -6732,7 +6809,7 @@ opacity: 0.9
 
 if (liveNavActive) {
 recenterNavigator();
-} else if (route.coords && route.coords.length > 0) {
+} else if (validRouteCoords.length > 0) {
 map.fitBounds(routePolyline.getBounds(), { padding: [24, 24] });
 }
 }
@@ -7560,7 +7637,13 @@ await new Promise((r) => setTimeout(r, OFFLINE_TILE_RETRY_DELAY_MS * (attempt + 
 return { resp: null, reason: lastReason };
 }
 
+let isSavingOffline = false;
 async function saveOfflineForUser() {
+if (isSavingOffline) return;
+isSavingOffline = true;
+const offlineBtn = document.getElementById("btn-user-offline-save");
+if (offlineBtn) offlineBtn.disabled = true;
+try {
 const t = getActiveDict();
 const box = document.getElementById("offline-download-box");
 const bar = document.getElementById("offline-download-bar");
@@ -7743,6 +7826,10 @@ const skipInfo = totalSkipped > 0 ? `, ${totalSkipped} saltati: ${detailParts.jo
 subEl.textContent = `✓ Completato: area offline salvata (+${OFFLINE_TILE_BUFFER_KM} km margine · zoom ${OFFLINE_TILE_MIN_ZOOM}-${OFFLINE_TILE_MAX_ZOOM} · ${savedCount} tasselli in cache${skipInfo}).`;
 }
 showToast(`✓ ${t.toastOfflineSaved} (${savedCount}/${totalUrls})`);
+} finally {
+isSavingOffline = false;
+if (offlineBtn) offlineBtn.disabled = false;
+}
 }
 
 function simplifyCoords(coords, maxPoints = 600) {
@@ -8970,6 +9057,11 @@ stopFirebaseLocationTrackingServices();
 updateLocalizationFirebaseDiag(navigator.onLine ? "Inizializzazione..." : "Offline", navigator.onLine);
 
 // 1. Pubblicazione iniziale + controllo comando immediato + intervallo ogni 15 minuti (900.000 ms)
+if (!isManagerUser && activeSessionClientCode && navigator.onLine) {
+verifyClientSessionNotRevoked(activeSessionClientCode).then((ok) => {
+if (!ok) handleRevokedClientSession(activeSessionClientCode);
+});
+}
 publishOwnLocationToFirebase("session_start");
 checkForceLocationCommandFromFirebase();
 
@@ -9034,42 +9126,90 @@ const savedToken = localStorage.getItem(SESSION_TOKEN_KEY) || "";
 const savedClientCode = localStorage.getItem(SESSION_CLIENT_CODE_KEY) || "";
 
 if ((savedRole === "super" || savedRole === "owner") && savedToken) {
+if (!navigator.onLine) {
+await lockApplication();
+return;
+}
+try {
+const verifyRes = await callWorkerApi("/api/login", {
+method: "POST",
+body: { code: savedToken }
+});
+if (!verifyRes.ok || !verifyRes.data || !verifyRes.data.ok || verifyRes.data.role !== "super") {
+await lockApplication();
+return;
+}
 isSuperManager = true;
 isManagerUser = true;
-activeManagerToken = savedToken;
-activeManagerId = SUPER_MANAGER_ID;
-activeManagerName = SUPER_MANAGER_NAME;
+activeManagerToken = verifyRes.data.token || savedToken;
+activeManagerId = verifyRes.data.managerId || SUPER_MANAGER_ID;
+activeManagerName = verifyRes.data.managerName || SUPER_MANAGER_NAME;
 activeSessionClientCode = "SUPER-GESTORE";
 setActiveBaseLocation(DEFAULT_BASE_COORDS, `${SUPER_MANAGER_NAME} · ${DEFAULT_BASE_ADDRESS_LABEL}`);
 await unlockApplication();
 return;
+} catch (e) {
+await lockApplication();
+return;
+}
 }
 
 if (savedRole === "partner" && savedToken) {
+if (!navigator.onLine) {
+await lockApplication();
+return;
+}
+try {
+const verifyRes = await callWorkerApi("/api/login", {
+method: "POST",
+body: { code: savedToken }
+});
+if (!verifyRes.ok || !verifyRes.data || !verifyRes.data.ok || verifyRes.data.role !== "partner") {
+await lockApplication();
+return;
+}
+const payload = verifyRes.data;
 isSuperManager = false;
 isManagerUser = true;
-activeManagerToken = savedToken;
-activeManagerId = localStorage.getItem(SESSION_MANAGER_ID_KEY) || "partner";
-activeManagerName = localStorage.getItem(SESSION_MANAGER_NAME_KEY) || "Partner";
+activeManagerToken = payload.token || savedToken;
+activeManagerId = payload.managerId || localStorage.getItem(SESSION_MANAGER_ID_KEY) || "partner";
+activeManagerName = payload.managerName || localStorage.getItem(SESSION_MANAGER_NAME_KEY) || "Partner";
 activeSessionClientCode = "GESTORE";
 
-try {
-const savedCoords = JSON.parse(localStorage.getItem(SESSION_BASE_COORDS_KEY) || "null");
-const savedLabel = localStorage.getItem(SESSION_BASE_LABEL_KEY) || activeManagerName;
-setActiveBaseLocation(savedCoords, savedLabel);
-} catch (e) {}
+const pCoords = isValidLatLngPair(payload.baseCoords) ? payload.baseCoords : DEFAULT_BASE_COORDS;
+const pLabel = payload.baseAddress ? `${activeManagerName} · ${payload.baseAddress}` : activeManagerName;
+setActiveBaseLocation(pCoords, pLabel);
+populateOwnPartnerBaseForm(payload);
 
 await unlockApplication();
 return;
+} catch (e) {
+await lockApplication();
+return;
+}
 }
 
 if (savedRole === "client" && savedClientCode && localStorage.getItem("magona_offline_ready") === "1") {
+const savedMgrId = localStorage.getItem(SESSION_MANAGER_ID_KEY) || SUPER_MANAGER_ID;
+const localRevoked = loadRevokedCodesMapSync(savedMgrId);
+if (localRevoked[savedClientCode.toUpperCase()]) {
+await lockApplication();
+return;
+}
 isSuperManager = false;
 isManagerUser = false;
 activeManagerToken = "";
-activeManagerId = localStorage.getItem(SESSION_MANAGER_ID_KEY) || SUPER_MANAGER_ID;
+activeManagerId = savedMgrId;
 activeManagerName = localStorage.getItem(SESSION_MANAGER_NAME_KEY) || SUPER_MANAGER_NAME;
-activeSessionClientCode = savedClientCode;
+activeSessionClientCode = savedClientCode.toUpperCase();
+
+if (navigator.onLine) {
+const stillValid = await verifyClientSessionNotRevoked(activeSessionClientCode);
+if (!stillValid) {
+await handleRevokedClientSession(activeSessionClientCode);
+return;
+}
+}
 
 try {
 const savedCoords = JSON.parse(localStorage.getItem(SESSION_BASE_COORDS_KEY) || "null");
