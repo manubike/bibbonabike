@@ -4007,9 +4007,49 @@ await idbWrite(localKey, cleaned);
 return cleaned;
 }
 
+let globalRevokedCodesCache = {};
+let managerValidCodesSetCache = null;
+
+function refreshManagerValidCodesSetCache(pool = null) {
+const source = Array.isArray(pool) ? pool : loadClientCodesPool(activeManagerId);
+const nextSet = new Set();
+source.forEach((item) => {
+const c = String(item?.code || "").trim().toUpperCase();
+if (c) nextSet.add(c);
+});
+managerValidCodesSetCache = nextSet;
+return nextSet;
+}
+
+async function syncGlobalRevokedCodesFromFirebase() {
+const localMgrMap = loadRevokedCodesMapSync(activeManagerId);
+let merged = pruneExpiredRevokedMap({ ...globalRevokedCodesCache, ...localMgrMap });
+try {
+const rawGlobal = localStorage.getItem("magona_revoked_global_v1");
+if (rawGlobal) {
+merged = pruneExpiredRevokedMap({ ...JSON.parse(rawGlobal), ...merged });
+}
+} catch (e) {}
+if (isFirebaseConfigured() && navigator.onLine) {
+const remoteGlobal = await cloudReadJson("revoked_global");
+if (remoteGlobal && typeof remoteGlobal === "object") {
+merged = pruneExpiredRevokedMap({ ...remoteGlobal, ...merged });
+}
+const remoteRevoked = await cloudReadJson("revoked_codes");
+if (remoteRevoked && typeof remoteRevoked === "object") {
+merged = pruneExpiredRevokedMap({ ...remoteRevoked, ...merged });
+}
+}
+globalRevokedCodesCache = merged;
+try {
+localStorage.setItem("magona_revoked_global_v1", JSON.stringify(merged));
+} catch (e) {}
+return merged;
+}
+
 async function getActiveRevokedCodesMap(managerId = activeManagerId) {
 const localKey = getManagerRevokedLocalKey(managerId);
-let merged = loadRevokedCodesMapSync(managerId);
+let merged = pruneExpiredRevokedMap({ ...globalRevokedCodesCache, ...loadRevokedCodesMapSync(managerId) });
 const idbVal = await idbRead(localKey);
 if (idbVal && typeof idbVal === "object") {
 merged = pruneExpiredRevokedMap({ ...idbVal, ...merged });
@@ -4019,7 +4059,15 @@ const remoteVal = await cloudReadJson("revoked_global");
 if (remoteVal && typeof remoteVal === "object") {
 merged = pruneExpiredRevokedMap({ ...remoteVal, ...merged });
 }
+const remoteRevoked = await cloudReadJson("revoked_codes");
+if (remoteRevoked && typeof remoteRevoked === "object") {
+merged = pruneExpiredRevokedMap({ ...remoteRevoked, ...merged });
 }
+}
+globalRevokedCodesCache = merged;
+try {
+localStorage.setItem("magona_revoked_global_v1", JSON.stringify(merged));
+} catch (e) {}
 await saveRevokedCodesMap(merged, managerId);
 return merged;
 }
@@ -5097,6 +5145,18 @@ return false;
 }
 }
 
+async function cloudDeleteJson(subPath) {
+if (!isFirebaseConfigured() || !navigator.onLine) return false;
+try {
+const resp = await fetch(getFirebaseEndpoint(subPath), {
+method: "DELETE"
+});
+return resp.ok;
+} catch (e) {
+return false;
+}
+}
+
 function openAppIndexedDB() {
 return new Promise((resolve, reject) => {
 if (!("indexedDB" in window)) {
@@ -5771,6 +5831,17 @@ try {
 localStorage.setItem(storageKey, JSON.stringify(cleanPool));
 } catch (e) {}
 await idbWrite(storageKey, cleanPool);
+if (managerId === activeManagerId) {
+refreshManagerValidCodesSetCache(cleanPool);
+if (isFirebaseConfigured() && navigator.onLine) {
+const activeMap = {};
+cleanPool.forEach((item) => {
+const c = String(item.code).trim().toUpperCase();
+if (c) activeMap[c] = true;
+});
+cloudWriteJson(`${getManagerCloudPrefix(managerId)}/active_codes`, activeMap);
+}
+}
 return cleanPool;
 }
 
@@ -5788,6 +5859,9 @@ const res = await callWorkerApi("/api/codes/list", { method: "GET" });
 if (res.ok && res.data && Array.isArray(res.data.codes)) {
 const clean = await saveClientCodesLocalOnly(res.data.codes, activeManagerId);
 renderClientCodesPoolUI();
+if (locUsersCache && Object.keys(locUsersCache).length > 0) {
+renderLocalizationUsersOnMapAndList(locUsersCache);
+}
 if (notifyUser) showToast("✓ Codici sincronizzati dal server");
 return clean;
 }
@@ -5881,14 +5955,40 @@ if (!isManagerUser || !activeManagerToken) return;
 const upper = String(code || "").trim().toUpperCase();
 if (!upper) return;
 
+const expiryTs = Date.now() + REVOKED_CODE_TTL_MS;
 const revokedMap = await getActiveRevokedCodesMap(activeManagerId);
-revokedMap[upper] = Date.now() + REVOKED_CODE_TTL_MS;
+revokedMap[upper] = expiryTs;
+globalRevokedCodesCache[upper] = expiryTs;
 await saveRevokedCodesMap(revokedMap, activeManagerId);
 
 const currentLocal = loadClientCodesPool(activeManagerId);
 const filteredLocal = currentLocal.filter((item) => String(item.code).trim().toUpperCase() !== upper);
 await saveClientCodesLocalOnly(filteredLocal, activeManagerId);
 renderClientCodesPoolUI();
+
+// Rimuovi immediatamente dalla cache locale e dalla mappa/lista di Localizzazione
+if (locUsersCache && typeof locUsersCache === "object") {
+const nextCache = {};
+Object.entries(locUsersCache).forEach(([k, u]) => {
+const extracted = extractNormalizedClientCodeFromUser(u, k);
+if (extracted !== upper && String(k).trim().toUpperCase() !== upper) {
+nextCache[k] = u;
+}
+});
+locUsersCache = nextCache;
+renderLocalizationUsersOnMapAndList(locUsersCache);
+}
+
+// Aggiorna Firebase: registra revoca ed elimina il nodo posizione dell'utente revocato
+if (isFirebaseConfigured() && navigator.onLine) {
+await Promise.allSettled([
+cloudWriteJson(`revoked_codes/${encodeURIComponent(upper)}`, expiryTs),
+cloudWriteJson(`revoked_global/${encodeURIComponent(upper)}`, expiryTs),
+cloudDeleteJson(`users_locations/${encodeURIComponent(upper)}`),
+cloudDeleteJson(`code_lookup/${encodeURIComponent(upper)}`)
+]);
+await fetchUsersLocationsFromFirebase();
+}
 
 try {
 const res = await callWorkerApi("/api/codes/revoke", {
@@ -5898,7 +5998,8 @@ body: { code: upper }
 if (res.ok && res.data && Array.isArray(res.data.codes)) {
 await saveClientCodesLocalOnly(res.data.codes, activeManagerId);
 renderClientCodesPoolUI();
-showToast(`✓ Codice ${upper} cancellato e bloccato per 30 giorni`);
+renderLocalizationUsersOnMapAndList(locUsersCache);
+showToast(`✓ Codice ${upper} revocato e rimosso dalla mappa`);
 } else {
 showToast(`Codice ${upper} rimosso in locale (verifica connessione)`);
 }
@@ -8363,13 +8464,127 @@ if (isValidLatLngPair(p?.baseCoords) && haversineMeters(pt, p.baseCoords) < 15) 
 return false;
 }
 
+function extractNormalizedClientCodeFromUser(u, fallbackKey = "") {
+if (u && typeof u === "object") {
+const explicitCode = String(u.clientCode || u.code || "").trim().toUpperCase();
+if (explicitCode) return explicitCode;
+const uid = String(u.userId || "").trim().toUpperCase();
+if (uid && !uid.startsWith("DEV_")) return uid;
+const uname = String(u.userName || "").trim();
+const riderMatch = uname.match(/rider\s*[·\-:]\s*([a-z0-9_-]+)/i);
+if (riderMatch && riderMatch[1]) {
+return riderMatch[1].trim().toUpperCase();
+}
+if (/^[A-Z0-9_-]{4,24}$/i.test(uname)) {
+return uname.toUpperCase();
+}
+}
+const keyUpper = String(fallbackKey || "").trim().toUpperCase();
+if (keyUpper && !keyUpper.startsWith("DEV_")) return keyUpper;
+return "";
+}
+
+function isClientCodeRevokedOrInvalid(code) {
+const upper = String(code || "").trim().toUpperCase();
+if (!upper) return false;
+const now = Date.now();
+const localMgrRevoked = loadRevokedCodesMapSync(activeManagerId);
+if (Number(localMgrRevoked[upper]) > now) return true;
+if (Number(globalRevokedCodesCache[upper]) > now) return true;
+if (isManagerUser && managerValidCodesSetCache instanceof Set) {
+if (!managerValidCodesSetCache.has(upper)) return true;
+}
+return false;
+}
+
 function getFilteredLocalizationUsers(usersObj) {
 const source = usersObj && typeof usersObj === "object" ? usersObj : {};
-return Object.values(source).filter((u) => {
+return Object.entries(source)
+.filter(([entryKey, u]) => {
 if (isExcludedFromLocalizationMap(u)) return false;
 if (!isSuperManager && u.managerId && u.managerId !== activeManagerId) return false;
+const extractedCode = extractNormalizedClientCodeFromUser(u, entryKey);
+if (extractedCode && isClientCodeRevokedOrInvalid(extractedCode)) return false;
 return true;
+})
+.map(([, u]) => u);
+}
+
+async function handleRevokedClientSessionDetected(revokedCode) {
+const upper = String(revokedCode || activeSessionClientCode || "").trim().toUpperCase();
+stopFirebaseLocationTrackingServices();
+if (upper && isFirebaseConfigured() && navigator.onLine) {
+await cloudDeleteJson(`users_locations/${encodeURIComponent(upper)}`);
+}
+try {
+localStorage.removeItem(SESSION_ROLE_KEY);
+localStorage.removeItem(SESSION_CLIENT_CODE_KEY);
+localStorage.removeItem(SESSION_MANAGER_ID_KEY);
+localStorage.removeItem(SESSION_MANAGER_NAME_KEY);
+localStorage.removeItem(SESSION_BASE_COORDS_KEY);
+localStorage.removeItem(SESSION_BASE_LABEL_KEY);
+localStorage.removeItem(SESSION_DEPARTURE_ISO_KEY);
+localStorage.removeItem("magona_offline_ready");
+} catch (e) {}
+await lockApplication();
+const errEl = document.getElementById("auth-error");
+const msg = "Il tuo codice di accesso è stato revocato dal gestore.";
+if (errEl) {
+errEl.textContent = msg;
+errEl.classList.remove("hidden");
+}
+showToast("⚠️ " + msg);
+}
+
+async function verifyActiveClientCodeNotRevoked() {
+if (isManagerUser || isSuperManager) return true;
+const clientCode = String(activeSessionClientCode || "").trim().toUpperCase();
+if (!clientCode) return true;
+
+const now = Date.now();
+const localRevoked = loadRevokedCodesMapSync(activeManagerId);
+if (Number(localRevoked[clientCode]) > now || Number(globalRevokedCodesCache[clientCode]) > now) {
+await handleRevokedClientSessionDetected(clientCode);
+return false;
+}
+
+if (!navigator.onLine) return true;
+
+if (isFirebaseConfigured()) {
+const [revDirect, revGlobal, mgrActiveCodes] = await Promise.all([
+cloudReadJson(`revoked_codes/${encodeURIComponent(clientCode)}`),
+cloudReadJson(`revoked_global/${encodeURIComponent(clientCode)}`),
+cloudReadJson(`${getManagerCloudPrefix(activeManagerId)}/active_codes`)
+]);
+if ((Number(revDirect) > now) || (Number(revGlobal) > now)) {
+globalRevokedCodesCache[clientCode] = Math.max(Number(revDirect) || 0, Number(revGlobal) || 0);
+await handleRevokedClientSessionDetected(clientCode);
+return false;
+}
+if (mgrActiveCodes && typeof mgrActiveCodes === "object" && Object.keys(mgrActiveCodes).length > 0) {
+if (!mgrActiveCodes[clientCode]) {
+await handleRevokedClientSessionDetected(clientCode);
+return false;
+}
+}
+}
+
+try {
+const res = await callWorkerApi("/api/login", {
+method: "POST",
+body: { code: clientCode, checkOnly: true }
 });
+if (res && !res.ok && (res.status === 401 || res.status === 403 || res.status === 404)) {
+await handleRevokedClientSessionDetected(clientCode);
+return false;
+}
+if (res && res.data && res.data.ok === false) {
+await handleRevokedClientSessionDetected(clientCode);
+return false;
+}
+} catch (e) {}
+
+return true;
 }
 
 async function publishOwnLocationToFirebase(reason = "auto_15m") {
@@ -8381,6 +8596,11 @@ return false;
 }
 if (!navigator.onLine) {
 updateLocalizationFirebaseDiag("Offline (in attesa rete)", false);
+return false;
+}
+
+const isCodeStillValid = await verifyActiveClientCodeNotRevoked();
+if (!isCodeStillValid) {
 return false;
 }
 
@@ -8399,6 +8619,7 @@ return false;
 const activeRoute = activeRouteId ? getRouteById(activeRouteId) : null;
 const payload = {
 userId,
+clientCode: activeSessionClientCode ? String(activeSessionClientCode).trim().toUpperCase() : userId,
 userName: getCurrentDeviceDisplayName() || userId,
 managerId: activeManagerId || SUPER_MANAGER_ID,
 role: "client",
@@ -8559,7 +8780,16 @@ if (!navigator.onLine) {
 updateLocalizationFirebaseDiag("Offline", false);
 return;
 }
-const data = await cloudReadJson("users_locations");
+if (isManagerUser && activeManagerToken) {
+const localPool = loadClientCodesPool(activeManagerId);
+if (localPool.length > 0 || managerValidCodesSetCache === null) {
+refreshManagerValidCodesSetCache(localPool);
+}
+}
+const [, data] = await Promise.all([
+syncGlobalRevokedCodesFromFirebase(),
+cloudReadJson("users_locations")
+]);
 if (data && typeof data === "object") {
 renderLocalizationUsersOnMapAndList(data);
 } else {
@@ -8648,8 +8878,12 @@ locAutoPublishTimer = setInterval(() => {
 publishOwnLocationToFirebase("auto_15m");
 }, LOCALIZATION_POLL_INTERVAL_MS);
 
-// 2. Listener continuo sul nodo comando forceLocationUpdate
-locForceCommandPollTimer = setInterval(() => {
+// 2. Listener continuo sul nodo comando forceLocationUpdate + controllo revoca codice cliente
+locForceCommandPollTimer = setInterval(async () => {
+if (!isManagerUser && !isSuperManager && activeSessionClientCode) {
+const valid = await verifyActiveClientCodeNotRevoked();
+if (!valid) return;
+}
 checkForceLocationCommandFromFirebase();
 }, LOCALIZATION_COMMAND_POLL_MS);
 
