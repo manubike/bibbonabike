@@ -1137,6 +1137,12 @@ let returnToBaseLayer = null;
 let poiRouteLayer = null;
 const NAV_ZOOM_LEVEL = 17;
 const OFFLINE_CACHE_NAME = "magona-offline-v2";
+const OFFLINE_TILE_MIN_ZOOM = 11;
+const OFFLINE_TILE_MAX_ZOOM = 16;
+const OFFLINE_TILE_BUFFER_KM = 6.5;
+const OFFLINE_TILE_MAX_COUNT = 1600;
+const OFFLINE_TILE_BATCH_SIZE = 10;
+const OFFLINE_BOUNDS_STORAGE_KEY = "magona_offline_bounds_v1";
 const ROUTES_STORAGE_KEY = "magona_offline_routes_v3";
 const POIS_STORAGE_KEY = "magona_offline_pois_v2";
 const OSM_FOUNTAINS_STORAGE_KEY = "magona_osm_fountains_v1";
@@ -2975,6 +2981,37 @@ return { ok: resp.ok, status: resp.status, data };
 
 /* ================= BASE MAP LAYERS ON CANVAS (OFFLINE CACHE + ZERO TILE SEAMS) ================= */
 
+let offlineCoverageBounds = null;
+let lastOfflineNoticeTs = 0;
+
+function loadStoredOfflineBounds() {
+if (offlineCoverageBounds) return offlineCoverageBounds;
+try {
+const raw = localStorage.getItem(OFFLINE_BOUNDS_STORAGE_KEY);
+if (raw) {
+const parsed = JSON.parse(raw);
+if (
+parsed &&
+typeof parsed.minLat === "number" &&
+typeof parsed.maxLat === "number" &&
+typeof parsed.minLon === "number" &&
+typeof parsed.maxLon === "number"
+) {
+offlineCoverageBounds = parsed;
+return offlineCoverageBounds;
+}
+}
+} catch (e) {}
+return null;
+}
+
+function saveStoredOfflineBounds(boundsObj) {
+offlineCoverageBounds = boundsObj;
+try {
+localStorage.setItem(OFFLINE_BOUNDS_STORAGE_KEY, JSON.stringify(boundsObj));
+} catch (e) {}
+}
+
 function getTileUrlForCoords(layerKey, coords) {
 const z = coords.z;
 const x = coords.x;
@@ -3005,23 +3042,129 @@ return await globalMatch.blob();
 return null;
 }
 
+function decodeBlobToImage(blob) {
+return new Promise((resolve) => {
+if (!blob || blob.size === 0) {
+resolve(null);
+return;
+}
+const objUrl = URL.createObjectURL(blob);
+const img = new Image();
+img.onload = () => {
+URL.revokeObjectURL(objUrl);
+resolve(img);
+};
+img.onerror = () => {
+URL.revokeObjectURL(objUrl);
+resolve(null);
+};
+img.src = objUrl;
+});
+}
+
+async function findCachedTileWithOverzoom(layerKey, coords) {
+const z = coords.z;
+const x = coords.x;
+const y = coords.y;
+
+const directCandidates = [
+getTileUrlForCoords(layerKey, coords),
+layerKey !== "osm" ? `https://a.tile.openstreetmap.org/${z}/${x}/${y}.png` : null
+].filter(Boolean);
+
+for (const candidateUrl of directCandidates) {
+const cachedBlob = await readBlobFromOfflineCaches(candidateUrl);
+if (cachedBlob && cachedBlob.size > 0) {
+const img = await decodeBlobToImage(cachedBlob);
+if (img) {
+return { img, sx: 0, sy: 0, sSize: null, fromOverzoom: false };
+}
+}
+}
+
+for (let dz = 1; dz <= 6; dz++) {
+const parentZ = z - dz;
+if (parentZ < 10) break;
+const scale = 1 << dz;
+const px = Math.floor(x / scale);
+const py = Math.floor(y / scale);
+const subX = x % scale;
+const subY = y % scale;
+const parentCoords = { z: parentZ, x: px, y: py };
+
+const parentCandidates = [
+getTileUrlForCoords(layerKey, parentCoords),
+layerKey !== "osm" ? `https://a.tile.openstreetmap.org/${parentZ}/${px}/${py}.png` : null
+].filter(Boolean);
+
+for (const pUrl of parentCandidates) {
+const cachedBlob = await readBlobFromOfflineCaches(pUrl);
+if (cachedBlob && cachedBlob.size > 0) {
+const img = await decodeBlobToImage(cachedBlob);
+if (img) {
+const baseDim = img.naturalWidth || img.width || 256;
+const sSize = baseDim / scale;
+return {
+img,
+sx: subX * sSize,
+sy: subY * sSize,
+sSize,
+fromOverzoom: true
+};
+}
+}
+}
+}
+
+return null;
+}
+
+function drawOfflineMissingTilePlaceholder(ctx, size, coords) {
+if (!ctx) return;
+const isDark = document.documentElement.classList.contains("dark-mode");
+ctx.fillStyle = isDark ? "#1c211f" : "#eae6df";
+ctx.fillRect(0, 0, size.x, size.y);
+
+ctx.strokeStyle = isDark ? "rgba(255,255,255,0.06)" : "rgba(20,20,19,0.07)";
+ctx.lineWidth = 1;
+const step = 32;
+for (let p = 0; p <= size.x; p += step) {
+ctx.beginPath();
+ctx.moveTo(p, 0);
+ctx.lineTo(p, size.y);
+ctx.stroke();
+}
+for (let p = 0; p <= size.y; p += step) {
+ctx.beginPath();
+ctx.moveTo(0, p);
+ctx.lineTo(size.x, p);
+ctx.stroke();
+}
+
+ctx.strokeStyle = isDark ? "rgba(255,255,255,0.12)" : "rgba(20,20,19,0.12)";
+ctx.strokeRect(0.5, 0.5, size.x - 1, size.y - 1);
+
+if ((coords.x + coords.y) % 2 === 0) {
+ctx.fillStyle = isDark ? "#a8a29e" : "#78716c";
+ctx.font = "600 11px -apple-system, BlinkMacSystemFont, sans-serif";
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+ctx.fillText("AREA OFFLINE NON SCARICATA", size.x / 2, size.y / 2 - 8);
+ctx.font = "500 10px -apple-system, BlinkMacSystemFont, sans-serif";
+ctx.fillText("Premi ◎ Centra GPS", size.x / 2, size.y / 2 + 8);
+}
+}
+
 function loadCanvasImage(url, fallbackUrl = null) {
 return new Promise(async (resolve) => {
 for (const candidateUrl of [url, fallbackUrl].filter(Boolean)) {
 const cachedBlob = await readBlobFromOfflineCaches(candidateUrl);
 if (cachedBlob && cachedBlob.size > 0) {
-const objUrl = URL.createObjectURL(cachedBlob);
-const cachedImg = new Image();
-cachedImg.onload = () => {
-URL.revokeObjectURL(objUrl);
+const cachedImg = await decodeBlobToImage(cachedBlob);
+if (cachedImg) {
 resolve(cachedImg);
-};
-cachedImg.onerror = () => {
-URL.revokeObjectURL(objUrl);
-resolve(null);
-};
-cachedImg.src = objUrl;
 return;
+}
 }
 }
 
@@ -3091,9 +3234,38 @@ ctx.fillRect(0, 0, size.x, size.y);
 const primaryUrl = getTileUrlForCoords(layerKey, coords);
 const fallbackUrl = `https://a.tile.openstreetmap.org/${coords.z}/${coords.x}/${coords.y}.png`;
 
-loadCanvasImage(primaryUrl, layerKey === "osm" ? null : fallbackUrl).then((img) => {
+loadCanvasImage(primaryUrl, layerKey === "osm" ? null : fallbackUrl).then(async (img) => {
 if (img && ctx) {
 ctx.drawImage(img, 0, 0, size.x, size.y);
+done(null, tile);
+return;
+}
+
+const overzoomTile = await findCachedTileWithOverzoom(layerKey, coords);
+if (overzoomTile && overzoomTile.img && ctx) {
+if (overzoomTile.sSize) {
+ctx.drawImage(
+overzoomTile.img,
+overzoomTile.sx,
+overzoomTile.sy,
+overzoomTile.sSize,
+overzoomTile.sSize,
+0,
+0,
+size.x,
+size.y
+);
+} else {
+ctx.drawImage(overzoomTile.img, 0, 0, size.x, size.y);
+}
+done(null, tile);
+return;
+}
+
+drawOfflineMissingTilePlaceholder(ctx, size, coords);
+if (!navigator.onLine && Date.now() - lastOfflineNoticeTs > 9000) {
+lastOfflineNoticeTs = Date.now();
+showToast("Fuori area mappa offline · Usa ◎ Centra GPS per rientrare");
 }
 done(null, tile);
 });
@@ -3102,7 +3274,7 @@ return tile;
 }
 });
 
-return new CanvasGridLayer({ maxZoom: 19 });
+return new CanvasGridLayer({ maxZoom: 19, keepBuffer: 4, updateWhenIdle: false });
 }
 
 function applyMapBaseLayer(layerKey) {
@@ -6286,13 +6458,16 @@ DeviceOrientationEvent.requestPermission().catch(() => {});
 }
 enableCompassHeadingListener();
 const activeRoute = activeRouteId ? getRouteById(activeRouteId) : null;
-const routeStart = activeRoute?.coords?.[0] || activeBaseCoords;
+const savedBounds = loadStoredOfflineBounds();
+const cachedCenter = savedBounds && Array.isArray(savedBounds.center) ? savedBounds.center : null;
+const routeStart = activeRoute?.coords?.[0] || cachedCenter || activeBaseCoords;
 const target = userCoords || routeStart;
 if (liveNavActive) {
 applyMapHeadingRotation(currentHeadingDeg, true);
 }
 renderUserPositionMarker(target, 12);
-centerMapOnCoords(target, NAV_ZOOM_LEVEL, false);
+const targetZoom = !navigator.onLine ? Math.min(NAV_ZOOM_LEVEL, OFFLINE_TILE_MAX_ZOOM) : NAV_ZOOM_LEVEL;
+centerMapOnCoords(target, targetZoom, false);
 if (!userCoords) {
 startWatchingUserLocation();
 showToast(t.toastGpsAcquiring);
@@ -6627,12 +6802,114 @@ const y = Math.floor(((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / M
 return { x, y };
 }
 
+function computeExpandedOfflineBounds(seedCoords, bufferKm = OFFLINE_TILE_BUFFER_KM) {
+const validPts = (Array.isArray(seedCoords) ? seedCoords : []).filter(isValidLatLngPair);
+if (validPts.length === 0) {
+validPts.push([...DEFAULT_BASE_COORDS]);
+}
+
+let minLat = Infinity;
+let maxLat = -Infinity;
+let minLon = Infinity;
+let maxLon = -Infinity;
+
+validPts.forEach(([lat, lon]) => {
+if (lat < minLat) minLat = lat;
+if (lat > maxLat) maxLat = lat;
+if (lon < minLon) minLon = lon;
+if (lon > maxLon) maxLon = lon;
+});
+
+if (map && typeof map.getBounds === "function") {
+try {
+const mb = map.getBounds();
+if (mb && typeof mb.getSouth === "function") {
+minLat = Math.min(minLat, mb.getSouth());
+maxLat = Math.max(maxLat, mb.getNorth());
+minLon = Math.min(minLon, mb.getWest());
+maxLon = Math.max(maxLon, mb.getEast());
+}
+} catch (e) {}
+}
+
+const centerLat = (minLat + maxLat) / 2;
+const centerLon = (minLon + maxLon) / 2;
+const latMargin = bufferKm / 111.32;
+const cosLat = Math.max(0.2, Math.cos((centerLat * Math.PI) / 180));
+const lonMargin = bufferKm / (111.32 * cosLat);
+
+return {
+minLat: +(minLat - latMargin).toFixed(6),
+maxLat: +(maxLat + latMargin).toFixed(6),
+minLon: +(minLon - lonMargin).toFixed(6),
+maxLon: +(maxLon + lonMargin).toFixed(6),
+center: [+centerLat.toFixed(6), +centerLon.toFixed(6)],
+bufferKm
+};
+}
+
+function buildWideOfflineTileUrls(boundsObj, corridorCoords, layerKey) {
+const urls = [];
+const seen = new Set();
+
+const pushTileCoords = (z, tx, ty) => {
+const maxIndex = (1 << z) - 1;
+if (tx < 0 || ty < 0 || tx > maxIndex || ty > maxIndex) return;
+const tileCoords = { z, x: tx, y: ty };
+if (layerKey !== "osm") {
+const primary = getTileUrlForCoords(layerKey, tileCoords);
+if (!seen.has(primary)) {
+seen.add(primary);
+urls.push(primary);
+}
+}
+const osmUrl = `https://a.tile.openstreetmap.org/${z}/${tx}/${ty}.png`;
+if (!seen.has(osmUrl)) {
+seen.add(osmUrl);
+urls.push(osmUrl);
+}
+};
+
+// 1. Copertura completa del bounding box esteso per zoom panoramici e medi (11..14)
+for (let z = OFFLINE_TILE_MIN_ZOOM; z <= Math.min(14, OFFLINE_TILE_MAX_ZOOM); z++) {
+const topLeft = latLngToTile(boundsObj.maxLat, boundsObj.minLon, z);
+const bottomRight = latLngToTile(boundsObj.minLat, boundsObj.maxLon, z);
+const xMin = Math.min(topLeft.x, bottomRight.x);
+const xMax = Math.max(topLeft.x, bottomRight.x);
+const yMin = Math.min(topLeft.y, bottomRight.y);
+const yMax = Math.max(topLeft.y, bottomRight.y);
+
+for (let tx = xMin; tx <= xMax; tx++) {
+for (let ty = yMin; ty <= yMax; ty++) {
+pushTileCoords(z, tx, ty);
+}
+}
+}
+
+// 2. Copertura ad alto dettaglio (zoom 15..16) su fascia ampia attorno a percorsi, base e punti utili
+const detailPts = (Array.isArray(corridorCoords) ? corridorCoords : []).filter(isValidLatLngPair);
+for (let z = 15; z <= OFFLINE_TILE_MAX_ZOOM; z++) {
+const radius = z === 15 ? 3 : 2;
+detailPts.forEach(([lat, lon]) => {
+const { x, y } = latLngToTile(lat, lon, z);
+for (let dx = -radius; dx <= radius; dx++) {
+for (let dy = -radius; dy <= radius; dy++) {
+pushTileCoords(z, x + dx, y + dy);
+}
+}
+});
+}
+
+return urls.slice(0, OFFLINE_TILE_MAX_COUNT);
+}
+
 async function saveOfflineForUser() {
 const t = getActiveDict();
 const box = document.getElementById("offline-download-box");
 const bar = document.getElementById("offline-download-bar");
 const pctEl = document.getElementById("offline-download-pct");
 const labelEl = document.getElementById("offline-download-label");
+const subEl = document.getElementById("offline-download-sub");
 box.classList.remove("hidden");
 bar.style.width = "5%";
 pctEl.textContent = "5%";
@@ -6646,40 +6923,46 @@ await ensureRouteElevationSeries(r);
 }
 await persistElevationCache();
 
-const tileUrls = new Set();
 const targetRoutes = activeRouteId && getRouteById(activeRouteId)
-? [getRouteById(activeRouteId)]
+? [getRouteById(activeRouteId), ...ROUTES_LIST.filter((r) => r.id !== activeRouteId)]
 : ROUTES_LIST;
 
-const focusCoords = [activeBaseCoords, DEFAULT_BASE_COORDS];
-targetRoutes.forEach((r) => {
+const seedCoords = [activeBaseCoords, DEFAULT_BASE_COORDS];
+if (isValidLatLngPair(userCoords)) {
+seedCoords.push(userCoords);
+}
+POIS.forEach((p) => {
+if (isValidLatLngPair(p.coords)) seedCoords.push(p.coords);
+});
+
+const corridorCoords = [...seedCoords];
+targetRoutes.forEach((r, rIdx) => {
 const pts = Array.isArray(r.coords) ? r.coords : [];
-const step = Math.max(1, Math.floor(pts.length / 45));
+const maxSamples = rIdx === 0 ? 80 : 35;
+const step = Math.max(1, Math.floor(pts.length / maxSamples));
 for (let i = 0; i < pts.length; i += step) {
-focusCoords.push(pts[i]);
+seedCoords.push(pts[i]);
+if (rIdx === 0 || !activeRouteId) {
+corridorCoords.push(pts[i]);
 }
-if (pts.length > 0) focusCoords.push(pts[pts.length - 1]);
+}
+if (pts.length > 0) {
+const lastPt = pts[pts.length - 1];
+seedCoords.push(lastPt);
+corridorCoords.push(lastPt);
+}
 });
 
-[13, 14, 15].forEach((z) => {
-focusCoords.forEach(([lat, lon]) => {
-const { x, y } = latLngToTile(lat, lon, z);
-const radius = z === 15 ? 1 : 1;
-for (let dx = -radius; dx <= radius; dx++) {
-for (let dy = -radius; dy <= radius; dy++) {
-if (currentMapLayerKey === "openmtbmap") {
-tileUrls.add(`https://tile.openmtbmap.org/tile/${z}/${x + dx}/${y + dy}.png`);
-} else if (currentMapLayerKey === "satellite") {
-tileUrls.add(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y + dy}/${x + dx}`);
-}
-tileUrls.add(`https://a.tile.openstreetmap.org/${z}/${x + dx}/${y + dy}.png`);
-}
-}
-});
-});
+const expandedBounds = computeExpandedOfflineBounds(seedCoords, OFFLINE_TILE_BUFFER_KM);
+saveStoredOfflineBounds(expandedBounds);
 
-const urls = Array.from(tileUrls).slice(0, 240);
+const urls = buildWideOfflineTileUrls(expandedBounds, corridorCoords, currentMapLayerKey);
 let completed = 0;
+let savedCount = 0;
+
+if (subEl) {
+subEl.textContent = `Download area estesa (+${OFFLINE_TILE_BUFFER_KM} km margine · zoom ${OFFLINE_TILE_MIN_ZOOM}-${OFFLINE_TILE_MAX_ZOOM} · ${urls.length} tasselli)...`;
+}
 
 if ("caches" in window) {
 try {
@@ -6696,26 +6979,29 @@ const shellAssets = [
 ];
 await Promise.allSettled(shellAssets.map((u) => cache.add(u)));
 
-const batchSize = 8;
-for (let i = 0; i < urls.length; i += batchSize) {
-const batch = urls.slice(i, i + batchSize);
+for (let i = 0; i < urls.length; i += OFFLINE_TILE_BATCH_SIZE) {
+const batch = urls.slice(i, i + OFFLINE_TILE_BATCH_SIZE);
 await Promise.all(
 batch.map(async (url) => {
 try {
-const existing = await cache.match(url);
-if (!existing) {
+const existing = await cache.match(url, { ignoreSearch: true });
+if (existing) {
+savedCount++;
+} else {
 const resp = await fetch(url, { mode: "cors" });
 if (resp && resp.ok) {
-await cache.put(url, resp);
+await cache.put(url, resp.clone());
+savedCount++;
 }
 }
 } catch (err) {}
 completed++;
 })
 );
-const pct = Math.min(100, Math.max(10, Math.round((completed / urls.length) * 100)));
+const pct = Math.min(99, Math.max(8, Math.round((completed / Math.max(1, urls.length)) * 100)));
 bar.style.width = pct + "%";
 pctEl.textContent = pct + "%";
+labelEl.textContent = `${t.offlineSaving} (${savedCount}/${urls.length})`;
 }
 } catch (e) {}
 }
@@ -6725,8 +7011,11 @@ pctEl.textContent = "100%";
 
 localStorage.setItem("magona_offline_ready", "1");
 updateNetworkStatusUI();
-labelEl.textContent = t.offlineSaved;
-showToast(t.toastOfflineSaved);
+labelEl.textContent = `${t.offlineSaved} (${savedCount} tasselli)`;
+if (subEl) {
+subEl.textContent = `Area offline salvata con margine di ${OFFLINE_TILE_BUFFER_KM} km attorno ai percorsi (zoom ${OFFLINE_TILE_MIN_ZOOM}-${OFFLINE_TILE_MAX_ZOOM}, ${savedCount} tasselli in cache).`;
+}
+showToast(`${t.toastOfflineSaved} (${savedCount} tasselli)`);
 }
 
 function simplifyCoords(coords, maxPoints = 600) {
