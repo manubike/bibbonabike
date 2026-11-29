@@ -1226,10 +1226,10 @@ const OFFLINE_TILE_MIN_ZOOM = 11;
 const OFFLINE_TILE_MAX_ZOOM = 16;
 const OFFLINE_TILE_BUFFER_KM = 6.5;
 const OFFLINE_TILE_MAX_COUNT = 1600;
-const OFFLINE_TILE_CONCURRENCY = 16;
-const OFFLINE_TILE_TIMEOUT_MS = 2600;
-const OFFLINE_TILE_MAX_RETRIES = 1;
-const OFFLINE_TILE_RETRY_DELAY_MS = 120;
+const OFFLINE_TILE_CONCURRENCY = 10;
+const OFFLINE_TILE_TIMEOUT_MS = 5000;
+const OFFLINE_TILE_MAX_RETRIES = 2;
+const OFFLINE_TILE_RETRY_DELAY_MS = 250;
 const OFFLINE_BOUNDS_STORAGE_KEY = "magona_offline_bounds_v1";
 const ROUTES_STORAGE_KEY = "magona_offline_routes_v3";
 const POIS_STORAGE_KEY = "magona_offline_pois_v2";
@@ -3716,15 +3716,12 @@ renderElevationProfileCanvas(route, activeRouteElevations);
 
 const coords = Array.isArray(route.coords) ? route.coords : [];
 if (navigator.onLine && coords.length >= 2) {
-const sampled = resampleCoordsForElevation(coords, 24);
-const lats = sampled.map((c) => Number(c[0]).toFixed(4)).join(",");
-const lons = sampled.map((c) => Number(c[1]).toFixed(4)).join(",");
-const ctrl = new AbortController();
-const timer = setTimeout(() => ctrl.abort(), 2400);
+const sampled = resampleCoordsForElevation(coords, 45);
+const lats = sampled.map((c) => Number(c[0]).toFixed(5)).join(",");
+const lons = sampled.map((c) => Number(c[1]).toFixed(5)).join(",");
 try {
 const url = `https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lons}`;
-const resp = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
-clearTimeout(timer);
+const resp = await fetch(url, { cache: "no-store" });
 if (resp.ok) {
 const data = await resp.json();
 if (Array.isArray(data?.elevation) && data.elevation.length === sampled.length) {
@@ -3740,9 +3737,7 @@ renderElevationProfileCanvas(route, activeRouteElevations);
 return fullSeries;
 }
 }
-} catch (e) {
-clearTimeout(timer);
-}
+} catch (e) {}
 }
 
 return fallback;
@@ -7275,53 +7270,25 @@ bufferKm
 }
 
 function buildWideOfflineTileUrls(boundsObj, corridorCoords, layerKey) {
-const candidates = [];
-const seenCells = new Set();
+const urls = [];
+const seen = new Set();
 
-const priorityAnchors = [];
-if (isValidLatLngPair(userCoords)) priorityAnchors.push(userCoords);
-if (isValidLatLngPair(activeBaseCoords)) priorityAnchors.push(activeBaseCoords);
-const activeRoute = activeRouteId ? getRouteById(activeRouteId) : null;
-if (activeRoute && Array.isArray(activeRoute.coords) && activeRoute.coords.length > 0) {
-priorityAnchors.push(activeRoute.coords[0]);
-priorityAnchors.push(activeRoute.coords[Math.floor(activeRoute.coords.length / 2)]);
-}
-if (priorityAnchors.length === 0 && Array.isArray(boundsObj?.center)) {
-priorityAnchors.push(boundsObj.center);
-}
-
-const priorityTileAnchorsByZoom = new Map();
-const getAnchorsForZoom = (z) => {
-let list = priorityTileAnchorsByZoom.get(z);
-if (!list) {
-list = priorityAnchors.map(([lat, lon]) => latLngToTile(lat, lon, z));
-priorityTileAnchorsByZoom.set(z, list);
-}
-return list;
-};
-
-const addCell = (z, tx, ty, tierWeight) => {
+const pushTileCoords = (z, tx, ty) => {
 const maxIndex = (1 << z) - 1;
 if (tx < 0 || ty < 0 || tx > maxIndex || ty > maxIndex) return;
-const cellKey = `${z}/${tx}/${ty}`;
-if (seenCells.has(cellKey)) return;
-seenCells.add(cellKey);
-
-const anchors = getAnchorsForZoom(z);
-let minAnchorDistSq = Infinity;
-for (let i = 0; i < anchors.length; i++) {
-const dx = tx - anchors[i].x;
-const dy = ty - anchors[i].y;
-const dSq = dx * dx + dy * dy;
-if (dSq < minAnchorDistSq) minAnchorDistSq = dSq;
+const tileCoords = { z, x: tx, y: ty };
+if (layerKey !== "osm") {
+const primary = getTileUrlForCoords(layerKey, tileCoords);
+if (!seen.has(primary)) {
+seen.add(primary);
+urls.push(primary);
 }
-const distPenalty = Number.isFinite(minAnchorDistSq) ? minAnchorDistSq : 0;
-candidates.push({
-z,
-tx,
-ty,
-priority: tierWeight + distPenalty
-});
+}
+const osmUrl = `https://a.tile.openstreetmap.org/${z}/${tx}/${ty}.png`;
+if (!seen.has(osmUrl)) {
+seen.add(osmUrl);
+urls.push(osmUrl);
+}
 };
 
 // 1. Copertura completa del bounding box esteso per zoom panoramici e medi (11..14)
@@ -7332,62 +7299,33 @@ const xMin = Math.min(topLeft.x, bottomRight.x);
 const xMax = Math.max(topLeft.x, bottomRight.x);
 const yMin = Math.min(topLeft.y, bottomRight.y);
 const yMax = Math.max(topLeft.y, bottomRight.y);
-const zoomTier = (z - OFFLINE_TILE_MIN_ZOOM) * 500;
 
 for (let tx = xMin; tx <= xMax; tx++) {
 for (let ty = yMin; ty <= yMax; ty++) {
-addCell(z, tx, ty, zoomTier);
+pushTileCoords(z, tx, ty);
 }
 }
 }
 
-// 2. Copertura ad alto dettaglio (zoom 15..16) su fascia attorno a percorsi, base e punti utili
+// 2. Copertura ad alto dettaglio (zoom 15..16) su fascia ampia attorno a percorsi, base e punti utili
 const detailPts = (Array.isArray(corridorCoords) ? corridorCoords : []).filter(isValidLatLngPair);
 for (let z = 15; z <= OFFLINE_TILE_MAX_ZOOM; z++) {
 const radius = z === 15 ? 3 : 2;
-const zoomTier = z === 15 ? 2500 : 6000;
-for (let i = 0; i < detailPts.length; i++) {
-const [lat, lon] = detailPts[i];
+detailPts.forEach(([lat, lon]) => {
 const { x, y } = latLngToTile(lat, lon, z);
 for (let dx = -radius; dx <= radius; dx++) {
 for (let dy = -radius; dy <= radius; dy++) {
-const radialPenalty = (dx * dx + dy * dy) * 20;
-addCell(z, x + dx, y + dy, zoomTier + radialPenalty);
+pushTileCoords(z, x + dx, y + dy);
 }
 }
-}
-}
-
-candidates.sort((a, b) => a.priority - b.priority);
-
-const urls = [];
-const seenUrls = new Set();
-const hasSecondaryLayer = layerKey && layerKey !== "osm";
-
-for (let i = 0; i < candidates.length && urls.length < OFFLINE_TILE_MAX_COUNT; i++) {
-const { z, tx, ty } = candidates[i];
-const tileCoords = { z, x: tx, y: ty };
-if (hasSecondaryLayer) {
-const primary = getTileUrlForCoords(layerKey, tileCoords);
-if (!seenUrls.has(primary)) {
-seenUrls.add(primary);
-urls.push(primary);
-if (urls.length >= OFFLINE_TILE_MAX_COUNT) break;
-}
-}
-const osmUrl = `https://a.tile.openstreetmap.org/${z}/${tx}/${ty}.png`;
-if (!seenUrls.has(osmUrl)) {
-seenUrls.add(osmUrl);
-urls.push(osmUrl);
-}
+});
 }
 
-return urls;
+return urls.slice(0, OFFLINE_TILE_MAX_COUNT);
 }
 
 async function fetchTileWithTimeoutAndRetry(url, timeoutMs = OFFLINE_TILE_TIMEOUT_MS, maxRetries = OFFLINE_TILE_MAX_RETRIES) {
 let lastReason = "network";
-let consecutiveTimeouts = 0;
 for (let attempt = 0; attempt <= maxRetries; attempt++) {
 const ctrl = new AbortController();
 const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -7401,20 +7339,13 @@ clearTimeout(timer);
 if (resp && resp.ok) {
 return { resp, reason: "ok" };
 }
-if (resp && (resp.status === 401 || resp.status === 403 || resp.status === 404 || resp.status === 410)) {
+if (resp && (resp.status === 404 || resp.status === 410)) {
 return { resp: null, reason: "missing" };
 }
 lastReason = resp ? `http_${resp.status}` : "network";
 } catch (err) {
 clearTimeout(timer);
-const isTimeout = Boolean(err && err.name === "AbortError");
-lastReason = isTimeout ? "timeout" : "network";
-if (isTimeout) {
-consecutiveTimeouts++;
-if (consecutiveTimeouts >= 2) {
-return { resp: null, reason: "timeout" };
-}
-}
+lastReason = err && err.name === "AbortError" ? "timeout" : "network";
 }
 if (attempt < maxRetries) {
 await new Promise((r) => setTimeout(r, OFFLINE_TILE_RETRY_DELAY_MS * (attempt + 1)));
@@ -7448,15 +7379,11 @@ Promise.resolve(promise).catch(() => null),
 new Promise((resolve) => setTimeout(() => resolve(null), ms))
 ]);
 
-await Promise.allSettled([
-withStepTimeout(persistRoutesList(false), 2000),
-withStepTimeout(persistPoisList(false), 2000),
-withStepTimeout(loadOsmDrinkingFountains(false), 3200),
-withStepTimeout(
-Promise.allSettled(ROUTES_LIST.map((r) => ensureRouteElevationSeries(r))).then(() => persistElevationCache()),
-3200
-)
-]);
+await withStepTimeout(persistRoutesList(false), 3000);
+await withStepTimeout(persistPoisList(false), 3000);
+await withStepTimeout(loadOsmDrinkingFountains(false), 6000);
+await withStepTimeout(Promise.allSettled(ROUTES_LIST.map((r) => ensureRouteElevationSeries(r))), 6000);
+await withStepTimeout(persistElevationCache(), 3000);
 
 const targetRoutes = activeRouteId && getRouteById(activeRouteId)
 ? [getRouteById(activeRouteId), ...ROUTES_LIST.filter((r) => r.id !== activeRouteId)]
@@ -7473,7 +7400,7 @@ if (isValidLatLngPair(p.coords)) seedCoords.push(p.coords);
 const corridorCoords = [...seedCoords];
 targetRoutes.forEach((r, rIdx) => {
 const pts = Array.isArray(r.coords) ? r.coords : [];
-const maxSamples = rIdx === 0 ? 64 : 28;
+const maxSamples = rIdx === 0 ? 80 : 35;
 const step = Math.max(1, Math.floor(pts.length / maxSamples));
 for (let i = 0; i < pts.length; i += step) {
 seedCoords.push(pts[i]);
@@ -7506,9 +7433,6 @@ if ("caches" in window) {
 try {
 const cache = await caches.open(OFFLINE_CACHE_NAME);
 
-const existingKeys = await cache.keys();
-const cachedUrlSet = new Set(existingKeys.map((req) => req.url.split("?")[0]));
-
 const shellAssets = [
 "./",
 "./index.html",
@@ -7518,27 +7442,10 @@ const shellAssets = [
 "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
 "https://cdn.tailwindcss.com"
 ];
-const missingShellAssets = shellAssets.filter((u) => {
-try {
-const abs = new URL(u, window.location.href).href.split("?")[0];
-return !cachedUrlSet.has(abs);
-} catch (e) {
-return true;
-}
-});
-const shellWarmupPromise = missingShellAssets.length > 0
-? withStepTimeout(
-Promise.allSettled(
-missingShellAssets.map(async (u) => {
-await cache.add(u);
-try {
-cachedUrlSet.add(new URL(u, window.location.href).href.split("?")[0]);
-} catch (e) {}
-})
-),
-3000
-)
-: Promise.resolve();
+await withStepTimeout(Promise.allSettled(shellAssets.map((u) => cache.add(u))), 5000);
+
+const existingKeys = await cache.keys();
+const cachedUrlSet = new Set(existingKeys.map((req) => req.url.split("?")[0]));
 
 let uiRenderScheduled = false;
 let lastUiRenderTs = 0;
@@ -7580,6 +7487,11 @@ try {
 if (cachedUrlSet.has(normalizedUrl)) {
 savedCount++;
 } else {
+const existing = await cache.match(url, { ignoreSearch: true });
+if (existing) {
+cachedUrlSet.add(normalizedUrl);
+savedCount++;
+} else {
 const result = await fetchTileWithTimeoutAndRetry(url);
 if (result && result.resp && result.resp.ok) {
 await cache.put(url, result.resp);
@@ -7591,6 +7503,7 @@ missingTileCount++;
 failedTileCount++;
 }
 }
+}
 } catch (err) {
 failedTileCount++;
 } finally {
@@ -7600,7 +7513,7 @@ scheduleUiProgressUpdate();
 }
 });
 
-await Promise.all([shellWarmupPromise, ...workers]);
+await Promise.all(workers);
 downloadFinished = true;
 } catch (e) {}
 }
