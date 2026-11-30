@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Guardia Mandorlo &amp; Casaccia v3 — Sicurezza Perimetrale Bibbona (LI)</title>
+  <title>Guardia Mandorlo &amp; Casaccia v4 — Sicurezza Perimetrale Bibbona (LI)</title>
   <meta name="theme-color" content="#090d14" />
 
   <!-- Leaflet CSS -->
@@ -29,9 +29,7 @@
       --accent: #38bdf8;
       --accent-soft: rgba(56, 189, 248, 0.14);
       --mandorlo: #38bdf8;
-      --mandorlo-fill: rgba(56, 189, 248, 0.15);
       --casaccia: #f59e0b;
-      --casaccia-fill: rgba(245, 158, 11, 0.15);
       --danger: #ef4444;
       --danger-soft: rgba(239, 68, 68, 0.16);
       --warn: #f59e0b;
@@ -336,7 +334,7 @@
 
     @media (max-width: 640px) {
       #map {
-        height: 420px;
+        height: 430px;
       }
     }
 
@@ -755,21 +753,21 @@
       <div>
         <div class="brand-title">
           Guardia Mandorlo &amp; Casaccia
-          <span class="badge-version">v3.0 RISTRETTA</span>
+          <span class="badge-version">v4.0 CALIBRATA</span>
         </div>
-        <div class="brand-sub">Bibbona (LI) · Solo Abitazioni &amp; Varchi Adiacenti Mandorlo / Casaccia</div>
+        <div class="brand-sub">Bibbona (LI) · Comparto Residenziale Mandorlo / Piazza Belvedere / Blocco Nord</div>
       </div>
     </div>
 
     <div class="sector-pills" id="sectorAlertPills">
-      <span class="sector-status-pill" id="pillMandorlo"><i class="dot-ok"></i> Mandorlo: Verde</span>
-      <span class="sector-status-pill" id="pillCasaccia"><i class="dot-ok"></i> Casaccia: Verde</span>
+      <span class="sector-status-pill" id="pillMandorlo"><i class="dot-ok"></i> Mandorlo / Belvedere: Verde</span>
+      <span class="sector-status-pill" id="pillCasaccia"><i class="dot-ok"></i> Blocco Nord / Casaccia: Verde</span>
     </div>
 
     <div class="topbar-actions">
       <select id="myComplexSelect" class="pill-select" title="Seleziona il tuo complesso di appartenenza">
-        <option value="MANDORLO">Il mio complesso: Via del Mandorlo</option>
-        <option value="CASACCIA">Il mio complesso: Via della Casaccia</option>
+        <option value="MANDORLO">Il mio complesso: Via del Mandorlo / Belvedere</option>
+        <option value="CASACCIA">Il mio complesso: Via della Casaccia / Blocco Nord</option>
       </select>
 
       <button type="button" class="btn btn-accent" id="btnExportJson">Esporta JSON</button>
@@ -801,21 +799,21 @@
     <section id="mapTab" class="tab-panel active">
       <div class="map-toolbar">
         <div class="toolbar-group">
-          <span class="toolbar-label">Visibilità Perimetro:</span>
+          <span class="toolbar-label">Visibilità Comparto:</span>
           <select id="visibilityFilter" class="pill-select">
-            <option value="BOTH">Mostra entrambi (Mandorlo + Casaccia)</option>
-            <option value="MANDORLO">Solo Via del Mandorlo</option>
-            <option value="CASACCIA">Solo Via della Casaccia</option>
+            <option value="BOTH">Mostra entrambi (Mandorlo + Casaccia / Blocco Nord)</option>
+            <option value="MANDORLO">Solo Via del Mandorlo / Piazza Belvedere</option>
+            <option value="CASACCIA">Solo Via della Casaccia / Blocco Nord</option>
           </select>
         </div>
 
         <div class="toolbar-group">
           <span class="toolbar-label">Layer Mappa:</span>
           <select id="mapLayerSelect" class="pill-select">
+            <option value="satellite" selected>Satellitare (Esri World Imagery)</option>
             <option value="osm">Stradale (OpenStreetMap)</option>
-            <option value="satellite">Satellitare (Esri World Imagery)</option>
           </select>
-          <button type="button" class="btn" id="btnFitBounds">Zoom Abitazioni (18–19)</button>
+          <button type="button" class="btn" id="btnFitBounds">Centra Comparto (18)</button>
         </div>
       </div>
 
@@ -825,8 +823,8 @@
           <div id="map"></div>
           <div class="map-footer">
             <div class="legend-row">
-              <span class="legend-item"><i class="swatch" style="background:#38bdf8;"></i> Via del Mandorlo</span>
-              <span class="legend-item"><i class="swatch" style="background:#f59e0b;"></i> Via della Casaccia</span>
+              <span class="legend-item"><i class="swatch" style="background:#38bdf8;"></i> Via del Mandorlo &amp; Piazza Belvedere</span>
+              <span class="legend-item"><i class="swatch" style="background:#f59e0b;"></i> Via della Casaccia &amp; Blocco Nord</span>
               <span class="legend-item"><i class="swatch" style="background:#ef4444;"></i> Direttrice / Segnalazione</span>
             </div>
             <span id="tapCoordsReadout">Tap sulla mappa per impostare punto esatto</span>
@@ -839,7 +837,7 @@
             <div class="card-header">
               <div>
                 <h2 class="card-title">Nuova Segnalazione Rapida (15s)</h2>
-                <div class="card-sub">Clicca un civico su mappa o tocca il punto esatto · Direttrice con TTL</div>
+                <div class="card-sub">Clicca un edificio/varco su mappa o tocca il punto esatto · Direttrice con TTL</div>
               </div>
               <span class="tag tag-ok" id="selectedOriginBadge">Civico 1 - Via del Mandorlo</span>
             </div>
@@ -847,7 +845,7 @@
             <form id="reportForm">
               <div class="form-grid">
                 <div class="field">
-                  <label for="originSelect">Abitazione, Civico o Varco Adiacente</label>
+                  <label for="originSelect">Abitazione, Palazzina o Varco Adiacente</label>
                   <select id="originSelect"></select>
                 </div>
 
@@ -869,7 +867,7 @@
                     <option value="Persona estranea presso abitazione">Persona estranea presso abitazione</option>
                     <option value="Furgone / sosta sospetta">Furgone / sosta sospetta</option>
                     <option value="Cancello / varco giardino aperto">Cancello / varco giardino aperto</option>
-                    <option value="Luci / rumori retro giardino-macchia">Luci / rumori retro giardino-macchia</option>
+                    <option value="Movimenti lato uliveti / macchia nord">Movimenti lato uliveti / macchia nord</option>
                   </select>
                 </div>
 
@@ -911,10 +909,10 @@
                 </div>
 
                 <div class="shortcuts-row">
-                  <button type="button" class="chip-btn" data-deg="270" data-label="Verso ingresso Via del Mandorlo">Verso ingresso Via del Mandorlo</button>
-                  <button type="button" class="chip-btn" data-deg="180" data-label="Verso ingresso Via della Casaccia">Verso ingresso Via della Casaccia</button>
-                  <button type="button" class="chip-btn" data-deg="45" data-label="Verso retro giardini / macchia">Verso retro giardini / macchia</button>
-                  <button type="button" class="chip-btn" data-deg="135" data-label="Verso viale interno / uscita">Verso viale interno / uscita</button>
+                  <button type="button" class="chip-btn" data-deg="270" data-label="Verso Viale dei Poggiali">Verso Viale dei Poggiali</button>
+                  <button type="button" class="chip-btn" data-deg="200" data-label="Verso Via Campigliese / Sud">Verso Via Campigliese / Sud</button>
+                  <button type="button" class="chip-btn" data-deg="20" data-label="Verso macchia nord / SP15">Verso macchia nord / SP15</button>
+                  <button type="button" class="chip-btn" data-deg="95" data-label="Verso uliveti est / villette">Verso uliveti est / villette</button>
                   <button type="button" class="chip-btn" id="btnClearDirection">Azzera</button>
                 </div>
               </div>
@@ -947,7 +945,7 @@
       <div class="two-col">
         <div class="card">
           <h2 class="card-title">Registro Assenze &amp; Custodi Vicini (Privacy Blindata)</h2>
-          <p class="card-sub">Riservato ai residenti e custodi delle abitazioni di Via del Mandorlo e Via della Casaccia.</p>
+          <p class="card-sub">Riservato ai residenti e custodi del comparto Via del Mandorlo / Piazza Belvedere / Via della Casaccia.</p>
 
           <form id="absenceForm" style="margin-top:10px;">
             <div class="field">
@@ -1047,12 +1045,12 @@
         </div>
 
         <div class="card">
-          <h2 class="card-title">Regole Operative del Perimetro Ristretto</h2>
+          <h2 class="card-title">Regole Operative del Comparto Calibrato</h2>
           <div class="list-stack">
             <div class="info-row">
               <div>
-                <strong>1. Solo Abitazioni e Varchi Adiacenti</strong>
-                <div class="card-sub">Il perimetro è focalizzato esclusivamente sulle villette, accessi, giardini e confini diretti di Via del Mandorlo e Via della Casaccia.</div>
+                <strong>1. Solo Edifici e Varchi del Comparto</strong>
+                <div class="card-sub">Il perimetro copre esclusivamente il comparto tra Viale dei Poggiali, Via Campigliese, Via del Mandorlo, Piazza Belvedere, il blocco superiore e le villette verso gli uliveti.</div>
               </div>
             </div>
             <div class="info-row">
@@ -1091,70 +1089,73 @@
   <script>
     /**
      * =========================================================================
-     * DATASET PERIMETRALE RISTRETTO — BIBBONA (LI)
-     * Esclusivamente:
-     *   1. Via del Mandorlo (ancora verificata civico 1: 43.27092, 10.59462)
-     *   2. Via della Casaccia (ancora verificata: 43.26740, 10.59520)
-     *   3. Abitazioni/villette adiacenti, accessi carrabili/pedonali e confini
-     *      posteriori di giardino/macchia immediatamente contigui.
+     * DATASET GEOGRAFICO CALIBRATO SUL COMPARTO REALE DI BIBBONA (LI)
+     * Delimitato da:
+     *   - Ovest: Viale dei Poggiali
+     *   - Sud: Via Campigliese
+     *   - Est: Filare uliveti / Strada vicinale
+     *   - Nord: Fascia boscata / macchia sotto SP15 (Via Chiusa Madonna)
      *
-     * I civici intermedi lungo i due assi stradali sono interpolati con
-     * precisione locale attorno alle ancore verificate e marcati con
-     * `interpolated: true` per trasparenza GIS.
+     * Suddivisione interna:
+     *   1. MANDORLO: Blocco centrale e meridionale attorno a Via del Mandorlo,
+     *      Piazza Belvedere, stecca centrale (Civico 1) e schiera est.
+     *   2. CASACCIA: Blocco superiore/settentrionale a nord di Via del Mandorlo
+     *      (palazzine nord confinanti con la macchia).
      * =========================================================================
      */
     const GEO_DATASET = {
       sectors: {
         MANDORLO: {
           id: "MANDORLO",
-          label: "Micro-Perimetro Via del Mandorlo (Abitazioni Adiacenti)",
+          label: "Via del Mandorlo · Piazza Belvedere · Schiera Est",
           color: "#38bdf8",
           fillColor: "#38bdf8",
-          center: [43.27082, 10.59485],
+          center: [43.26535, 10.59445],
           zoom: 18,
           polygon: [
-            [43.27125, 10.59415],
-            [43.27132, 10.59555],
-            [43.27038, 10.59568],
-            [43.27032, 10.59425]
+            [43.26602, 10.59348],
+            [43.26605, 10.59545],
+            [43.26468, 10.59555],
+            [43.26465, 10.59352]
           ]
         },
         CASACCIA: {
           id: "CASACCIA",
-          label: "Micro-Perimetro Via della Casaccia (Abitazioni Adiacenti)",
+          label: "Via della Casaccia · Blocco Nord (Confine Macchia)",
           color: "#f59e0b",
           fillColor: "#f59e0b",
-          center: [43.26740, 10.59520],
+          center: [43.26658, 10.59435],
           zoom: 18,
           polygon: [
-            [43.26788, 10.59455],
-            [43.26795, 10.59592],
-            [43.26692, 10.59602],
-            [43.26685, 10.59462]
+            [43.26712, 10.59365],
+            [43.26715, 10.59518],
+            [43.26606, 10.59528],
+            [43.26604, 10.59355]
           ]
         }
       },
 
       points: [
-        // --- VIA DEL MANDORLO (Ancora Civico 1: 43.27092, 10.59462) ---
-        { id: "m-varco-ing", code: "Ingresso Via del Mandorlo", sector: "MANDORLO", road: "Via del Mandorlo", type: "Varco Carrabile/Pedonale", lat: 43.27105, lng: 10.59428, interpolated: true, optInCamera: "CAM-M1 · Ingresso Principale (Opt-In)" },
-        { id: "m-civ-1", code: "Civico 1 - Via del Mandorlo", sector: "MANDORLO", road: "Via del Mandorlo", type: "Villetta / Civico Ancora", lat: 43.27092, lng: 10.59462, interpolated: false, optInCamera: "CAM-M2 · Cortile & Passo Carrabile (Opt-In)" },
-        { id: "m-civ-2", code: "Civico 2 - Via del Mandorlo", sector: "MANDORLO", road: "Via del Mandorlo", type: "Villetta Adiacente", lat: 43.27084, lng: 10.59488, interpolated: true, optInCamera: null },
-        { id: "m-civ-3", code: "Civico 3 - Via del Mandorlo", sector: "MANDORLO", road: "Via del Mandorlo", type: "Villetta Adiacente", lat: 43.27075, lng: 10.59514, interpolated: true, optInCamera: "CAM-M3 · Lato Giardino Est (Opt-In)" },
-        { id: "m-civ-4", code: "Civico 4 - Via del Mandorlo", sector: "MANDORLO", road: "Via del Mandorlo", type: "Villetta Adiacente", lat: 43.27065, lng: 10.59538, interpolated: true, optInCamera: null },
-        { id: "m-retro-giard", code: "Confine Retro Giardini / Macchia - Mandorlo", sector: "MANDORLO", road: "Via del Mandorlo", type: "Confine Giardino / Macchia", lat: 43.27048, lng: 10.59552, interpolated: true, optInCamera: null },
+        // --- SETTORE MANDORLO / PIAZZA BELVEDERE / SCHIERA EST ---
+        { id: "m-ing-ovest", code: "Ingresso Ovest Mandorlo (da Viale dei Poggiali)", sector: "MANDORLO", road: "Via del Mandorlo", type: "Varco Carrabile Principale", lat: 43.26572, lng: 10.59355, interpolated: false, optInCamera: "CAM-M1 · Varco Viale dei Poggiali (Opt-In)" },
+        { id: "m-civ-1", code: "Civico 1 - Via del Mandorlo (Stecca Centrale)", sector: "MANDORLO", road: "Via del Mandorlo", type: "Edificio Principale", lat: 43.26576, lng: 10.59405, interpolated: false, optInCamera: "CAM-M2 · Fronte Via del Mandorlo (Opt-In)" },
+        { id: "m-civ-2", code: "Civico 2 - Via del Mandorlo (Lato Est Stecca)", sector: "MANDORLO", road: "Via del Mandorlo", type: "Unità Residenziale", lat: 43.26575, lng: 10.59465, interpolated: true, optInCamera: null },
+        { id: "m-belv-n", code: "Piazza Belvedere — Corpo Centrale", sector: "MANDORLO", road: "Piazza Belvedere", type: "Blocco Residenziale", lat: 43.26534, lng: 10.59425, interpolated: true, optInCamera: "CAM-M3 · Affaccio Piazza Belvedere (Opt-In)" },
+        { id: "m-belv-s", code: "Piazza Belvedere — Palazzine Sud (Lato Campigliese)", sector: "MANDORLO", road: "Piazza Belvedere", type: "Blocco Residenziale", lat: 43.26492, lng: 10.59418, interpolated: true, optInCamera: null },
+        { id: "m-ing-sud", code: "Varco Sud-Ovest (Raccordo Via Campigliese)", sector: "MANDORLO", road: "Via Campigliese", type: "Varco Carrabile Sud", lat: 43.26478, lng: 10.59358, interpolated: false, optInCamera: "CAM-M4 · Rotatoria / Ingresso Sud (Opt-In)" },
+        { id: "m-schiera-n", code: "Villette Schiera Est — Corpo Nord (Confine Uliveti)", sector: "MANDORLO", road: "Via del Mandorlo", type: "Villette a Schiera", lat: 43.26548, lng: 10.59528, interpolated: true, optInCamera: null },
+        { id: "m-schiera-s", code: "Villette Schiera Est — Corpo Sud (Confine Uliveti)", sector: "MANDORLO", road: "Via del Mandorlo", type: "Villette a Schiera", lat: 43.26495, lng: 10.59535, interpolated: true, optInCamera: "CAM-M5 · Retro Giardini / Uliveti Est (Opt-In)" },
 
-        // --- VIA DELLA CASACCIA (Ancora: 43.26740, 10.59520) ---
-        { id: "c-varco-ing", code: "Ingresso Via della Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Varco Carrabile/Pedonale", lat: 43.26776, lng: 10.59485, interpolated: true, optInCamera: "CAM-C1 · Varco Accesso Casaccia (Opt-In)" },
-        { id: "c-civ-1", code: "Civico 1 - Via della Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Villetta Adiacente", lat: 43.26758, lng: 10.59502, interpolated: true, optInCamera: null },
-        { id: "c-civ-2", code: "Civico 2 - Via della Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Villetta / Civico Ancora", lat: 43.26740, lng: 10.59520, interpolated: false, optInCamera: "CAM-C2 · Resede & Cancello (Opt-In)" },
-        { id: "c-civ-3", code: "Civico 3 - Via della Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Villetta Adiacente", lat: 43.26722, lng: 10.59538, interpolated: true, optInCamera: null },
-        { id: "c-civ-4", code: "Civico 4 - Via della Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Villetta Adiacente", lat: 43.26706, lng: 10.59556, interpolated: true, optInCamera: "CAM-C3 · Lato Sud / Siepe (Opt-In)" },
-        { id: "c-retro-giard", code: "Confine Retro Giardini / Macchia - Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Confine Giardino / Macchia", lat: 43.26696, lng: 10.59582, interpolated: true, optInCamera: null }
+        // --- SETTORE CASACCIA / BLOCCO NORD (SOPRA VIA DEL MANDORLO) ---
+        { id: "c-ing-nord", code: "Accesso Blocco Nord / Via della Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Varco Interno Nord", lat: 43.26614, lng: 10.59382, interpolated: true, optInCamera: "CAM-C1 · Accesso Salita Blocco Nord (Opt-In)" },
+        { id: "c-pal-1", code: "Palazzina Nord-Ovest (Via della Casaccia 1)", sector: "CASACCIA", road: "Via della Casaccia", type: "Palazzina Residenziale", lat: 43.26658, lng: 10.59395, interpolated: true, optInCamera: null },
+        { id: "c-pal-2", code: "Palazzina Nord-Centro (Via della Casaccia 2)", sector: "CASACCIA", road: "Via della Casaccia", type: "Palazzina Residenziale", lat: 43.26662, lng: 10.59442, interpolated: true, optInCamera: "CAM-C2 · Cortile Centrale Blocco Nord (Opt-In)" },
+        { id: "c-pal-3", code: "Palazzina Nord-Est (Via della Casaccia 3)", sector: "CASACCIA", road: "Via della Casaccia", type: "Palazzina Residenziale", lat: 43.26655, lng: 10.59488, interpolated: true, optInCamera: null },
+        { id: "c-conf-macchia", code: "Parcheggio & Confine Macchia Nord (Verso SP15)", sector: "CASACCIA", road: "Via della Casaccia", type: "Confine Macchia / Parcheggio", lat: 43.26696, lng: 10.59445, interpolated: true, optInCamera: "CAM-C3 · Parcheggio & Margine Bosco Nord (Opt-In)" }
       ]
     };
 
-    const STORAGE_KEY = "guardia_mandorlo_casaccia_v3_state";
+    const STORAGE_KEY = "guardia_mandorlo_casaccia_v4_state";
 
     function createDefaultState() {
       const now = Date.now();
@@ -1162,23 +1163,23 @@
       return {
         myComplex: "MANDORLO",
         visibilityFilter: "BOTH",
-        mapLayer: "osm",
+        mapLayer: "satellite",
         alarmActive: false,
         alarmMessage: "",
         reports: [
           {
-            id: "rep-v3-1",
-            originId: "m-civ-1",
-            originLabel: "Civico 1 - Via del Mandorlo",
+            id: "rep-v4-1",
+            originId: "m-ing-ovest",
+            originLabel: "Ingresso Ovest Mandorlo (da Viale dei Poggiali)",
             sector: "MANDORLO",
-            lat: 43.27092,
-            lng: 10.59462,
+            lat: 43.26572,
+            lng: 10.59355,
             category: "Veicolo non censito",
             severity: "attenzione",
-            plate: "Berlina grigia · sosta breve sul passo",
-            directionDeg: 45,
-            directionLabel: "NE (45°) · Verso retro giardini / macchia",
-            notes: "Rilevato passaggio lento vicino alle villette adiacenti.",
+            plate: "Berlina grigia · sosta breve all'ingresso",
+            directionDeg: 95,
+            directionLabel: "Verso uliveti est / villette (95°)",
+            notes: "Ingresso da Viale dei Poggiali verso Piazza Belvedere / schiera est.",
             createdAt: now,
             expiresAt: now + 60 * 60 * 1000,
             time: hhmm,
@@ -1194,21 +1195,21 @@
         ],
         absences: [
           {
-            id: "abs-v3-1",
-            unitLabel: "Civico 3 - Via del Mandorlo",
+            id: "abs-v4-1",
+            unitLabel: "Villette Schiera Est — Corpo Nord (Confine Uliveti)",
             sector: "MANDORLO",
             from: "2026-11-30T08:00",
             to: "2026-12-03T20:00",
-            custodian: "Paolo M. (Civico 2 - Via del Mandorlo)",
-            privateNote: "Luci cortile automatiche al tramonto; cane/allarme perimetrale attivo; chiave di riserva custodita dal vicino."
+            custodian: "Paolo M. (Civico 1 - Via del Mandorlo)",
+            privateNote: "Luci giardino lato uliveti programmate al tramonto; chiave di riserva custodita dal vicino."
           }
         ],
         blackbox: [
           {
-            id: "bb-v3-1",
+            id: "bb-v4-1",
             ts: new Date(now).toLocaleString("it-IT"),
             type: "SISTEMA",
-            text: "Avviata Guardia v3.0 con perimetro ristretto alle sole abitazioni e varchi di Via del Mandorlo e Via della Casaccia (Bibbona, LI)."
+            text: "Avviata Guardia v4.0 calibrata sul comparto residenziale Via del Mandorlo / Piazza Belvedere / Blocco Nord (Bibbona, LI)."
           }
         ]
       };
@@ -1280,18 +1281,14 @@
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        // Ignora errori di quota storage
-      }
+      } catch (e) {}
     }
 
     function pruneExpiredReports() {
       const now = Date.now();
       const before = state.reports.length;
       state.reports = state.reports.filter((r) => !r.expiresAt || r.expiresAt > now);
-      if (state.reports.length !== before) {
-        saveState();
-      }
+      if (state.reports.length !== before) saveState();
     }
 
     function logBlackbox(type, text) {
@@ -1315,16 +1312,12 @@
     }
 
     function computeSectorAlertLevel(sectorId) {
-      if (state.alarmActive && state.alarmMessage.includes(sectorId)) {
-        return "danger";
-      }
-      const active = state.reports.filter((r) => r.sector === sectorId && (r.acks?.resolved || 0) === 0 && (r.acks?.falseAlarm || 0) === 0);
-      if (active.some((r) => r.severity === "critico" || (r.acks?.called112 || 0) > 0)) {
-        return "danger";
-      }
-      if (active.some((r) => r.severity === "attenzione" || (r.acks?.confirmed || 0) >= 2)) {
-        return "warn";
-      }
+      if (state.alarmActive && state.alarmMessage.includes(sectorId)) return "danger";
+      const active = state.reports.filter(
+        (r) => r.sector === sectorId && (r.acks?.resolved || 0) === 0 && (r.acks?.falseAlarm || 0) === 0
+      );
+      if (active.some((r) => r.severity === "critico" || (r.acks?.called112 || 0) > 0)) return "danger";
+      if (active.some((r) => r.severity === "attenzione" || (r.acks?.confirmed || 0) >= 2)) return "warn";
       return "ok";
     }
 
@@ -1338,8 +1331,8 @@
       const labelMap = { ok: "Verde", warn: "Attenzione", danger: "Allerta Rossa" };
       const dotMap = { ok: "dot-ok", warn: "dot-warn", danger: "dot-danger" };
 
-      mPill.innerHTML = `<i class="${dotMap[mLvl]}"></i> Mandorlo: ${labelMap[mLvl]}`;
-      cPill.innerHTML = `<i class="${dotMap[cLvl]}"></i> Casaccia: ${labelMap[cLvl]}`;
+      mPill.innerHTML = `<i class="${dotMap[mLvl]}"></i> Mandorlo / Belvedere: ${labelMap[mLvl]}`;
+      cPill.innerHTML = `<i class="${dotMap[cLvl]}"></i> Blocco Nord / Casaccia: ${labelMap[cLvl]}`;
     }
 
     // --- MAPPA LEAFLET ---
@@ -1357,8 +1350,8 @@
     );
 
     const map = L.map("map", {
-      center: [43.26910, 10.59500],
-      zoom: 18,
+      center: [43.26595, 10.59445],
+      zoom: 17,
       minZoom: 15,
       maxZoom: 19,
       layers: [state.mapLayer === "satellite" ? esriSatLayer : osmLayer]
@@ -1406,7 +1399,7 @@
       }
       document.getElementById("tapCoordsReadout").textContent = `Ancora: ${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}`;
       updateSelectedOriginBadge();
-      map.setView([pt.lat, pt.lng], 19);
+      map.setView([pt.lat, pt.lng], 18);
       map.closePopup();
       showToast("Selezionato: " + pt.code);
     }
@@ -1423,9 +1416,9 @@
           color: polyDef.color,
           weight: 2.5,
           fillColor: polyDef.fillColor,
-          fillOpacity: 0.14
+          fillOpacity: 0.13
         })
-          .bindPopup(`<strong>${polyDef.label}</strong><br/>Perimetro ristretto abitazioni adiacenti`)
+          .bindPopup(`<strong>${polyDef.label}</strong><br/>Comparto residenziale calibrato`)
           .addTo(polygonsGroup);
       });
 
@@ -1433,19 +1426,18 @@
         if (!shouldDisplaySector(pt.sector)) return;
         const fill = pt.sector === "MANDORLO" ? "#38bdf8" : "#f59e0b";
         const marker = L.circleMarker([pt.lat, pt.lng], {
-          radius: pt.type.includes("Villetta") ? 7 : 6.5,
+          radius: 7,
           color: "#090d14",
           weight: 1.5,
           fillColor: fill,
           fillOpacity: 0.96
         }).addTo(pointsGroup);
 
-        const tagInterp = pt.interpolated ? " · <em>interpolato su asse</em>" : " · <em>ancora verificata</em>";
         marker.bindPopup(
           `<strong>${pt.code}</strong><br/>` +
-          `${pt.type}${tagInterp}<br/>` +
+          `${pt.type}<br/>` +
           `GPS: ${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}<br/>` +
-          `<button type="button" onclick="selectPointForReport('${pt.id}')" style="margin-top:6px;padding:4px 8px;border-radius:6px;border:1px solid #38bdf8;background:#0f172a;color:#e0f2fe;font-weight:700;cursor:pointer;">Seleziona questo civico per segnalazione</button>`
+          `<button type="button" onclick="selectPointForReport('${pt.id}')" style="margin-top:6px;padding:4px 8px;border-radius:6px;border:1px solid #38bdf8;background:#0f172a;color:#e0f2fe;font-weight:700;cursor:pointer;">Seleziona questo punto per segnalazione</button>`
         );
       });
 
@@ -1480,7 +1472,7 @@
         );
 
         if (showAllArrows && rep.showArrow !== false && typeof rep.directionDeg === "number") {
-          const distMeters = 55;
+          const distMeters = 65;
           const endPt = destinationPoint(rep.lat, rep.lng, rep.directionDeg, distMeters);
 
           L.polyline([[rep.lat, rep.lng], endPt], {
@@ -1489,8 +1481,8 @@
             dashArray: "6 5"
           }).addTo(overlaysGroup);
 
-          const leftWing = destinationPoint(endPt[0], endPt[1], (rep.directionDeg + 180 - 28) % 360, 10);
-          const rightWing = destinationPoint(endPt[0], endPt[1], (rep.directionDeg + 180 + 28) % 360, 10);
+          const leftWing = destinationPoint(endPt[0], endPt[1], (rep.directionDeg + 180 - 28) % 360, 12);
+          const rightWing = destinationPoint(endPt[0], endPt[1], (rep.directionDeg + 180 + 28) % 360, 12);
 
           L.polygon([endPt, leftWing, rightWing], {
             color: sevColor,
@@ -1561,8 +1553,8 @@
       absSel.innerHTML = "";
 
       const groups = [
-        { key: "MANDORLO", label: "Via del Mandorlo (Bibbona)" },
-        { key: "CASACCIA", label: "Via della Casaccia (Bibbona)" }
+        { key: "MANDORLO", label: "Via del Mandorlo · Piazza Belvedere · Schiera Est" },
+        { key: "CASACCIA", label: "Via della Casaccia · Blocco Nord" }
       ];
 
       groups.forEach((g) => {
@@ -1578,7 +1570,7 @@
           opt1.textContent = pt.code;
           og1.appendChild(opt1);
 
-          if (pt.type.includes("Villetta")) {
+          if (!pt.type.includes("Varco") && !pt.type.includes("Confine")) {
             const opt2 = document.createElement("option");
             opt2.value = pt.code;
             opt2.textContent = pt.code;
@@ -1640,9 +1632,7 @@
       const rep = state.reports.find((r) => r.id === reportId);
       if (!rep) return;
       rep.acks[key] = (rep.acks[key] || 0) + 1;
-      if (key === "resolved" || key === "falseAlarm") {
-        rep.showArrow = false;
-      }
+      if (key === "resolved" || key === "falseAlarm") rep.showArrow = false;
       saveState();
       renderReports();
       renderReportArrowsAndMarkers();
@@ -1655,7 +1645,7 @@
       const rep = state.reports.find((r) => r.id === id);
       if (!rep) return;
       switchTab("mapTab");
-      map.setView([rep.lat, rep.lng], 19);
+      map.setView([rep.lat, rep.lng], 18);
     };
 
     window.deleteReport = function (id) {
@@ -1675,7 +1665,7 @@
       document.getElementById("reportsCountLabel").textContent = `${visible.length} segnalazioni visibili`;
 
       if (visible.length === 0) {
-        listEl.innerHTML = `<div class="card-sub">Nessuna segnalazione attiva per il perimetro selezionato.</div>`;
+        listEl.innerHTML = `<div class="card-sub">Nessuna segnalazione attiva per il settore selezionato.</div>`;
         return;
       }
 
@@ -1710,7 +1700,7 @@
                 <button type="button" class="ack-btn" onclick="addAck('${r.id}','falseAlarm','Falso allarme')">Falso allarme (${r.acks.falseAlarm})</button>
               </div>
               <div class="report-actions">
-                <button type="button" class="mini-btn" onclick="focusReport('${r.id}')">Centra (z19)</button>
+                <button type="button" class="mini-btn" onclick="focusReport('${r.id}')">Centra su mappa</button>
                 <button type="button" class="mini-btn" onclick="deleteReport('${r.id}')">Rimuovi</button>
               </div>
             </div>
@@ -1757,7 +1747,7 @@
       renderReportArrowsAndMarkers();
       renderSectorPills();
       renderBlackboxAndFfooReport();
-      map.setView([orig.lat, orig.lng], 19);
+      map.setView([orig.lat, orig.lng], 18);
 
       logBlackbox(
         "SEGNALAZIONE",
@@ -1782,12 +1772,12 @@
       const abs = state.absences.find((a) => a.id === absId);
       if (!abs) return;
       state.alarmActive = true;
-      state.alarmMessage = `ALLERTA CASA VUOTA (${abs.sector}) — Civico/Abitazione: ${abs.unitLabel} · Custode: ${abs.custodian} — Contattare 112 se riscontrata intrusione.`;
+      state.alarmMessage = `ALLERTA CASA VUOTA (${abs.sector}) — Abitazione: ${abs.unitLabel} · Custode: ${abs.custodian} — Contattare 112 se riscontrata intrusione.`;
       saveState();
       syncAlarmUI();
       renderSectorPills();
       logBlackbox("ALLERTA CASA VUOTA", state.alarmMessage);
-      showToast("Allerta Casa Vuota attivata su " + abs.unitLabel);
+      showToast("Allerta Casa Vuota attivata");
     };
 
     window.deleteAbsence = function (id) {
@@ -1860,7 +1850,7 @@
 
       const lines = [
         "REPORT OPERATIVO SICUREZZA PERIMETRALE — BIBBONA (LI)",
-        "Perimetro: Abitazioni e varchi adiacenti Via del Mandorlo e Via della Casaccia",
+        "Comparto: Via del Mandorlo / Piazza Belvedere / Via della Casaccia (Blocco Nord)",
         `Generato il: ${new Date().toLocaleString("it-IT")}`,
         `Stato allarme attivo: ${state.alarmActive ? state.alarmMessage : "Nessuno"}`,
         "",
@@ -1872,11 +1862,9 @@
       } else {
         state.reports.forEach((r, idx) => {
           lines.push(
-            `${idx + 1}. [${r.time}] ${r.category} (${r.severity.toUpperCase()}) | Civico/Varco: ${r.originLabel} | GPS: ${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}`
+            `${idx + 1}. [${r.time}] ${r.category} (${r.severity.toUpperCase()}) | Punto: ${r.originLabel} | GPS: ${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}`
           );
-          if (r.directionLabel) {
-            lines.push(`   Direttrice: ${r.directionLabel} (${r.directionDeg}°)`);
-          }
+          if (r.directionLabel) lines.push(`   Direttrice: ${r.directionLabel} (${r.directionDeg}°)`);
           if (r.plate) lines.push(`   Dettagli: ${r.plate}`);
           if (r.notes) lines.push(`   Note: ${r.notes}`);
           lines.push(
@@ -1928,7 +1916,10 @@
     document.getElementById("btnCopyFfooReport").addEventListener("click", () => {
       const txt = buildFfooReportText();
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(txt).then(() => showToast("Report FFOO copiato negli appunti")).catch(() => showToast("Copia manuale disponibile nel riquadro"));
+        navigator.clipboard
+          .writeText(txt)
+          .then(() => showToast("Report FFOO copiato negli appunti"))
+          .catch(() => showToast("Seleziona e copia il testo dal riquadro"));
       } else {
         showToast("Seleziona e copia il testo dal riquadro");
       }
@@ -2022,12 +2013,8 @@
     function switchTab(tabId) {
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
       document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === tabId));
-      if (tabId === "mapTab") {
-        setTimeout(() => map.invalidateSize(), 60);
-      }
-      if (tabId === "blackboxTab") {
-        renderBlackboxAndFfooReport();
-      }
+      if (tabId === "mapTab") setTimeout(() => map.invalidateSize(), 60);
+      if (tabId === "blackboxTab") renderBlackboxAndFfooReport();
     }
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -2044,7 +2031,7 @@
           ...GEO_DATASET.sectors.MANDORLO.polygon,
           ...GEO_DATASET.sectors.CASACCIA.polygon
         ]);
-        map.fitBounds(bounds.pad(0.15), { maxZoom: 18 });
+        map.fitBounds(bounds.pad(0.12), { maxZoom: 18 });
       }
     }
 
@@ -2083,10 +2070,10 @@
 
     document.getElementById("btnExportJson").addEventListener("click", () => {
       const payload = {
-        version: "3.0-ristretta",
+        version: "4.0-calibrata",
         exportedAt: new Date().toISOString(),
         comune: "Bibbona (LI)",
-        perimeter: ["Via del Mandorlo (abitazioni adiacenti)", "Via della Casaccia (abitazioni adiacenti)"],
+        perimeter: ["Via del Mandorlo / Piazza Belvedere / Schiera Est", "Via della Casaccia / Blocco Nord"],
         activeAlarm: state.alarmActive ? state.alarmMessage : null,
         ffooReportText: buildFfooReportText(),
         reports: state.reports,
@@ -2097,10 +2084,10 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `guardia-mandorlo-casaccia-v3-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `guardia-mandorlo-casaccia-v4-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      logBlackbox("EXPORT", "Esportato file JSON v3.");
+      logBlackbox("EXPORT", "Esportato file JSON v4.");
       showToast("JSON esportato");
     });
 
@@ -2109,7 +2096,7 @@
       saveState();
       syncAllUI();
       applyZoomForVisibility();
-      showToast("Dati demo v3 ripristinati");
+      showToast("Dati demo v4 ripristinati");
     });
 
     function syncAllUI() {
