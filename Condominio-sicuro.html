@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Guardia Mandorlo &amp; Casaccia v6.0 — Sicurezza Perimetrale Bibbona (LI)</title>
+  <title>Guardia Mandorlo &amp; Casaccia v6.0 UX — Sicurezza Perimetrale Bibbona (LI)</title>
   <meta name="theme-color" content="#090d14" />
 
   <!-- Leaflet CSS -->
@@ -993,6 +993,375 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+  
+    /* =========================================================================
+       UX ACCESSIBILE & MIGLIORIE VISIVE ADDITIVE (v6.0 UX)
+       ========================================================================= */
+    :root {
+      --ux-font-base: 15.5px;
+      --ux-touch-min: 44px;
+    }
+
+    body {
+      font-size: var(--ux-font-base);
+      line-height: 1.52;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="date"],
+    input[type="datetime-local"],
+    select,
+    textarea {
+      min-height: var(--ux-touch-min);
+      font-size: 15px;
+      padding: 10px 12px;
+    }
+
+    .btn, .pill-select, .btn-primary, .tab-btn {
+      min-height: var(--ux-touch-min);
+      font-size: 13.5px;
+    }
+
+    /* Status Hero Strip ("Stato del Quartiere in 3 secondi") */
+    .ux-status-strip {
+      max-width: 1480px;
+      margin: 10px auto 0;
+      padding: 0 14px;
+    }
+
+    .ux-status-card {
+      background: linear-gradient(135deg, #10192b 0%, #142138 100%);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .ux-status-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1 1 280px;
+    }
+
+    .ux-status-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 800;
+      background: rgba(34, 197, 94, 0.16);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #86efac;
+      flex-shrink: 0;
+    }
+
+    .ux-status-icon.warn {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fcd34d;
+    }
+
+    .ux-status-icon.danger {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(239, 68, 68, 0.65);
+      color: #fca5a5;
+    }
+
+    .ux-status-headline {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .ux-status-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .ux-kpi-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .ux-kpi-pill {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .ux-kpi-pill strong {
+      color: var(--text-main);
+      font-size: 14px;
+    }
+
+    /* Guida Rapida 30 Secondi */
+    .ux-guide-drawer {
+      max-width: 1480px;
+      margin: 8px auto 0;
+      padding: 0 14px;
+    }
+
+    .ux-guide-box {
+      background: #111b2e;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: var(--radius-lg);
+      padding: 13px 16px;
+    }
+
+    .ux-guide-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .ux-guide-step {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    .ux-step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #090d14;
+      font-weight: 800;
+      font-size: 12px;
+      margin-right: 6px;
+    }
+
+    /* Cassetto Strumenti & Backup ordinato */
+    .ux-tools-drawer {
+      max-width: 1480px;
+      margin: 8px auto 0;
+      padding: 0 14px;
+    }
+
+    .ux-tools-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Pulsanti Segnalazione Lampo 1-Tap */
+    .ux-quick-presets {
+      background: rgba(56, 189, 248, 0.07);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .ux-presets-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #bae6fd;
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .ux-presets-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+
+    @media (max-width: 480px) {
+      .ux-presets-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .ux-preset-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      border-radius: 9px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .ux-preset-btn:hover {
+      border-color: var(--accent);
+      background: var(--bg-card-hover);
+    }
+
+    /* Indicatori Passo 1 - 2 - 3 */
+    .ux-step-banner {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #7dd3fc;
+      margin: 10px 0 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Pulsante WhatsApp e Call 112 */
+    .ux-wa-btn {
+      background: rgba(34, 197, 94, 0.16);
+      border: 1px solid rgba(34, 197, 94, 0.55);
+      color: #86efac;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 36px;
+    }
+
+    .ux-wa-btn:hover {
+      background: rgba(34, 197, 94, 0.26);
+    }
+
+    .ux-call-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.6);
+      color: #fecaca;
+      border-radius: 9px;
+      padding: 8px 13px;
+      font-size: 13.5px;
+      font-weight: 800;
+      min-height: 42px;
+      cursor: pointer;
+    }
+
+    .ux-call-btn.normal {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #bae6fd;
+    }
+
+    /* Checklist Giro Serale Custodi */
+    .ux-checklist-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      min-height: 46px;
+    }
+
+    .ux-checklist-item input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: #22c55e;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .ux-checklist-item.checked {
+      border-color: rgba(34, 197, 94, 0.5);
+      background: rgba(34, 197, 94, 0.08);
+    }
+
+    /* Barra di navigazione inferiore fissa su mobile */
+    .ux-mobile-bottom-nav {
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      body {
+        padding-bottom: 72px;
+      }
+      .ux-mobile-bottom-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 950;
+        background: rgba(9, 13, 20, 0.97);
+        backdrop-filter: blur(10px);
+        border-top: 1px solid var(--border-strong);
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        padding: 4px 6px;
+        gap: 4px;
+      }
+      .ux-mobile-bottom-nav.has-admin {
+        grid-template-columns: repeat(5, 1fr);
+      }
+      .ux-mnav-btn {
+        background: transparent;
+        border: 1px solid transparent;
+        color: var(--text-muted);
+        border-radius: 8px;
+        padding: 6px 2px;
+        font-size: 11px;
+        font-weight: 700;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        cursor: pointer;
+        min-height: 52px;
+      }
+      .ux-mnav-btn.active {
+        background: var(--accent-soft);
+        border-color: rgba(56, 189, 248, 0.45);
+        color: #e0f2fe;
+      }
+      .ux-mnav-ico {
+        font-size: 16px;
+        line-height: 1;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -1119,16 +1488,8 @@
           <span class="role-badge role-utente" id="headerRoleBadge">UTENTE</span>
         </div>
 
-        <button type="button" class="btn" id="btnOpenSelfPwd" title="Aggiorna la tua password personale">La mia password</button>
-
-        <select id="myComplexSelect" class="pill-select" title="Seleziona il tuo complesso di appartenenza">
-          <option value="MANDORLO">Il mio complesso: Via del Mandorlo / Belvedere</option>
-          <option value="CASACCIA">Il mio complesso: Via della Casaccia / Blocco Nord</option>
-        </select>
-
-        <button type="button" class="btn btn-accent" id="btnExportJson">Esporta JSON</button>
-        <button type="button" class="btn" id="btnImportJson">Importa JSON</button>
-        <button type="button" class="btn btn-danger-soft" id="btnResetDemo">Reset Demo</button>
+        <button type="button" class="btn btn-accent" id="uxBtnToggleGuide" title="Apri o chiudi la guida rapida in 30 secondi">? Aiuto Rapido</button>
+        <button type="button" class="btn" id="uxBtnToggleTools" title="Mostra opzioni backup, complesso e cambio password">Strumenti &amp; Backup</button>
 
         <button type="button" class="alarm-hold-btn" id="alarmHoldBtn" title="Tieni premuto per 2 secondi per attivare l'allarme perimetrale">
           <span class="hold-fill" id="alarmHoldFill"></span>
@@ -1142,7 +1503,67 @@
     <!-- Active Alarm Banner -->
     <div class="alarm-banner" id="alarmBanner">
       <span id="alarmBannerText">ALLARME PERIMETRO ATTIVO</span>
-      <button type="button" class="mini-btn" id="btnStopAlarm">Disattiva Allarme</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <a href="tel:112" class="ux-call-btn" style="padding:5px 10px;min-height:34px;font-size:12px;">Chiama 112</a>
+        <button type="button" class="ux-wa-btn" id="uxBtnShareAlarmWa">Avvisa Vicini su WhatsApp</button>
+        <button type="button" class="mini-btn" id="btnStopAlarm">Disattiva Allarme</button>
+      </div>
+    </div>
+
+    <!-- Cassetto Strumenti & Backup (contiene i controlli originali in modo ordinato) -->
+    <div class="ux-tools-drawer app-hidden" id="uxToolsDrawer">
+      <div class="ux-tools-panel">
+        <div class="toolbar-group">
+          <span class="toolbar-label">Complesso di residenza:</span>
+          <select id="myComplexSelect" class="pill-select" title="Seleziona il tuo complesso di appartenenza">
+            <option value="MANDORLO">Il mio complesso: Via del Mandorlo / Belvedere</option>
+            <option value="CASACCIA">Il mio complesso: Via della Casaccia / Blocco Nord</option>
+          </select>
+          <button type="button" class="btn" id="btnOpenSelfPwd" title="Aggiorna la tua password personale">Cambia la mia password</button>
+        </div>
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-accent" id="btnExportJson" title="Scarica una copia di sicurezza dei dati">Salva Backup (JSON)</button>
+          <button type="button" class="btn" id="btnImportJson" title="Ripristina una copia salvata in precedenza">Carica Backup (JSON)</button>
+          <button type="button" class="btn btn-danger-soft" id="btnResetDemo" title="Torna ai dati iniziali di esempio">Ripristina Dati Esempio</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Guida Rapida in 30 Secondi -->
+    <div class="ux-guide-drawer app-hidden" id="uxGuideDrawer">
+      <div class="ux-guide-box">
+        <div class="card-header" style="margin-bottom:4px;">
+          <div>
+            <h3 class="card-title">Come funziona in 30 secondi (Guida Semplice)</h3>
+            <div class="card-sub">Pensata per avvisare i vicini e le Forze dell'Ordine in pochi tocchi, senza errori.</div>
+          </div>
+          <button type="button" class="mini-btn" id="uxBtnCloseGuide">Chiudi Guida</button>
+        </div>
+        <div class="ux-guide-grid">
+          <div class="ux-guide-step"><span class="ux-step-num">1</span><strong>Guarda la barra qui sotto:</strong> se è verde, nei due complessi è tutto tranquillo.</div>
+          <div class="ux-guide-step"><span class="ux-step-num">2</span><strong>Hai visto qualcosa di strano?</strong> Tocca un tasto rapido (es. <em>Auto sospetta</em>) oppure tocca il punto sulla mappa e premi <strong>Pubblica Segnalazione</strong>.</div>
+          <div class="ux-guide-step"><span class="ux-step-num">3</span><strong>Avvisa il gruppo condominiale:</strong> su ogni segnalazione trovi il tasto verde <strong>Invia su WhatsApp</strong> già pronto con posizione e orario.</div>
+          <div class="ux-guide-step"><span class="ux-step-num">4</span><strong>Emergenza o furto in corso:</strong> tieni premuto per 2 secondi il tasto rosso <strong>ALLARME PERIMETRO</strong> in alto e chiama subito il <strong>112</strong>.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra Stato del Quartiere in 3 Secondi -->
+    <div class="ux-status-strip">
+      <div class="ux-status-card">
+        <div class="ux-status-main">
+          <div class="ux-status-icon" id="uxHeroStatusIcon">OK</div>
+          <div>
+            <div class="ux-status-headline" id="uxHeroStatusTitle">Situazione Tranquilla nei Due Complessi</div>
+            <div class="ux-status-desc" id="uxHeroStatusSub">Nessuna criticità in corso tra Via del Mandorlo / Belvedere e Via della Casaccia.</div>
+          </div>
+        </div>
+        <div class="ux-kpi-group">
+          <div class="ux-kpi-pill">Segnalazioni attive: <strong id="uxKpiActiveReports">0</strong></div>
+          <div class="ux-kpi-pill">Case in assenza sorvegliate: <strong id="uxKpiActiveAbsences">0</strong></div>
+          <button type="button" class="btn btn-accent" id="uxBtnQuickScrollReport" style="padding:6px 12px;min-height:38px;">+ Nuova Segnalazione</button>
+        </div>
+      </div>
     </div>
 
     <!-- Navigation Tabs -->
@@ -1194,37 +1615,53 @@
 
           <!-- Colonna Destra: Nuova Segnalazione + Elenco -->
           <div class="side-stack">
-            <div class="card">
+            <div class="card" id="uxReportFormCard">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title">Nuova Segnalazione Rapida (15s)</h2>
-                  <div class="card-sub">Clicca una palazzina/varco su mappa o tocca il punto esatto · Direttrice con TTL</div>
+                  <h2 class="card-title">Nuova Segnalazione Rapida (3 Passi Semplici)</h2>
+                  <div class="card-sub">Tocca un tasto rapido qui sotto oppure scegli punto, cosa succede e direzione</div>
                 </div>
                 <span class="tag tag-ok" id="selectedOriginBadge">Civico 1 - Via del Mandorlo</span>
               </div>
 
+              <!-- Precompilazione 1-Tap per utenti poco esperti -->
+              <div class="ux-quick-presets">
+                <div class="ux-presets-title">
+                  <span>Compilazione Lampo (1 tocco):</span>
+                  <span style="font-weight:500;color:var(--text-muted);">Precompila i campi</span>
+                </div>
+                <div class="ux-presets-grid">
+                  <button type="button" class="ux-preset-btn" data-preset-cat="Veicolo non censito" data-preset-sev="attenzione" data-preset-note="Auto sconosciuta in transito o sosta lenta vicino alle abitazioni.">Auto sospetta</button>
+                  <button type="button" class="ux-preset-btn" data-preset-cat="Persona estranea presso abitazione" data-preset-sev="attenzione" data-preset-note="Persona sconosciuta osservata vicino ai cancelli o giardini.">Persona estranea</button>
+                  <button type="button" class="ux-preset-btn" data-preset-cat="Cancello / varco giardino aperto" data-preset-sev="info" data-preset-note="Varco o cancello trovato aperto / non chiuso correttamente.">Cancello aperto</button>
+                  <button type="button" class="ux-preset-btn" data-preset-cat="Movimenti lato uliveti / macchia nord" data-preset-sev="critico" data-preset-note="Movimenti o luci sospette lungo il confine uliveti / macchia nord.">Movimenti uliveti / nord</button>
+                </div>
+              </div>
+
               <form id="reportForm">
+                <div class="ux-step-banner">Passo 1 · Dove ti trovi o dove hai visto il movimento?</div>
                 <div class="form-grid">
                   <div class="field">
-                    <label for="originSelect">Abitazione, Palazzina o Varco Adiacente</label>
+                    <label for="originSelect">Abitazione, Palazzina o Varco più vicino</label>
                     <select id="originSelect"></select>
                   </div>
 
                   <div class="field">
-                    <label for="severitySelect">Livello Urgenza</label>
+                    <label for="severitySelect">Quanto è urgente?</label>
                     <select id="severitySelect">
-                      <option value="info">Monitoraggio / Info</option>
-                      <option value="attenzione">Attenzione / Sospetto</option>
-                      <option value="critico">Critico / Effrazione in corso</option>
+                      <option value="info">Solo avviso informativo (Tranquillo)</option>
+                      <option value="attenzione">Attenzione / Movimento sospetto</option>
+                      <option value="critico">Urgente / Possibile intrusione in corso</option>
                     </select>
                   </div>
                 </div>
 
+                <div class="ux-step-banner">Passo 2 · Cosa hai visto esattamente?</div>
                 <div class="form-grid">
                   <div class="field">
-                    <label for="categorySelect">Tipologia Avvistamento</label>
+                    <label for="categorySelect">Che cosa sta succedendo?</label>
                     <select id="categorySelect">
-                      <option value="Veicolo non censito">Veicolo non censito</option>
+                      <option value="Veicolo non censito">Veicolo non censito (auto sconosciuta)</option>
                       <option value="Persona estranea presso abitazione">Persona estranea presso abitazione</option>
                       <option value="Furgone / sosta sospetta">Furgone / sosta sospetta</option>
                       <option value="Cancello / varco giardino aperto">Cancello / varco giardino aperto</option>
@@ -1233,11 +1670,11 @@
                   </div>
 
                   <div class="field">
-                    <label for="ttlSelect">Durata Freccia &amp; Avviso (TTL)</label>
+                    <label for="ttlSelect">Per quanto tempo resta visibile l'avviso?</label>
                     <select id="ttlSelect">
                       <option value="30">30 minuti</option>
-                      <option value="60" selected>60 minuti</option>
-                      <option value="120">120 minuti</option>
+                      <option value="60" selected>1 ora (consigliato)</option>
+                      <option value="120">2 ore</option>
                       <option value="360">6 ore</option>
                     </select>
                   </div>
@@ -1248,6 +1685,7 @@
                   <input type="text" id="plateInput" placeholder="Es. Auto scura, targa parziale, cappuccio..." />
                 </div>
 
+                <div class="ux-step-banner">Passo 3 · In che direzione si sta spostando? (Facoltativo)</div>
                 <!-- Rosa dei Venti 8 Direzioni + Scorciatoie Locali -->
                 <div class="compass-box">
                   <div class="compass-header">
@@ -1342,6 +1780,17 @@
             <h2 class="card-title">Abitazioni Monitorate &amp; Scadenze</h2>
             <p class="card-sub">Usa "Allerta Casa Vuota" per attivare immediatamente l'allarme perimetrale sul civico indicato.</p>
             <div class="list-stack" id="absenceList"></div>
+
+            <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+              <div class="card-header" style="margin-bottom:6px;">
+                <div>
+                  <h3 class="card-title">Controllo Serale Veloce (Checklist Vicinato)</h3>
+                  <div class="card-sub" id="uxChecklistStatus">Spunta i controlli effettuati questa sera</div>
+                </div>
+                <button type="button" class="mini-btn" id="uxBtnResetChecklist">Azzera spunte</button>
+              </div>
+              <div class="list-stack" id="uxPatrolChecklist"></div>
+            </div>
           </div>
         </div>
       </section>
@@ -1375,36 +1824,45 @@
       <section id="rulesTab" class="tab-panel">
         <div class="two-col">
           <div class="card">
-            <h2 class="card-title">Numeri Utili &amp; Emergenza (Bibbona · LI)</h2>
+            <h2 class="card-title">Chiama Subito — Emergenze Bibbona (LI)</h2>
+            <p class="card-sub">Tocca un numero qui sotto per avviare direttamente la telefonata dal cellulare.</p>
             <div class="list-stack">
-              <div class="info-row">
+              <div class="info-row" style="align-items:center;">
                 <div>
                   <strong>Numero Unico Emergenze</strong>
-                  <div class="card-sub">Carabinieri · Polizia · Vigili del Fuoco · Soccorso Sanitario</div>
+                  <div class="card-sub">Carabinieri · Polizia · Vigili del Fuoco · Soccorso</div>
                 </div>
-                <span class="tag tag-danger">112</span>
+                <a href="tel:112" class="ux-call-btn">Chiama 112</a>
               </div>
-              <div class="info-row">
+              <div class="info-row" style="align-items:center;">
                 <div>
                   <strong>Carabinieri — Stazione di Bibbona (LI)</strong>
-                  <div class="card-sub">Riscontro territoriale segnalazioni anti-furto e perimetrali</div>
+                  <div class="card-sub">Segnalazioni sospette e controllo perimetrale</div>
                 </div>
-                <span class="tag">0586 600018</span>
+                <a href="tel:0586600018" class="ux-call-btn normal">0586 600018</a>
               </div>
-              <div class="info-row">
+              <div class="info-row" style="align-items:center;">
                 <div>
                   <strong>Polizia Locale — Comune di Bibbona</strong>
-                  <div class="card-sub">Accessi, viabilità locale e controllo del territorio</div>
+                  <div class="card-sub">Accessi, veicoli e viabilità locale</div>
                 </div>
-                <span class="tag">0586 672211</span>
+                <a href="tel:0586672211" class="ux-call-btn normal">0586 672211</a>
               </div>
-              <div class="info-row">
+              <div class="info-row" style="align-items:center;">
                 <div>
                   <strong>Vigili del Fuoco</strong>
-                  <div class="card-sub">Emergenze tecniche e incendi macchia/giardini adiacenti</div>
+                  <div class="card-sub">Incendi macchia, uliveti o soccorso tecnico</div>
                 </div>
-                <span class="tag tag-warn">115</span>
+                <a href="tel:115" class="ux-call-btn">Chiama 115</a>
               </div>
+            </div>
+
+            <div style="margin-top:14px;padding:11px;border-radius:10px;background:var(--bg-input);border:1px solid var(--border-strong);">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong>Cosa dire al 112 (Indirizzo &amp; Coordinate):</strong>
+                <button type="button" class="mini-btn mini-btn-accent" id="uxBtnCopyAddress">Copia Indirizzo</button>
+              </div>
+              <div class="card-sub" style="margin-top:6px;color:var(--text-main);" id="uxAddressCardText">Comune di Bibbona (LI) — Comparto Via del Mandorlo / Piazza Belvedere / Via della Casaccia (accessi da Viale dei Poggiali e Via Campigliese · GPS: 43.26582, 10.59458).</div>
             </div>
           </div>
 
@@ -1511,6 +1969,30 @@
       </section>
     </main>
   </div>
+
+  <!-- Barra Navigazione Fissa su Smartphone -->
+  <nav class="ux-mobile-bottom-nav" id="uxMobileBottomNav" aria-label="Menu rapido telefono">
+    <button type="button" class="ux-mnav-btn active" data-ux-tab="mapTab">
+      <span class="ux-mnav-ico">🗺️</span>
+      <span>Mappa</span>
+    </button>
+    <button type="button" class="ux-mnav-btn" data-ux-tab="custodiTab">
+      <span class="ux-mnav-ico">🏠</span>
+      <span>Custodi</span>
+    </button>
+    <button type="button" class="ux-mnav-btn" data-ux-tab="blackboxTab">
+      <span class="ux-mnav-ico">📋</span>
+      <span>Report 112</span>
+    </button>
+    <button type="button" class="ux-mnav-btn" data-ux-tab="rulesTab">
+      <span class="ux-mnav-ico">📞</span>
+      <span>112 &amp; Aiuto</span>
+    </button>
+    <button type="button" class="ux-mnav-btn app-hidden" id="uxMobileAdminBtn" data-ux-tab="usersTab">
+      <span class="ux-mnav-ico">👤</span>
+      <span>Utenti</span>
+    </button>
+  </nav>
 
   <div class="toast" id="toast"></div>
 
@@ -3437,5 +3919,327 @@
     populateSelects();
     initUsersAndAuth();
   </script>
+
+  <script>
+    /**
+     * =========================================================================
+     * ESTENSIONE UX ADDITIVA (ZERO REGRESSIONI)
+     * - Usa solo la chiave separata 'guardia_mandorlo_casaccia_v6_ux_prefs'
+     * - Non altera stato, storage o funzioni originali
+     * =========================================================================
+     */
+    (function initUxEnhancements() {
+      const UX_PREFS_KEY = "guardia_mandorlo_casaccia_v6_ux_prefs";
+
+      function loadUxPrefs() {
+        try {
+          const raw = localStorage.getItem(UX_PREFS_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && typeof p === "object") return p;
+          }
+        } catch (e) {}
+        return {
+          checklist: {
+            gateMandorlo: false,
+            lightsBelvedere: false,
+            pathCasaccia: false,
+            emptyHousesChecked: false
+          },
+          lastCheckTime: ""
+        };
+      }
+
+      let uxPrefs = loadUxPrefs();
+      function saveUxPrefs() {
+        try {
+          localStorage.setItem(UX_PREFS_KEY, JSON.stringify(uxPrefs));
+        } catch (e) {}
+      }
+
+      // 1. Toggle Guida Rapida 30s & Cassetto Strumenti/Backup
+      const guideDrawer = document.getElementById("uxGuideDrawer");
+      const toolsDrawer = document.getElementById("uxToolsDrawer");
+
+      document.getElementById("uxBtnToggleGuide").addEventListener("click", () => {
+        guideDrawer.classList.toggle("app-hidden");
+        if (!guideDrawer.classList.contains("app-hidden")) {
+          toolsDrawer.classList.add("app-hidden");
+        }
+      });
+
+      document.getElementById("uxBtnCloseGuide").addEventListener("click", () => {
+        guideDrawer.classList.add("app-hidden");
+      });
+
+      document.getElementById("uxBtnToggleTools").addEventListener("click", () => {
+        toolsDrawer.classList.toggle("app-hidden");
+        if (!toolsDrawer.classList.contains("app-hidden")) {
+          guideDrawer.classList.add("app-hidden");
+        }
+      });
+
+      // 2. Scroll rapido al modulo segnalazione
+      document.getElementById("uxBtnQuickScrollReport").addEventListener("click", () => {
+        switchTab("mapTab");
+        const card = document.getElementById("uxReportFormCard");
+        if (card) {
+          card.scrollIntoView({ behavior: "smooth", block: "start" });
+          const sel = document.getElementById("originSelect");
+          if (sel) sel.focus({ preventScroll: true });
+        }
+      });
+
+      // 3. Tasti Precompilazione Lampo 1-Tap
+      document.querySelectorAll(".ux-preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const cat = btn.getAttribute("data-preset-cat");
+          const sev = btn.getAttribute("data-preset-sev");
+          const note = btn.getAttribute("data-preset-note");
+          if (cat) document.getElementById("categorySelect").value = cat;
+          if (sev) document.getElementById("severitySelect").value = sev;
+          const notesEl = document.getElementById("notesInput");
+          if (note && !notesEl.value.trim()) {
+            notesEl.value = note;
+          }
+          showToast("Modulo precompilato: controlla il civico e premi Pubblica");
+          const submitBtn = document.querySelector("#reportForm button[type='submit']");
+          if (submitBtn) submitBtn.focus({ preventScroll: true });
+        });
+      });
+
+      // 4. Auto-selezione del civico/varco più vicino quando si preme "La mia posizione"
+      function haversineMeters(lat1, lon1, lat2, lon2) {
+        const R = 6371000;
+        const dLat = ((lat2 - lat1) * Math.PI) / 180;
+        const dLon = ((lon2 - lon1) * Math.PI) / 180;
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos((lat1 * Math.PI) / 180) *
+            Math.cos((lat2 * Math.PI) / 180) *
+            Math.sin(dLon / 2) *
+            Math.sin(dLon / 2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      document.getElementById("btnMyLocation").addEventListener("click", () => {
+        if (!navigator.geolocation) return;
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const { latitude, longitude } = pos.coords;
+            let nearest = null;
+            let minDist = Infinity;
+            GEO_DATASET.points.forEach((pt) => {
+              const d = haversineMeters(latitude, longitude, pt.lat, pt.lng);
+              if (d < minDist) {
+                minDist = d;
+                nearest = pt;
+              }
+            });
+            if (nearest && minDist <= 400) {
+              document.getElementById("originSelect").value = nearest.id;
+              updateSelectedOriginBadge();
+              setTimeout(() => {
+                showToast(`Punto più vicino agganciato: ${nearest.code} (${Math.round(minDist)}m)`);
+              }, 1100);
+            }
+          },
+          () => {},
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
+        );
+      });
+
+      // 5. Condivisione immediata su WhatsApp per ogni segnalazione attiva e per l'Allarme Perimetro
+      function openWhatsAppWithText(messageText) {
+        const encoded = encodeURIComponent(messageText);
+        const url = `https://wa.me/?text=${encoded}`;
+        window.open(url, "_blank", "noopener");
+      }
+
+      window.uxShareReportWhatsApp = function (reportId) {
+        const rep = state.reports.find((r) => r.id === reportId) || state.archivedReports.find((r) => r.id === reportId);
+        if (!rep) return;
+        const mapsLink = `https://www.google.com/maps?q=${Number(rep.lat).toFixed(5)},${Number(rep.lng).toFixed(5)}`;
+        const lines = [
+          `*AVVISO VICINATO MANDORLO & CASACCIA (Bibbona)*`,
+          `• *Cosa:* ${rep.category} (${rep.severity.toUpperCase()})`,
+          `• *Dove:* ${rep.originLabel}`,
+          `• *Orario:* ${rep.time}`
+        ];
+        if (rep.directionLabel) lines.push(`• *Direzione:* ${rep.directionLabel} (${rep.directionDeg}°)`);
+        if (rep.plate) lines.push(`• *Dettagli:* ${rep.plate}`);
+        if (rep.notes) lines.push(`• *Note:* ${rep.notes}`);
+        lines.push(`• *Posizione mappa:* ${mapsLink}`);
+        openWhatsAppWithText(lines.join("
+"));
+      };
+
+      document.getElementById("uxBtnShareAlarmWa").addEventListener("click", () => {
+        const msg = [
+          `*ALLARME PERIMETRO ATTIVO — MANDORLO & CASACCIA (Bibbona)*`,
+          state.alarmMessage || "Segnalata criticità immediata sul perimetro condominiale.",
+          `Verificare subito porte/cancelli e contattare il 112 se necessario.`
+        ].join("
+");
+        openWhatsAppWithText(msg);
+      });
+
+      // 6. Copia indirizzo e coordinate per lettura telefonica al 112
+      document.getElementById("uxBtnCopyAddress").addEventListener("click", () => {
+        const txt = document.getElementById("uxAddressCardText").textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(() => showToast("Indirizzo e GPS copiati"));
+        }
+      });
+
+      // 7. Checklist Giro Serale Custodi & Vicinato
+      const CHECKLIST_ITEMS = [
+        { key: "gateMandorlo", label: "Cancello e accesso Via del Mandorlo / Poggiali controllati" },
+        { key: "lightsBelvedere", label: "Illuminazione esterna Piazza Belvedere e viali accesa" },
+        { key: "pathCasaccia", label: "Vialetto Via della Casaccia / Blocco Nord verificato" },
+        { key: "emptyHousesChecked", label: "Controllo esterno abitazioni in assenza effettuato" }
+      ];
+
+      function renderPatrolChecklist() {
+        const container = document.getElementById("uxPatrolChecklist");
+        const statusEl = document.getElementById("uxChecklistStatus");
+        if (!container) return;
+
+        const doneCount = CHECKLIST_ITEMS.filter((i) => uxPrefs.checklist[i.key]).length;
+        statusEl.textContent = uxPrefs.lastCheckTime
+          ? `Completati ${doneCount}/${CHECKLIST_ITEMS.length} · Ultimo aggiornamento ore ${uxPrefs.lastCheckTime}`
+          : `Completati ${doneCount}/${CHECKLIST_ITEMS.length} · Tocca per spuntare`;
+
+        container.innerHTML = CHECKLIST_ITEMS.map((item) => {
+          const checked = Boolean(uxPrefs.checklist[item.key]);
+          return `
+            <label class="ux-checklist-item ${checked ? "checked" : ""}">
+              <input type="checkbox" data-check-key="${item.key}" ${checked ? "checked" : ""} />
+              <span>${escapeHTML(item.label)}</span>
+            </label>
+          `;
+        }).join("");
+
+        container.querySelectorAll("input[type='checkbox']").forEach((cb) => {
+          cb.addEventListener("change", () => {
+            const k = cb.getAttribute("data-check-key");
+            uxPrefs.checklist[k] = cb.checked;
+            uxPrefs.lastCheckTime = new Date().toTimeString().slice(0, 5);
+            saveUxPrefs();
+            renderPatrolChecklist();
+          });
+        });
+      }
+
+      document.getElementById("uxBtnResetChecklist").addEventListener("click", () => {
+        CHECKLIST_ITEMS.forEach((i) => (uxPrefs.checklist[i.key] = false));
+        uxPrefs.lastCheckTime = "";
+        saveUxPrefs();
+        renderPatrolChecklist();
+        showToast("Checklist giro serale azzerata");
+      });
+
+      // 8. Sincronizzazione Barra Stato in 3 Secondi, pulsanti WhatsApp nelle card e Bottom Nav Mobile
+      function refreshUxDynamicUI() {
+        const now = Date.now();
+        const activeReps = state.reports.filter((r) => !r.expiresAt || r.expiresAt > now);
+        const nowIso = new Date().toISOString().slice(0, 16);
+        const activeAbs = state.absences.filter((a) => !a.to || a.to >= nowIso);
+
+        document.getElementById("uxKpiActiveReports").textContent = String(activeReps.length);
+        document.getElementById("uxKpiActiveAbsences").textContent = String(activeAbs.length);
+
+        const iconEl = document.getElementById("uxHeroStatusIcon");
+        const titleEl = document.getElementById("uxHeroStatusTitle");
+        const subEl = document.getElementById("uxHeroStatusSub");
+
+        const mLvl = computeSectorAlertLevel("MANDORLO");
+        const cLvl = computeSectorAlertLevel("CASACCIA");
+
+        if (state.alarmActive || mLvl === "danger" || cLvl === "danger") {
+          iconEl.className = "ux-status-icon danger";
+          iconEl.textContent = "!";
+          titleEl.textContent = "ALLERTA ATTIVA — Prestare Massima Attenzione";
+          subEl.textContent = state.alarmActive
+            ? state.alarmMessage
+            : "È presente una segnalazione critica attiva. Verifica sulla mappa e contatta il 112 se necessario.";
+        } else if (mLvl === "warn" || cLvl === "warn" || activeReps.length > 0) {
+          iconEl.className = "ux-status-icon warn";
+          iconEl.textContent = "👁";
+          titleEl.textContent = `${activeReps.length} Segnalazione/i in Corso di Monitoraggio`;
+          subEl.textContent = "Controlla i dettagli nella lista qui sotto o sulla mappa perimetrale.";
+        } else {
+          iconEl.className = "ux-status-icon";
+          iconEl.textContent = "OK";
+          titleEl.textContent = "Situazione Tranquilla nei Due Complessi";
+          subEl.textContent = "Nessuna criticità attiva tra Via del Mandorlo / Belvedere e Via della Casaccia.";
+        }
+
+        // Aggiunge in modo non distruttivo il pulsante "Invia su WhatsApp" alle card segnalazione renderizzate
+        document.querySelectorAll("#reportList .report-item").forEach((cardEl) => {
+          const actionsEl = cardEl.querySelector(".report-actions");
+          if (!actionsEl || actionsEl.querySelector(".ux-wa-btn")) return;
+          const focusBtn = actionsEl.querySelector("button[onclick^='focusReport']");
+          if (!focusBtn) return;
+          const match = focusBtn.getAttribute("onclick").match(/focusReport\('([^']+)'/);
+          if (!match) return;
+          const repId = match[1];
+          const waBtn = document.createElement("button");
+          waBtn.type = "button";
+          waBtn.className = "ux-wa-btn";
+          waBtn.textContent = "Invia su WhatsApp";
+          waBtn.addEventListener("click", () => window.uxShareReportWhatsApp(repId));
+          actionsEl.insertBefore(waBtn, actionsEl.firstChild);
+        });
+
+        // Sincronizza la visibilità tab Admin nella bottom nav mobile
+        const mobileNav = document.getElementById("uxMobileBottomNav");
+        const mobileAdminBtn = document.getElementById("uxMobileAdminBtn");
+        if (currentSession && currentSession.role === "GESTORE") {
+          mobileAdminBtn.classList.remove("app-hidden");
+          mobileNav.classList.add("has-admin");
+        } else {
+          mobileAdminBtn.classList.add("app-hidden");
+          mobileNav.classList.remove("has-admin");
+        }
+      }
+
+      // Collega la barra di navigazione mobile alle tab esistenti
+      document.querySelectorAll("#uxMobileBottomNav .ux-mnav-btn").forEach((mBtn) => {
+        mBtn.addEventListener("click", () => {
+          const targetTab = mBtn.getAttribute("data-ux-tab");
+          switchTab(targetTab);
+          document.querySelectorAll("#uxMobileBottomNav .ux-mnav-btn").forEach((b) => {
+            b.classList.toggle("active", b.getAttribute("data-ux-tab") === targetTab);
+          });
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+
+      document.querySelectorAll(".tab-btn").forEach((tBtn) => {
+        tBtn.addEventListener("click", () => {
+          const targetTab = tBtn.getAttribute("data-tab");
+          document.querySelectorAll("#uxMobileBottomNav .ux-mnav-btn").forEach((b) => {
+            b.classList.toggle("active", b.getAttribute("data-ux-tab") === targetTab);
+          });
+        });
+      });
+
+      // Osserva aggiornamenti DOM su reportList e alarmBanner per mantenere sempre allineati i nuovi indicatori UX
+      const observer = new MutationObserver(() => {
+        refreshUxDynamicUI();
+      });
+      const reportListNode = document.getElementById("reportList");
+      const alarmBannerNode = document.getElementById("alarmBanner");
+      const headerUserNode = document.getElementById("headerUsername");
+      if (reportListNode) observer.observe(reportListNode, { childList: true });
+      if (alarmBannerNode) observer.observe(alarmBannerNode, { attributes: true, attributeFilter: ["class"] });
+      if (headerUserNode) observer.observe(headerUserNode, { childList: true, characterData: true, subtree: true });
+
+      renderPatrolChecklist();
+      refreshUxDynamicUI();
+    })();
+  </script>
+
 </body>
 </html>
