@@ -58,6 +58,14 @@
       width: 100%;
     }
 
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
     .app-hidden {
       display: none !important;
     }
@@ -90,6 +98,7 @@
       align-items: center;
       gap: 10px;
       margin-bottom: 6px;
+      flex-wrap: wrap;
     }
 
     .login-title {
@@ -112,7 +121,7 @@
     }
 
     .password-wrap input {
-      padding-right: 72px;
+      padding-right: 76px;
     }
 
     .pwd-toggle-btn {
@@ -158,7 +167,7 @@
       text-align: center;
     }
 
-    /* Internal Modal (z-index: 1200) */
+    /* Internal Modals (z-index: 1200) */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -169,6 +178,7 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
+      overflow-y: auto;
     }
 
     .modal-backdrop.open {
@@ -177,7 +187,7 @@
 
     .modal-box {
       width: 100%;
-      max-width: 400px;
+      max-width: 420px;
       background: var(--bg-panel);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-lg);
@@ -283,6 +293,7 @@
       font-size: 11.5px;
       font-weight: 600;
       color: var(--text-main);
+      max-width: 100%;
     }
 
     .role-badge {
@@ -291,6 +302,7 @@
       padding: 1px 6px;
       border-radius: 999px;
       text-transform: uppercase;
+      flex-shrink: 0;
     }
 
     .role-gestore {
@@ -315,6 +327,7 @@
       font-weight: 600;
       cursor: pointer;
       transition: background 0.15s, border-color 0.15s;
+      max-width: 100%;
     }
 
     .pill-select:hover, .btn:hover {
@@ -512,7 +525,7 @@
 
     @media (max-width: 640px) {
       #map {
-        height: 430px;
+        height: 410px;
       }
       .topbar {
         padding: 8px 10px;
@@ -522,6 +535,10 @@
       }
       .tabs {
         padding: 8px 10px 0;
+      }
+      .alarm-hold-btn {
+        min-width: 156px;
+        padding: 7px 10px;
       }
     }
 
@@ -773,12 +790,18 @@
       border-left-color: var(--warn);
     }
 
+    .report-item.archived {
+      opacity: 0.78;
+      border-style: dashed;
+    }
+
     .report-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
       margin-bottom: 4px;
+      flex-wrap: wrap;
     }
 
     .report-title {
@@ -835,6 +858,12 @@
     .mini-btn:hover {
       color: var(--text-main);
       border-color: var(--border-strong);
+    }
+
+    .mini-btn.active {
+      border-color: var(--accent);
+      color: #e0f2fe;
+      background: var(--accent-soft);
     }
 
     .mini-btn-accent {
@@ -1003,7 +1032,7 @@
     </div>
   </div>
 
-  <!-- MODALE CAMBIO / RESET PASSWORD (z-index: 1200) -->
+  <!-- MODALE CAMBIO / RESET PASSWORD AMMINISTRATIVO (z-index: 1200) -->
   <div class="modal-backdrop" id="resetPwdModal">
     <div class="modal-box">
       <div class="card-header">
@@ -1032,6 +1061,38 @@
     </div>
   </div>
 
+  <!-- MODALE CAMBIO PASSWORD AUTONOMO UTENTE LOGGATO (z-index: 1200) -->
+  <div class="modal-backdrop" id="selfPwdModal">
+    <div class="modal-box">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Cambia la Tua Password</h3>
+          <div class="card-sub" id="selfPwdUserLabel">Account attivo: -</div>
+        </div>
+        <button type="button" class="mini-btn" id="btnCloseSelfPwdModal">Chiudi</button>
+      </div>
+
+      <form id="selfPwdForm">
+        <div class="field">
+          <label for="selfCurrentPwd">Password attuale</label>
+          <input type="password" id="selfCurrentPwd" placeholder="Password attuale..." required />
+        </div>
+        <div class="field">
+          <label for="selfNewPwd">Nuova password (min. 6 caratteri)</label>
+          <input type="password" id="selfNewPwd" placeholder="Nuova password..." required />
+        </div>
+        <div class="field">
+          <label for="selfConfirmPwd">Conferma nuova password</label>
+          <input type="password" id="selfConfirmPwd" placeholder="Ripeti nuova password..." required />
+        </div>
+        <button type="submit" class="btn-primary">Aggiorna Password</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Input file nascosto per Importa JSON -->
+  <input type="file" id="importJsonInput" accept="application/json,.json" class="app-hidden" />
+
   <!-- APP SHELL (bloccata finché non autenticati) -->
   <div id="appShell" class="app-hidden">
     <!-- Topbar -->
@@ -1058,12 +1119,15 @@
           <span class="role-badge role-utente" id="headerRoleBadge">UTENTE</span>
         </div>
 
+        <button type="button" class="btn" id="btnOpenSelfPwd" title="Aggiorna la tua password personale">La mia password</button>
+
         <select id="myComplexSelect" class="pill-select" title="Seleziona il tuo complesso di appartenenza">
           <option value="MANDORLO">Il mio complesso: Via del Mandorlo / Belvedere</option>
           <option value="CASACCIA">Il mio complesso: Via della Casaccia / Blocco Nord</option>
         </select>
 
         <button type="button" class="btn btn-accent" id="btnExportJson">Esporta JSON</button>
+        <button type="button" class="btn" id="btnImportJson">Importa JSON</button>
         <button type="button" class="btn btn-danger-soft" id="btnResetDemo">Reset Demo</button>
 
         <button type="button" class="alarm-hold-btn" id="alarmHoldBtn" title="Tieni premuto per 2 secondi per attivare l'allarme perimetrale">
@@ -1109,6 +1173,7 @@
               <option value="satellite" selected>Satellitare (Esri World Imagery)</option>
               <option value="osm">Stradale (OpenStreetMap)</option>
             </select>
+            <button type="button" class="btn btn-accent" id="btnMyLocation" title="Rileva posizione GPS reale del dispositivo">La mia posizione</button>
             <button type="button" class="btn" id="btnFitBounds">Centra Edifici (18)</button>
           </div>
         </div>
@@ -1225,10 +1290,13 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title">Segnalazioni Attive (Entro TTL)</h2>
+                  <h2 class="card-title" id="reportsCardTitle">Segnalazioni Attive (Entro TTL)</h2>
                   <div class="card-sub" id="reportsCountLabel">0 segnalazioni attive</div>
                 </div>
-                <button type="button" class="mini-btn" id="btnToggleArrows">Nascondi Frecce</button>
+                <div class="report-actions" style="margin-top:0;">
+                  <button type="button" class="mini-btn" id="btnToggleHistory24h">Storico 24h (0)</button>
+                  <button type="button" class="mini-btn" id="btnToggleArrows">Nascondi Frecce</button>
+                </div>
               </div>
               <div class="report-list" id="reportList"></div>
             </div>
@@ -1521,6 +1589,16 @@
     const USERS_STORAGE_KEY = "guardia_mandorlo_casaccia_v6_users";
     const SESSION_STORAGE_KEY = "guardia_mandorlo_casaccia_v6_session";
     const PWD_SALT = "Bibbona_Mandorlo_Casaccia_2026_Salt::";
+    const HISTORY_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+    function escapeHTML(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     /**
      * Hashing SHA-256 con crypto.subtle e fallback deterministico per contesti file:// non-HTTPS
@@ -1593,7 +1671,7 @@
     async function hashPassword(plainPassword) {
       const text = PWD_SALT + String(plainPassword || "");
       try {
-        if (window.crypto && window.crypto.subtle && typeof TextEncoder !== "undefined") {
+        if (window.isSecureContext && window.crypto && window.crypto.subtle && typeof TextEncoder !== "undefined") {
           const enc = new TextEncoder().encode(text);
           const buf = await window.crypto.subtle.digest("SHA-256", enc);
           return Array.from(new Uint8Array(buf))
@@ -1625,13 +1703,48 @@
       return chars.join("");
     }
 
+    // Feedback sonoro e vibrazione opzionale all'attivazione dell'allarme perimetrale
+    let audioCtx = null;
+    function playAlarmFeedback() {
+      try {
+        if (navigator.vibrate) {
+          navigator.vibrate([220, 120, 220, 120, 350]);
+        }
+      } catch (e) {}
+
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const freqs = [880, 660, 880];
+        freqs.forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(f, now + idx * 0.18);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.18);
+          gain.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.18 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.18 + 0.16);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.18);
+          osc.stop(now + idx * 0.18 + 0.17);
+        });
+      } catch (e) {}
+    }
+
     let usersList = [];
     let currentSession = null;
 
     function saveUsers() {
       try {
         localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(usersList));
-      } catch (e) {}
+      } catch (e) {
+        showToast("Spazio locale esaurito per l'anagrafica utenti");
+      }
     }
 
     async function initUsersAndAuth() {
@@ -1674,7 +1787,6 @@
       usersList = loaded;
       saveUsers();
 
-      // Verifica eventuale sessione attiva in sessionStorage
       try {
         const rawSess = sessionStorage.getItem(SESSION_STORAGE_KEY);
         if (rawSess) {
@@ -1710,6 +1822,8 @@
         sessionStorage.removeItem(SESSION_STORAGE_KEY);
       } catch (e) {}
       cancelAlarmHold();
+      document.getElementById("resetPwdModal").classList.remove("open");
+      document.getElementById("selfPwdModal").classList.remove("open");
       document.getElementById("appShell").classList.add("app-hidden");
       document.getElementById("loginOverlay").classList.remove("app-hidden");
       document.getElementById("loginPassword").value = "";
@@ -1725,13 +1839,11 @@
       document.getElementById("loginOverlay").classList.add("app-hidden");
       document.getElementById("appShell").classList.remove("app-hidden");
 
-      // Aggiorna badge utente nell'header
       document.getElementById("headerUsername").textContent = `${sessionObj.username} (${sessionObj.label})`;
       const roleBadge = document.getElementById("headerRoleBadge");
       roleBadge.textContent = sessionObj.role;
       roleBadge.className = "role-badge " + (sessionObj.role === "GESTORE" ? "role-gestore" : "role-utente");
 
-      // Gestione visibilità Tab Gestione Utenti (solo GESTORE)
       const tabsNav = document.getElementById("mainTabsNav");
       const adminBtn = document.getElementById("adminTabBtn");
       if (sessionObj.role === "GESTORE") {
@@ -1745,7 +1857,6 @@
         }
       }
 
-      // Pre-allineamento complesso assegnato all'utente
       if (sessionObj.sector === "MANDORLO" || sessionObj.sector === "CASACCIA") {
         state.myComplex = sessionObj.sector;
         state.visibilityFilter = sessionObj.sector;
@@ -1799,6 +1910,7 @@
             }
           }
         ],
+        archivedReports: [],
         absences: [
           {
             id: "abs-v6-1",
@@ -1821,50 +1933,111 @@
       };
     }
 
+    function normalizeReportItem(r, fallbackNow) {
+      if (!r || typeof r !== "object") return null;
+      if (typeof r.lat !== "number" || typeof r.lng !== "number" || Number.isNaN(r.lat) || Number.isNaN(r.lng)) return null;
+      if (!["MANDORLO", "CASACCIA"].includes(r.sector)) return null;
+      const createdAt = typeof r.createdAt === "number" && !Number.isNaN(r.createdAt) ? r.createdAt : fallbackNow;
+      const expiresAt = typeof r.expiresAt === "number" && !Number.isNaN(r.expiresAt) ? r.expiresAt : createdAt + 60 * 60 * 1000;
+      return {
+        id: String(r.id || ("rep-" + Math.random().toString(36).slice(2, 8))),
+        originId: String(r.originId || "m-civ-1"),
+        originLabel: String(r.originLabel || "Punto perimetrale"),
+        sector: r.sector,
+        lat: r.lat,
+        lng: r.lng,
+        category: String(r.category || "Avvistamento"),
+        severity: ["info", "attenzione", "critico"].includes(r.severity) ? r.severity : "info",
+        plate: String(r.plate || ""),
+        directionDeg: typeof r.directionDeg === "number" && !Number.isNaN(r.directionDeg) ? r.directionDeg : null,
+        directionLabel: String(r.directionLabel || ""),
+        notes: String(r.notes || ""),
+        createdAt,
+        expiresAt,
+        archivedAt: typeof r.archivedAt === "number" ? r.archivedAt : null,
+        time: String(r.time || new Date(createdAt).toTimeString().slice(0, 5)),
+        showArrow: r.showArrow !== false,
+        acks: {
+          confirmed: Number(r.acks?.confirmed) || 0,
+          lightsOn: Number(r.acks?.lightsOn) || 0,
+          called112: Number(r.acks?.called112) || 0,
+          resolved: Number(r.acks?.resolved) || 0,
+          falseAlarm: Number(r.acks?.falseAlarm) || 0
+        }
+      };
+    }
+
     function sanitizeState(rawObj) {
       const def = createDefaultState();
       if (!rawObj || typeof rawObj !== "object") return def;
 
+      const now = Date.now();
       const validComplex = ["MANDORLO", "CASACCIA"].includes(rawObj.myComplex) ? rawObj.myComplex : def.myComplex;
       const validVis = ["BOTH", "MANDORLO", "CASACCIA"].includes(rawObj.visibilityFilter) ? rawObj.visibilityFilter : def.visibilityFilter;
       const validLayer = ["osm", "satellite"].includes(rawObj.mapLayer) ? rawObj.mapLayer : def.mapLayer;
 
-      const cleanReports = Array.isArray(rawObj.reports)
-        ? rawObj.reports
-            .filter((r) => {
-              if (!r || typeof r !== "object") return false;
-              if (typeof r.lat !== "number" || typeof r.lng !== "number" || Number.isNaN(r.lat) || Number.isNaN(r.lng)) return false;
-              if (!["MANDORLO", "CASACCIA"].includes(r.sector)) return false;
-              if (typeof r.expiresAt === "number" && Date.now() > r.expiresAt) return false;
-              return true;
-            })
-            .map((r) => ({
-              ...r,
-              acks: {
-                confirmed: Number(r.acks?.confirmed) || 0,
-                lightsOn: Number(r.acks?.lightsOn) || 0,
-                called112: Number(r.acks?.called112) || 0,
-                resolved: Number(r.acks?.resolved) || 0,
-                falseAlarm: Number(r.acks?.falseAlarm) || 0
-              }
-            }))
-        : def.reports;
+      const activeReports = [];
+      const historyReports = Array.isArray(rawObj.archivedReports)
+        ? rawObj.archivedReports
+            .map((r) => normalizeReportItem(r, now))
+            .filter((r) => r && now - (r.archivedAt || r.expiresAt || r.createdAt) <= HISTORY_WINDOW_MS)
+        : [];
+
+      if (Array.isArray(rawObj.reports)) {
+        rawObj.reports.forEach((r) => {
+          const norm = normalizeReportItem(r, now);
+          if (!norm) return;
+          const isClosed = (norm.acks.resolved || 0) > 0 || (norm.acks.falseAlarm || 0) > 0;
+          const isExpired = norm.expiresAt && norm.expiresAt <= now;
+          if (isClosed || isExpired) {
+            norm.showArrow = false;
+            norm.archivedAt = norm.archivedAt || (isExpired ? norm.expiresAt : now);
+            if (now - norm.archivedAt <= HISTORY_WINDOW_MS) {
+              historyReports.unshift(norm);
+            }
+          } else {
+            activeReports.push(norm);
+          }
+        });
+      }
 
       const cleanAbsences = Array.isArray(rawObj.absences)
-        ? rawObj.absences.filter((a) => a && typeof a === "object" && a.unitLabel)
+        ? rawObj.absences
+            .filter((a) => a && typeof a === "object" && typeof a.unitLabel === "string" && a.unitLabel.trim())
+            .map((a) => ({
+              id: String(a.id || ("abs-" + Math.random().toString(36).slice(2, 8))),
+              unitLabel: String(a.unitLabel),
+              sector: ["MANDORLO", "CASACCIA"].includes(a.sector) ? a.sector : "MANDORLO",
+              from: String(a.from || ""),
+              to: String(a.to || ""),
+              custodian: String(a.custodian || ""),
+              privateNote: String(a.privateNote || "")
+            }))
         : def.absences;
 
       const cleanBlackbox = Array.isArray(rawObj.blackbox)
-        ? rawObj.blackbox.filter((b) => b && typeof b === "object" && b.text)
+        ? rawObj.blackbox
+            .filter((b) => b && typeof b === "object" && typeof b.text === "string" && b.text.trim())
+            .slice(0, 200)
+            .map((b) => ({
+              id: String(b.id || ("bb-" + Math.random().toString(36).slice(2, 8))),
+              ts: String(b.ts || new Date(now).toLocaleString("it-IT")),
+              type: String(b.type || "SISTEMA"),
+              text: String(b.text)
+            }))
         : def.blackbox;
+
+      const alarmActive = Boolean(rawObj.alarmActive);
+      const alarmMessage = alarmActive ? String(rawObj.alarmMessage || "ALLARME PERIMETRO ATTIVO") : "";
 
       return {
         myComplex: validComplex,
         visibilityFilter: validVis,
         mapLayer: validLayer,
-        alarmActive: Boolean(rawObj.alarmActive),
-        alarmMessage: typeof rawObj.alarmMessage === "string" ? rawObj.alarmMessage : "",
-        reports: cleanReports,
+        alarmActive,
+        alarmMessage,
+        reports: activeReports,
+        archivedReports: historyReports.slice(0, 120),
         absences: cleanAbsences,
         blackbox: cleanBlackbox
       };
@@ -1885,21 +2058,48 @@
     let selectedDirectionLabel = "";
     let customTapCoords = null;
     let showAllArrows = true;
+    let showHistory24h = false;
 
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
+      } catch (e) {
+        showToast("Spazio locale esaurito: impossibile salvare su localStorage");
+      }
     }
 
     function pruneExpiredReports() {
       const now = Date.now();
-      const before = state.reports.length;
-      state.reports = state.reports.filter((r) => !r.expiresAt || r.expiresAt > now);
-      if (state.reports.length !== before) {
+      let changed = false;
+
+      const stillActive = [];
+      state.reports.forEach((r) => {
+        const isClosed = (r.acks?.resolved || 0) > 0 || (r.acks?.falseAlarm || 0) > 0;
+        const isExpired = r.expiresAt && r.expiresAt <= now;
+        if (isClosed || isExpired) {
+          r.showArrow = false;
+          r.archivedAt = r.archivedAt || (isExpired ? r.expiresAt : now);
+          if (now - r.archivedAt <= HISTORY_WINDOW_MS) {
+            state.archivedReports.unshift(r);
+          }
+          changed = true;
+        } else {
+          stillActive.push(r);
+        }
+      });
+
+      const beforeHist = state.archivedReports.length;
+      state.archivedReports = state.archivedReports
+        .filter((r) => now - (r.archivedAt || r.expiresAt || r.createdAt || now) <= HISTORY_WINDOW_MS)
+        .slice(0, 120);
+      if (state.archivedReports.length !== beforeHist) changed = true;
+
+      if (changed) {
+        state.reports = stillActive;
         saveState();
         renderSectorPills();
         renderReportArrowsAndMarkers();
+        renderBlackboxAndFfooReport();
       }
     }
 
@@ -2035,7 +2235,7 @@
           fillColor: polyDef.fillColor,
           fillOpacity: 0.13
         })
-          .bindPopup(`<strong>${polyDef.label}</strong><br/>Perimetro edificato calibrato`)
+          .bindPopup(`<strong>${escapeHTML(polyDef.label)}</strong><br/>Perimetro edificato calibrato`)
           .addTo(polygonsGroup);
       });
 
@@ -2051,10 +2251,10 @@
         }).addTo(pointsGroup);
 
         marker.bindPopup(
-          `<strong>${pt.code}</strong><br/>` +
-          `${pt.type}<br/>` +
+          `<strong>${escapeHTML(pt.code)}</strong><br/>` +
+          `${escapeHTML(pt.type)}<br/>` +
           `GPS: ${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}<br/>` +
-          `<button type="button" onclick="selectPointForReport('${pt.id}')" style="margin-top:6px;padding:4px 8px;border-radius:6px;border:1px solid #38bdf8;background:#0f172a;color:#e0f2fe;font-weight:700;cursor:pointer;">Seleziona questo punto per segnalazione</button>`
+          `<button type="button" onclick="selectPointForReport('${escapeHTML(pt.id)}')" style="margin-top:6px;padding:4px 8px;border-radius:6px;border:1px solid #38bdf8;background:#0f172a;color:#e0f2fe;font-weight:700;cursor:pointer;">Seleziona questo punto per segnalazione</button>`
         );
       });
 
@@ -2082,10 +2282,10 @@
         }).addTo(overlaysGroup);
 
         marker.bindPopup(
-          `<strong>[${rep.time}] ${rep.category}</strong><br/>` +
-          `${rep.originLabel}<br/>` +
-          (rep.directionLabel ? `Direttrice: <strong>${rep.directionLabel}</strong> (${rep.directionDeg}°)<br/>` : "") +
-          (rep.plate ? `Dettagli: ${rep.plate}` : "")
+          `<strong>[${escapeHTML(rep.time)}] ${escapeHTML(rep.category)}</strong><br/>` +
+          `${escapeHTML(rep.originLabel)}<br/>` +
+          (rep.directionLabel ? `Direttrice: <strong>${escapeHTML(rep.directionLabel)}</strong> (${escapeHTML(rep.directionDeg)}°)<br/>` : "") +
+          (rep.plate ? `Dettagli: ${escapeHTML(rep.plate)}` : "")
         );
 
         if (showAllArrows && rep.showArrow !== false && typeof rep.directionDeg === "number") {
@@ -2111,7 +2311,7 @@
           const remMin = rep.expiresAt ? Math.max(1, Math.ceil((rep.expiresAt - now) / 60000)) : 60;
           const labelIcon = L.divIcon({
             className: "dir-time-badge",
-            html: `<div style="background:rgba(9,13,20,0.92);color:${sevColor};border:1px solid ${sevColor};padding:2px 6px;border-radius:6px;font-size:10px;font-weight:700;white-space:nowrap;">⏱ ${rep.time} · TTL ${remMin}m</div>`,
+            html: `<div style="background:rgba(9,13,20,0.92);color:${sevColor};border:1px solid ${sevColor};padding:2px 6px;border-radius:6px;font-size:10px;font-weight:700;white-space:nowrap;">⏱ ${escapeHTML(rep.time)} · TTL ${remMin}m</div>`,
             iconSize: [105, 20],
             iconAnchor: [52, 10]
           });
@@ -2121,8 +2321,7 @@
       });
     }
 
-    map.on("click", (e) => {
-      const { lat, lng } = e.latlng;
+    function setCustomMapPoint(lat, lng, labelPrefix = "Punto tap") {
       customTapCoords = { lat, lng };
       if (tapMarker) map.removeLayer(tapMarker);
       tapMarker = L.circleMarker([lat, lng], {
@@ -2132,9 +2331,38 @@
         fillColor: "#22c55e",
         fillOpacity: 0.35
       }).addTo(map);
-      document.getElementById("tapCoordsReadout").textContent = `Punto tap: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      document.getElementById("tapCoordsReadout").textContent = `${labelPrefix}: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
       updateSelectedOriginBadge();
+    }
+
+    map.on("click", (e) => {
+      setCustomMapPoint(e.latlng.lat, e.latlng.lng, "Punto tap");
       showToast("Punto esatto impostato");
+    });
+
+    // Geolocalizzazione GPS reale ("La mia posizione")
+    document.getElementById("btnMyLocation").addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        showToast("Geolocalizzazione non supportata dal browser");
+        return;
+      }
+      showToast("Rilevamento posizione GPS in corso...");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          setCustomMapPoint(latitude, longitude, "GPS");
+          map.setView([latitude, longitude], 18);
+          showToast(`Posizione GPS agganciata (${latitude.toFixed(5)}, ${longitude.toFixed(5)})`);
+        },
+        (err) => {
+          const msg =
+            err && err.code === 1
+              ? "Permesso GPS negato: usa il tap sulla mappa o seleziona un civico"
+              : "Impossibile rilevare la posizione GPS al momento";
+          showToast(msg);
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
+      );
     });
 
     function getActiveOriginData() {
@@ -2143,7 +2371,7 @@
       if (customTapCoords) {
         return {
           originId: pt.id,
-          originLabel: `${pt.code} (punto tap)`,
+          originLabel: `${pt.code} (punto tap/GPS)`,
           sector: pt.sector,
           lat: customTapCoords.lat,
           lng: customTapCoords.lng
@@ -2244,12 +2472,17 @@
       updateSelectedOriginBadge();
     });
 
-    // --- SEGNALAZIONI & RISCONTRI RAPIDI ---
+    // --- SEGNALAZIONI, RISCONTRI RAPIDI & STORICO 24H ---
     window.addAck = function (reportId, key, label) {
       const rep = state.reports.find((r) => r.id === reportId);
       if (!rep) return;
       rep.acks[key] = (rep.acks[key] || 0) + 1;
-      if (key === "resolved" || key === "falseAlarm") rep.showArrow = false;
+      if (key === "resolved" || key === "falseAlarm") {
+        rep.showArrow = false;
+        rep.archivedAt = Date.now();
+        state.reports = state.reports.filter((r) => r.id !== reportId);
+        state.archivedReports.unshift(rep);
+      }
       saveState();
       renderReports();
       renderReportArrowsAndMarkers();
@@ -2259,15 +2492,20 @@
       showToast("Riscontro registrato: " + label);
     };
 
-    window.focusReport = function (id) {
-      const rep = state.reports.find((r) => r.id === id);
+    window.focusReport = function (id, isArchived = false) {
+      const pool = isArchived ? state.archivedReports : state.reports;
+      const rep = pool.find((r) => r.id === id);
       if (!rep) return;
       switchTab("mapTab");
       map.setView([rep.lat, rep.lng], 18);
     };
 
-    window.deleteReport = function (id) {
-      state.reports = state.reports.filter((r) => r.id !== id);
+    window.deleteReport = function (id, isArchived = false) {
+      if (isArchived) {
+        state.archivedReports = state.archivedReports.filter((r) => r.id !== id);
+      } else {
+        state.reports = state.reports.filter((r) => r.id !== id);
+      }
       saveState();
       renderReports();
       renderReportArrowsAndMarkers();
@@ -2275,10 +2513,63 @@
       showToast("Segnalazione rimossa");
     };
 
+    function updateHistoryButtonLabel() {
+      pruneExpiredReports();
+      const histCount = state.archivedReports.filter((r) => shouldDisplaySector(r.sector)).length;
+      const btn = document.getElementById("btnToggleHistory24h");
+      btn.textContent = showHistory24h ? `Attive (${state.reports.filter((r) => shouldDisplaySector(r.sector)).length})` : `Storico 24h (${histCount})`;
+      btn.classList.toggle("active", showHistory24h);
+    }
+
     function renderReports() {
       pruneExpiredReports();
+      updateHistoryButtonLabel();
       const listEl = document.getElementById("reportList");
       const now = Date.now();
+
+      if (showHistory24h) {
+        document.getElementById("reportsCardTitle").textContent = "Storico Segnalazioni (Ultime 24h)";
+        const histVisible = state.archivedReports.filter((r) => shouldDisplaySector(r.sector));
+        document.getElementById("reportsCountLabel").textContent = `${histVisible.length} segnalazioni archiviate/scadute nelle 24h`;
+
+        if (histVisible.length === 0) {
+          listEl.innerHTML = `<div class="card-sub">Nessuna segnalazione scaduta o risolta nelle ultime 24 ore.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = histVisible
+          .map((r) => {
+            const statusReason =
+              (r.acks?.resolved || 0) > 0
+                ? `<span class="tag tag-ok">RISOLTO</span>`
+                : (r.acks?.falseAlarm || 0) > 0
+                ? `<span class="tag">FALSO ALLARME</span>`
+                : `<span class="tag tag-warn">TTL SCADUTO</span>`;
+
+            return `
+              <div class="report-item ${escapeHTML(r.severity)} archived">
+                <div class="report-top">
+                  <span class="report-title">${escapeHTML(r.category)}</span>
+                  ${statusReason}
+                </div>
+                <div class="report-meta">
+                  <strong>${escapeHTML(r.originLabel)}</strong> · Ore ${escapeHTML(r.time)} · GPS ${Number(r.lat).toFixed(5)}, ${Number(r.lng).toFixed(5)}
+                  ${r.directionLabel ? `<br/>Direttrice: <strong>${escapeHTML(r.directionLabel)}</strong> (${escapeHTML(r.directionDeg)}°)` : ""}
+                  ${r.plate ? `<br/>Dettagli: ${escapeHTML(r.plate)}` : ""}
+                  ${r.notes ? `<br/>${escapeHTML(r.notes)}` : ""}
+                </div>
+                <div class="report-actions">
+                  <button type="button" class="mini-btn" onclick="focusReport('${escapeHTML(r.id)}', true)">Centra su mappa</button>
+                  <button type="button" class="mini-btn" onclick="deleteReport('${escapeHTML(r.id)}', true)">Rimuovi</button>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+        return;
+      }
+
+      document.getElementById("reportsCardTitle").textContent = "Segnalazioni Attive (Entro TTL)";
       const visible = state.reports.filter((r) => shouldDisplaySector(r.sector));
       document.getElementById("reportsCountLabel").textContent = `${visible.length} segnalazioni visibili`;
 
@@ -2299,33 +2590,38 @@
           const remMin = r.expiresAt ? Math.max(1, Math.ceil((r.expiresAt - now) / 60000)) : 60;
 
           return `
-            <div class="report-item ${r.severity}">
+            <div class="report-item ${escapeHTML(r.severity)}">
               <div class="report-top">
-                <span class="report-title">${r.category}</span>
+                <span class="report-title">${escapeHTML(r.category)}</span>
                 ${sevBadge}
               </div>
               <div class="report-meta">
-                <strong>${r.originLabel}</strong> · Ore ${r.time} · TTL ${remMin}m · GPS ${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}
-                ${r.directionLabel ? `<br/>Direttrice: <strong>${r.directionLabel}</strong> (${r.directionDeg}°)` : ""}
-                ${r.plate ? `<br/>Dettagli: ${r.plate}` : ""}
-                ${r.notes ? `<br/>${r.notes}` : ""}
+                <strong>${escapeHTML(r.originLabel)}</strong> · Ore ${escapeHTML(r.time)} · TTL ${remMin}m · GPS ${Number(r.lat).toFixed(5)}, ${Number(r.lng).toFixed(5)}
+                ${r.directionLabel ? `<br/>Direttrice: <strong>${escapeHTML(r.directionLabel)}</strong> (${escapeHTML(r.directionDeg)}°)` : ""}
+                ${r.plate ? `<br/>Dettagli: ${escapeHTML(r.plate)}` : ""}
+                ${r.notes ? `<br/>${escapeHTML(r.notes)}` : ""}
               </div>
               <div class="ack-chips">
-                <button type="button" class="ack-btn" onclick="addAck('${r.id}','confirmed','Confermo ancora attivo')">Confermo ancora attivo (${r.acks.confirmed})</button>
-                <button type="button" class="ack-btn" onclick="addAck('${r.id}','lightsOn','Luci esterne accese')">Luci esterne accese (${r.acks.lightsOn})</button>
-                <button type="button" class="ack-btn" onclick="addAck('${r.id}','called112','112 avvisato')">112 avvisato (${r.acks.called112})</button>
-                <button type="button" class="ack-btn" onclick="addAck('${r.id}','resolved','Risolto')">Risolto (${r.acks.resolved})</button>
-                <button type="button" class="ack-btn" onclick="addAck('${r.id}','falseAlarm','Falso allarme')">Falso allarme (${r.acks.falseAlarm})</button>
+                <button type="button" class="ack-btn" onclick="addAck('${escapeHTML(r.id)}','confirmed','Confermo ancora attivo')">Confermo ancora attivo (${r.acks.confirmed})</button>
+                <button type="button" class="ack-btn" onclick="addAck('${escapeHTML(r.id)}','lightsOn','Luci esterne accese')">Luci esterne accese (${r.acks.lightsOn})</button>
+                <button type="button" class="ack-btn" onclick="addAck('${escapeHTML(r.id)}','called112','112 avvisato')">112 avvisato (${r.acks.called112})</button>
+                <button type="button" class="ack-btn" onclick="addAck('${escapeHTML(r.id)}','resolved','Risolto')">Risolto (${r.acks.resolved})</button>
+                <button type="button" class="ack-btn" onclick="addAck('${escapeHTML(r.id)}','falseAlarm','Falso allarme')">Falso allarme (${r.acks.falseAlarm})</button>
               </div>
               <div class="report-actions">
-                <button type="button" class="mini-btn" onclick="focusReport('${r.id}')">Centra su mappa</button>
-                <button type="button" class="mini-btn" onclick="deleteReport('${r.id}')">Rimuovi</button>
+                <button type="button" class="mini-btn" onclick="focusReport('${escapeHTML(r.id)}', false)">Centra su mappa</button>
+                <button type="button" class="mini-btn" onclick="deleteReport('${escapeHTML(r.id)}', false)">Rimuovi</button>
               </div>
             </div>
           `;
         })
         .join("");
     }
+
+    document.getElementById("btnToggleHistory24h").addEventListener("click", () => {
+      showHistory24h = !showHistory24h;
+      renderReports();
+    });
 
     document.getElementById("reportForm").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -2353,12 +2649,14 @@
         notes,
         createdAt: now,
         expiresAt: now + ttlMin * 60 * 1000,
+        archivedAt: null,
         time: nowTime,
         showArrow: true,
         acks: { confirmed: 0, lightsOn: 0, called112: 0, resolved: 0, falseAlarm: 0 }
       };
 
       state.reports.unshift(newReport);
+      showHistory24h = false;
       showAllArrows = true;
       saveState();
       renderReports();
@@ -2395,6 +2693,7 @@
       saveState();
       syncAlarmUI();
       renderSectorPills();
+      playAlarmFeedback();
       logBlackbox("ALLERTA CASA VUOTA", state.alarmMessage);
       showToast("Allerta Casa Vuota attivata");
     };
@@ -2420,14 +2719,14 @@
           return `
             <div class="info-row">
               <div>
-                <strong>${a.unitLabel}</strong>
+                <strong>${escapeHTML(a.unitLabel)}</strong>
                 <span class="tag ${expired ? "tag-warn" : "tag-ok"}">${expired ? "Scaduta" : "Attiva"}</span>
-                <div class="card-sub">Finestra: ${a.from.replace("T", " ")} → ${a.to.replace("T", " ")}</div>
-                <div class="card-sub">Custode: <strong>${a.custodian}</strong></div>
-                ${a.privateNote ? `<div class="card-sub">Note riservate: ${a.privateNote}</div>` : ""}
+                <div class="card-sub">Finestra: ${escapeHTML(a.from.replace("T", " "))} → ${escapeHTML(a.to.replace("T", " "))}</div>
+                <div class="card-sub">Custode: <strong>${escapeHTML(a.custodian)}</strong></div>
+                ${a.privateNote ? `<div class="card-sub">Note riservate: ${escapeHTML(a.privateNote)}</div>` : ""}
                 <div class="report-actions">
-                  <button type="button" class="mini-btn mini-btn-danger" onclick="triggerEmptyHouseAlert('${a.id}')">Allerta Casa Vuota</button>
-                  <button type="button" class="mini-btn" onclick="deleteAbsence('${a.id}')">Elimina</button>
+                  <button type="button" class="mini-btn mini-btn-danger" onclick="triggerEmptyHouseAlert('${escapeHTML(a.id)}')">Allerta Casa Vuota</button>
+                  <button type="button" class="mini-btn" onclick="deleteAbsence('${escapeHTML(a.id)}')">Elimina</button>
                 </div>
               </div>
             </div>
@@ -2474,7 +2773,7 @@
         `Operatore sessione: ${currentSession ? `${currentSession.username} (${currentSession.role})` : "N/D"}`,
         `Stato allarme attivo: ${state.alarmActive ? state.alarmMessage : "Nessuno"}`,
         "",
-        "--- SEGNALAZIONI REGISTRATE ---"
+        "--- SEGNALAZIONI ATTIVE ---"
       ];
 
       if (state.reports.length === 0) {
@@ -2508,8 +2807,8 @@
           (b) => `
           <div class="info-row">
             <div>
-              <span class="tag">${b.type}</span> <span class="card-sub">${b.ts}</span>
-              <div style="margin-top:4px;">${b.text}</div>
+              <span class="tag">${escapeHTML(b.type)}</span> <span class="card-sub">${escapeHTML(b.ts)}</span>
+              <div style="margin-top:4px;">${escapeHTML(b.text)}</div>
             </div>
           </div>
         `
@@ -2523,8 +2822,8 @@
           (c) => `
           <div class="info-row">
             <div>
-              <strong>${c.optInCamera}</strong>
-              <div class="card-sub">${c.code} · GPS ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}</div>
+              <strong>${escapeHTML(c.optInCamera)}</strong>
+              <div class="card-sub">${escapeHTML(c.code)} · GPS ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}</div>
             </div>
             <span class="tag tag-ok">Opt-In · No Stream</span>
           </div>
@@ -2595,6 +2894,7 @@
       saveState();
       syncAlarmUI();
       renderSectorPills();
+      playAlarmFeedback();
       logBlackbox("ALLARME PERIMETRO", state.alarmMessage);
       showToast("ALLARME PERIMETRO ATTIVATO");
     }
@@ -2631,11 +2931,12 @@
     }
 
     alarmBtn.addEventListener("pointerdown", startAlarmHold);
+    alarmBtn.addEventListener("pointerleave", cancelAlarmHold);
     window.addEventListener("pointerup", cancelAlarmHold);
     window.addEventListener("pointercancel", cancelAlarmHold);
     document.getElementById("btnStopAlarm").addEventListener("click", stopPerimeterAlarm);
 
-    // --- PANNELLO GESTORE UTENTI ---
+    // --- PANNELLO GESTORE UTENTI & CAMBIO PASSWORD AUTONOMO ---
     function renderUsersPanel() {
       if (!currentSession || currentSession.role !== "GESTORE") return;
       const listEl = document.getElementById("usersList");
@@ -2662,12 +2963,12 @@
           return `
             <div class="info-row">
               <div>
-                <strong>${u.username}</strong> ${isSelf ? `<span class="tag tag-accent">Tu</span>` : ""} · ${roleTag} ${statusTag}
-                <div class="card-sub">${u.label} · Settore: <strong>${sectorLabels[u.sector] || u.sector}</strong> · Creato: ${u.createdAt || "-"}</div>
+                <strong>${escapeHTML(u.username)}</strong> ${isSelf ? `<span class="tag tag-accent">Tu</span>` : ""} · ${roleTag} ${statusTag}
+                <div class="card-sub">${escapeHTML(u.label)} · Settore: <strong>${escapeHTML(sectorLabels[u.sector] || u.sector)}</strong> · Creato: ${escapeHTML(u.createdAt || "-")}</div>
                 <div class="report-actions">
-                  <button type="button" class="mini-btn mini-btn-accent" onclick="openResetPwdModal('${u.id}')">Cambia Password</button>
-                  <button type="button" class="mini-btn" onclick="toggleUserStatus('${u.id}')">${u.active !== false ? "Sospendi" : "Attiva"}</button>
-                  <button type="button" class="mini-btn mini-btn-danger" onclick="deleteUserAccount('${u.id}')">Elimina</button>
+                  <button type="button" class="mini-btn mini-btn-accent" onclick="openResetPwdModal('${escapeHTML(u.id)}')">Cambia Password</button>
+                  <button type="button" class="mini-btn" onclick="toggleUserStatus('${escapeHTML(u.id)}')">${u.active !== false ? "Sospendi" : "Attiva"}</button>
+                  <button type="button" class="mini-btn mini-btn-danger" onclick="deleteUserAccount('${escapeHTML(u.id)}')">Elimina</button>
                 </div>
               </div>
             </div>
@@ -2736,6 +3037,50 @@
       logBlackbox("UTENTI", `Eliminato account "${target.username}" da ${currentSession.username}.`);
       showToast(`Utente ${target.username} eliminato`);
     };
+
+    // Cambio password autonomo utente loggato
+    document.getElementById("btnOpenSelfPwd").addEventListener("click", () => {
+      if (!currentSession) return;
+      document.getElementById("selfPwdUserLabel").textContent = `Account attivo: ${currentSession.username}`;
+      document.getElementById("selfPwdForm").reset();
+      document.getElementById("selfPwdModal").classList.add("open");
+    });
+
+    document.getElementById("btnCloseSelfPwdModal").addEventListener("click", () => {
+      document.getElementById("selfPwdModal").classList.remove("open");
+    });
+
+    document.getElementById("selfPwdForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentSession) return;
+      const curPwd = document.getElementById("selfCurrentPwd").value;
+      const newPwd = document.getElementById("selfNewPwd").value;
+      const confPwd = document.getElementById("selfConfirmPwd").value;
+
+      if (newPwd.length < 6) {
+        showToast("La nuova password deve avere almeno 6 caratteri");
+        return;
+      }
+      if (newPwd !== confPwd) {
+        showToast("La conferma password non coincide");
+        return;
+      }
+
+      const acc = usersList.find((u) => u.id === currentSession.userId);
+      if (!acc) return;
+
+      const curHash = await hashPassword(curPwd);
+      if (curHash !== acc.passwordHash) {
+        showToast("Password attuale non corretta");
+        return;
+      }
+
+      acc.passwordHash = await hashPassword(newPwd);
+      saveUsers();
+      document.getElementById("selfPwdModal").classList.remove("open");
+      logBlackbox("UTENTI", `Password aggiornata autonomamente da "${acc.username}".`);
+      showToast("Password personale aggiornata");
+    });
 
     // Eventi Form Login & Gestore
     document.getElementById("btnToggleLoginPwd").addEventListener("click", () => {
@@ -2827,7 +3172,10 @@
 
     document.getElementById("createUserForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!currentSession || currentSession.role !== "GESTORE") return;
+      if (!currentSession || currentSession.role !== "GESTORE") {
+        showToast("Operazione non autorizzata");
+        return;
+      }
 
       const username = document.getElementById("newUserUsername").value.trim();
       const label = document.getElementById("newUserLabel").value.trim();
@@ -2918,7 +3266,7 @@
       showToast(`Password aggiornata per ${target.username}`);
     });
 
-    // --- TABS, FILTRI, EXPORT & RESET ---
+    // --- TABS, FILTRI, EXPORT / IMPORT & RESET ---
     function switchTab(tabId) {
       if (tabId === "usersTab" && (!currentSession || currentSession.role !== "GESTORE")) {
         showToast("Accesso riservato al ruolo GESTORE");
@@ -2991,9 +3339,7 @@
         perimeter: ["Via del Mandorlo / Piazza Belvedere / Schiera Est", "Via della Casaccia / Blocco Nord"],
         activeAlarm: state.alarmActive ? state.alarmMessage : null,
         ffooReportText: buildFfooReportText(),
-        reports: state.reports,
-        absences: state.absences,
-        blackbox: state.blackbox
+        stateData: state
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -3006,8 +3352,50 @@
       showToast("JSON esportato");
     });
 
+    const importFileInput = document.getElementById("importJsonInput");
+    document.getElementById("btnImportJson").addEventListener("click", () => {
+      importFileInput.value = "";
+      importFileInput.click();
+    });
+
+    importFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ""));
+          const rawStateCandidate = parsed && typeof parsed === "object" && parsed.stateData && typeof parsed.stateData === "object"
+            ? parsed.stateData
+            : parsed;
+          if (!rawStateCandidate || typeof rawStateCandidate !== "object" || (!Array.isArray(rawStateCandidate.reports) && !Array.isArray(rawStateCandidate.absences))) {
+            showToast("File JSON non valido o privo di dati operativi");
+            return;
+          }
+          state = sanitizeState(rawStateCandidate);
+          saveState();
+          syncAllUI();
+          applyZoomForVisibility();
+          logBlackbox("IMPORT", `Ripristinato backup JSON da "${file.name}" (${currentSession ? currentSession.username : "operatore"}).`);
+          showToast("Backup JSON importato correttamente");
+        } catch (err) {
+          showToast("Errore nella lettura del file JSON");
+        }
+      };
+      reader.readAsText(file);
+    });
+
     document.getElementById("btnResetDemo").addEventListener("click", () => {
+      if (!confirm("Ripristinare i dati operativi demo (segnalazioni, assenze, scatola nera)? Gli account utenti resteranno intatti.")) {
+        return;
+      }
       state = createDefaultState();
+      showHistory24h = false;
+      customTapCoords = null;
+      if (tapMarker) {
+        map.removeLayer(tapMarker);
+        tapMarker = null;
+      }
       saveState();
       syncAllUI();
       applyZoomForVisibility();
@@ -3019,6 +3407,13 @@
       document.getElementById("myComplexSelect").value = state.myComplex;
       document.getElementById("visibilityFilter").value = state.visibilityFilter;
       document.getElementById("mapLayerSelect").value = state.mapLayer;
+      if (state.mapLayer === "satellite") {
+        if (!map.hasLayer(esriSatLayer)) map.addLayer(esriSatLayer);
+        if (map.hasLayer(osmLayer)) map.removeLayer(osmLayer);
+      } else {
+        if (!map.hasLayer(osmLayer)) map.addLayer(osmLayer);
+        if (map.hasLayer(esriSatLayer)) map.removeLayer(esriSatLayer);
+      }
       syncAlarmUI();
       renderSectorPills();
       renderMapGeometry();
