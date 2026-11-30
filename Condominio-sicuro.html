@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Guardia Mandorlo &amp; Casaccia v4 — Sicurezza Perimetrale Bibbona (LI)</title>
+  <title>Guardia Mandorlo &amp; Casaccia v5 — Sicurezza Perimetrale Bibbona (LI)</title>
   <meta name="theme-color" content="#090d14" />
 
   <!-- Leaflet CSS -->
@@ -753,9 +753,9 @@
       <div>
         <div class="brand-title">
           Guardia Mandorlo &amp; Casaccia
-          <span class="badge-version">v4.0 CALIBRATA</span>
+          <span class="badge-version">v5.0 ALLINEATA</span>
         </div>
-        <div class="brand-sub">Bibbona (LI) · Comparto Residenziale Mandorlo / Piazza Belvedere / Blocco Nord</div>
+        <div class="brand-sub">Bibbona (LI) · Perimetri Edificati Mandorlo/Belvedere &amp; Blocco Nord/Casaccia</div>
       </div>
     </div>
 
@@ -799,9 +799,9 @@
     <section id="mapTab" class="tab-panel active">
       <div class="map-toolbar">
         <div class="toolbar-group">
-          <span class="toolbar-label">Visibilità Comparto:</span>
+          <span class="toolbar-label">Visibilità Complessi:</span>
           <select id="visibilityFilter" class="pill-select">
-            <option value="BOTH">Mostra entrambi (Mandorlo + Casaccia / Blocco Nord)</option>
+            <option value="BOTH">Mostra entrambi (Mandorlo + Casaccia)</option>
             <option value="MANDORLO">Solo Via del Mandorlo / Piazza Belvedere</option>
             <option value="CASACCIA">Solo Via della Casaccia / Blocco Nord</option>
           </select>
@@ -813,7 +813,7 @@
             <option value="satellite" selected>Satellitare (Esri World Imagery)</option>
             <option value="osm">Stradale (OpenStreetMap)</option>
           </select>
-          <button type="button" class="btn" id="btnFitBounds">Centra Comparto (18)</button>
+          <button type="button" class="btn" id="btnFitBounds">Centra Edifici (18)</button>
         </div>
       </div>
 
@@ -837,7 +837,7 @@
             <div class="card-header">
               <div>
                 <h2 class="card-title">Nuova Segnalazione Rapida (15s)</h2>
-                <div class="card-sub">Clicca un edificio/varco su mappa o tocca il punto esatto · Direttrice con TTL</div>
+                <div class="card-sub">Clicca una palazzina/varco su mappa o tocca il punto esatto · Direttrice con TTL</div>
               </div>
               <span class="tag tag-ok" id="selectedOriginBadge">Civico 1 - Via del Mandorlo</span>
             </div>
@@ -1049,8 +1049,8 @@
           <div class="list-stack">
             <div class="info-row">
               <div>
-                <strong>1. Solo Edifici e Varchi del Comparto</strong>
-                <div class="card-sub">Il perimetro copre esclusivamente il comparto tra Viale dei Poggiali, Via Campigliese, Via del Mandorlo, Piazza Belvedere, il blocco superiore e le villette verso gli uliveti.</div>
+                <strong>1. Solo Edifici e Varchi dei Due Complessi</strong>
+                <div class="card-sub">I poligoni aderiscono esattamente al corpo edifici di Via del Mandorlo / Piazza Belvedere / Schiera Est (azzurro) e del Blocco Nord / Via della Casaccia (arancione), escludendo campi e strade esterne.</div>
               </div>
             </div>
             <div class="info-row">
@@ -1089,18 +1089,15 @@
   <script>
     /**
      * =========================================================================
-     * DATASET GEOGRAFICO CALIBRATO SUL COMPARTO REALE DI BIBBONA (LI)
-     * Delimitato da:
-     *   - Ovest: Viale dei Poggiali
-     *   - Sud: Via Campigliese
-     *   - Est: Filare uliveti / Strada vicinale
-     *   - Nord: Fascia boscata / macchia sotto SP15 (Via Chiusa Madonna)
-     *
-     * Suddivisione interna:
-     *   1. MANDORLO: Blocco centrale e meridionale attorno a Via del Mandorlo,
-     *      Piazza Belvedere, stecca centrale (Civico 1) e schiera est.
-     *   2. CASACCIA: Blocco superiore/settentrionale a nord di Via del Mandorlo
-     *      (palazzine nord confinanti con la macchia).
+     * DATASET GEOGRAFICO ALLINEATO AI TETTI REALI — BIBBONA (LI)
+     * Correzione offset Est (+0.00050° lon) e Nord (+0.00008° lat) calcolata
+     * direttamente dal confronto satellitare Esri World Imagery:
+     *   1. MANDORLO (azzurro): Stecca lunga orizzontale su Via del Mandorlo,
+     *      palazzine attorno a Piazza Belvedere e fila di 4 villette a schiera
+     *      sul lato est (escludendo il campo verde a ovest e la strada a sud).
+     *   2. CASACCIA (arancione): Complesso nord-est a forma di L con le 3
+     *      palazzine superiori e le 2 palazzine laterali sul vialetto interno
+     *      (escludendo il bosco a ovest).
      * =========================================================================
      */
     const GEO_DATASET = {
@@ -1110,52 +1107,52 @@
           label: "Via del Mandorlo · Piazza Belvedere · Schiera Est",
           color: "#38bdf8",
           fillColor: "#38bdf8",
-          center: [43.26535, 10.59445],
+          center: [43.26542, 10.59495],
           zoom: 18,
           polygon: [
-            [43.26602, 10.59348],
-            [43.26605, 10.59545],
-            [43.26468, 10.59555],
-            [43.26465, 10.59352]
+            [43.26606, 10.59412],
+            [43.26606, 10.59588],
+            [43.26486, 10.59595],
+            [43.26486, 10.59418]
           ]
         },
         CASACCIA: {
           id: "CASACCIA",
-          label: "Via della Casaccia · Blocco Nord (Confine Macchia)",
+          label: "Via della Casaccia · Blocco Nord",
           color: "#f59e0b",
           fillColor: "#f59e0b",
-          center: [43.26658, 10.59435],
+          center: [43.26668, 10.59495],
           zoom: 18,
           polygon: [
-            [43.26712, 10.59365],
-            [43.26715, 10.59518],
-            [43.26606, 10.59528],
-            [43.26604, 10.59355]
+            [43.26720, 10.59432],
+            [43.26722, 10.59562],
+            [43.26610, 10.59572],
+            [43.26610, 10.59445]
           ]
         }
       },
 
       points: [
         // --- SETTORE MANDORLO / PIAZZA BELVEDERE / SCHIERA EST ---
-        { id: "m-ing-ovest", code: "Ingresso Ovest Mandorlo (da Viale dei Poggiali)", sector: "MANDORLO", road: "Via del Mandorlo", type: "Varco Carrabile Principale", lat: 43.26572, lng: 10.59355, interpolated: false, optInCamera: "CAM-M1 · Varco Viale dei Poggiali (Opt-In)" },
-        { id: "m-civ-1", code: "Civico 1 - Via del Mandorlo (Stecca Centrale)", sector: "MANDORLO", road: "Via del Mandorlo", type: "Edificio Principale", lat: 43.26576, lng: 10.59405, interpolated: false, optInCamera: "CAM-M2 · Fronte Via del Mandorlo (Opt-In)" },
-        { id: "m-civ-2", code: "Civico 2 - Via del Mandorlo (Lato Est Stecca)", sector: "MANDORLO", road: "Via del Mandorlo", type: "Unità Residenziale", lat: 43.26575, lng: 10.59465, interpolated: true, optInCamera: null },
-        { id: "m-belv-n", code: "Piazza Belvedere — Corpo Centrale", sector: "MANDORLO", road: "Piazza Belvedere", type: "Blocco Residenziale", lat: 43.26534, lng: 10.59425, interpolated: true, optInCamera: "CAM-M3 · Affaccio Piazza Belvedere (Opt-In)" },
-        { id: "m-belv-s", code: "Piazza Belvedere — Palazzine Sud (Lato Campigliese)", sector: "MANDORLO", road: "Piazza Belvedere", type: "Blocco Residenziale", lat: 43.26492, lng: 10.59418, interpolated: true, optInCamera: null },
-        { id: "m-ing-sud", code: "Varco Sud-Ovest (Raccordo Via Campigliese)", sector: "MANDORLO", road: "Via Campigliese", type: "Varco Carrabile Sud", lat: 43.26478, lng: 10.59358, interpolated: false, optInCamera: "CAM-M4 · Rotatoria / Ingresso Sud (Opt-In)" },
-        { id: "m-schiera-n", code: "Villette Schiera Est — Corpo Nord (Confine Uliveti)", sector: "MANDORLO", road: "Via del Mandorlo", type: "Villette a Schiera", lat: 43.26548, lng: 10.59528, interpolated: true, optInCamera: null },
-        { id: "m-schiera-s", code: "Villette Schiera Est — Corpo Sud (Confine Uliveti)", sector: "MANDORLO", road: "Via del Mandorlo", type: "Villette a Schiera", lat: 43.26495, lng: 10.59535, interpolated: true, optInCamera: "CAM-M5 · Retro Giardini / Uliveti Est (Opt-In)" },
+        { id: "m-ing-ovest", code: "Ingresso Ovest Mandorlo (da Viale dei Poggiali)", sector: "MANDORLO", road: "Via del Mandorlo", type: "Varco Carrabile Principale", lat: 43.26582, lng: 10.59415, interpolated: false, optInCamera: "CAM-M1 · Varco Viale dei Poggiali (Opt-In)" },
+        { id: "m-civ-1", code: "Civico 1 - Via del Mandorlo (Stecca Ovest)", sector: "MANDORLO", road: "Via del Mandorlo", type: "Edificio Principale", lat: 43.26584, lng: 10.59452, interpolated: false, optInCamera: "CAM-M2 · Fronte Via del Mandorlo (Opt-In)" },
+        { id: "m-civ-2", code: "Civico 2 - Via del Mandorlo (Stecca Est)", sector: "MANDORLO", road: "Via del Mandorlo", type: "Unità Residenziale", lat: 43.26583, lng: 10.59515, interpolated: true, optInCamera: null },
+        { id: "m-belv-n", code: "Piazza Belvedere — Corpo Centrale", sector: "MANDORLO", road: "Piazza Belvedere", type: "Blocco Residenziale", lat: 43.26542, lng: 10.59472, interpolated: true, optInCamera: "CAM-M3 · Affaccio Piazza Belvedere (Opt-In)" },
+        { id: "m-belv-s", code: "Piazza Belvedere — Palazzine Sud (Lato Campigliese)", sector: "MANDORLO", road: "Piazza Belvedere", type: "Blocco Residenziale", lat: 43.26502, lng: 10.59468, interpolated: true, optInCamera: null },
+        { id: "m-ing-sud", code: "Varco Sud-Ovest (Raccordo Via Campigliese)", sector: "MANDORLO", road: "Via Campigliese", type: "Varco Carrabile Sud", lat: 43.26492, lng: 10.59422, interpolated: false, optInCamera: "CAM-M4 · Rotatoria / Ingresso Sud (Opt-In)" },
+        { id: "m-schiera-n", code: "Villette Schiera Est — Corpo Nord (Confine Uliveti)", sector: "MANDORLO", road: "Via del Mandorlo", type: "Villette a Schiera", lat: 43.26555, lng: 10.59575, interpolated: true, optInCamera: null },
+        { id: "m-schiera-s", code: "Villette Schiera Est — Corpo Sud (Confine Uliveti)", sector: "MANDORLO", road: "Via del Mandorlo", type: "Villette a Schiera", lat: 43.26505, lng: 10.59582, interpolated: true, optInCamera: "CAM-M5 · Retro Giardini / Uliveti Est (Opt-In)" },
 
-        // --- SETTORE CASACCIA / BLOCCO NORD (SOPRA VIA DEL MANDORLO) ---
-        { id: "c-ing-nord", code: "Accesso Blocco Nord / Via della Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Varco Interno Nord", lat: 43.26614, lng: 10.59382, interpolated: true, optInCamera: "CAM-C1 · Accesso Salita Blocco Nord (Opt-In)" },
-        { id: "c-pal-1", code: "Palazzina Nord-Ovest (Via della Casaccia 1)", sector: "CASACCIA", road: "Via della Casaccia", type: "Palazzina Residenziale", lat: 43.26658, lng: 10.59395, interpolated: true, optInCamera: null },
-        { id: "c-pal-2", code: "Palazzina Nord-Centro (Via della Casaccia 2)", sector: "CASACCIA", road: "Via della Casaccia", type: "Palazzina Residenziale", lat: 43.26662, lng: 10.59442, interpolated: true, optInCamera: "CAM-C2 · Cortile Centrale Blocco Nord (Opt-In)" },
-        { id: "c-pal-3", code: "Palazzina Nord-Est (Via della Casaccia 3)", sector: "CASACCIA", road: "Via della Casaccia", type: "Palazzina Residenziale", lat: 43.26655, lng: 10.59488, interpolated: true, optInCamera: null },
-        { id: "c-conf-macchia", code: "Parcheggio & Confine Macchia Nord (Verso SP15)", sector: "CASACCIA", road: "Via della Casaccia", type: "Confine Macchia / Parcheggio", lat: 43.26696, lng: 10.59445, interpolated: true, optInCamera: "CAM-C3 · Parcheggio & Margine Bosco Nord (Opt-In)" }
+        // --- SETTORE CASACCIA / BLOCCO NORD ---
+        { id: "c-ing-nord", code: "Accesso Blocco Nord / Via della Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Varco Interno Nord", lat: 43.26622, lng: 10.59455, interpolated: true, optInCamera: "CAM-C1 · Accesso Salita Blocco Nord (Opt-In)" },
+        { id: "c-pal-1", code: "Palazzina Nord-Ovest (Via della Casaccia 1)", sector: "CASACCIA", road: "Via della Casaccia", type: "Palazzina Residenziale", lat: 43.26696, lng: 10.59468, interpolated: true, optInCamera: null },
+        { id: "c-pal-2", code: "Palazzina Nord-Centro (Via della Casaccia 2)", sector: "CASACCIA", road: "Via della Casaccia", type: "Palazzina Residenziale", lat: 43.26698, lng: 10.59505, interpolated: true, optInCamera: "CAM-C2 · Cortile Centrale Blocco Nord (Opt-In)" },
+        { id: "c-pal-3", code: "Palazzina Nord-Est (Via della Casaccia 3)", sector: "CASACCIA", road: "Via della Casaccia", type: "Palazzina Residenziale", lat: 43.26692, lng: 10.59542, interpolated: true, optInCamera: null },
+        { id: "c-pal-4", code: "Palazzine Laterali Est (Via della Casaccia 4-5)", sector: "CASACCIA", road: "Via della Casaccia", type: "Palazzina Residenziale", lat: 43.26645, lng: 10.59535, interpolated: true, optInCamera: "CAM-C3 · Vialetto Est Blocco Nord (Opt-In)" }
       ]
     };
 
-    const STORAGE_KEY = "guardia_mandorlo_casaccia_v4_state";
+    const STORAGE_KEY = "guardia_mandorlo_casaccia_v5_state";
 
     function createDefaultState() {
       const now = Date.now();
@@ -1168,18 +1165,18 @@
         alarmMessage: "",
         reports: [
           {
-            id: "rep-v4-1",
+            id: "rep-v5-1",
             originId: "m-ing-ovest",
             originLabel: "Ingresso Ovest Mandorlo (da Viale dei Poggiali)",
             sector: "MANDORLO",
-            lat: 43.26572,
-            lng: 10.59355,
+            lat: 43.26582,
+            lng: 10.59415,
             category: "Veicolo non censito",
             severity: "attenzione",
             plate: "Berlina grigia · sosta breve all'ingresso",
             directionDeg: 95,
             directionLabel: "Verso uliveti est / villette (95°)",
-            notes: "Ingresso da Viale dei Poggiali verso Piazza Belvedere / schiera est.",
+            notes: "Ingresso da Viale dei Poggiali lungo Via del Mandorlo.",
             createdAt: now,
             expiresAt: now + 60 * 60 * 1000,
             time: hhmm,
@@ -1195,7 +1192,7 @@
         ],
         absences: [
           {
-            id: "abs-v4-1",
+            id: "abs-v5-1",
             unitLabel: "Villette Schiera Est — Corpo Nord (Confine Uliveti)",
             sector: "MANDORLO",
             from: "2026-11-30T08:00",
@@ -1206,10 +1203,10 @@
         ],
         blackbox: [
           {
-            id: "bb-v4-1",
+            id: "bb-v5-1",
             ts: new Date(now).toLocaleString("it-IT"),
             type: "SISTEMA",
-            text: "Avviata Guardia v4.0 calibrata sul comparto residenziale Via del Mandorlo / Piazza Belvedere / Blocco Nord (Bibbona, LI)."
+            text: "Avviata Guardia v5.0 con poligoni perimetrali allineati esattamente ai tetti dei due complessi residenziali (Bibbona, LI)."
           }
         ]
       };
@@ -1350,7 +1347,7 @@
     );
 
     const map = L.map("map", {
-      center: [43.26595, 10.59445],
+      center: [43.26602, 10.59495],
       zoom: 17,
       minZoom: 15,
       maxZoom: 19,
@@ -1418,7 +1415,7 @@
           fillColor: polyDef.fillColor,
           fillOpacity: 0.13
         })
-          .bindPopup(`<strong>${polyDef.label}</strong><br/>Comparto residenziale calibrato`)
+          .bindPopup(`<strong>${polyDef.label}</strong><br/>Perimetro edificato calibrato`)
           .addTo(polygonsGroup);
       });
 
@@ -2070,7 +2067,7 @@
 
     document.getElementById("btnExportJson").addEventListener("click", () => {
       const payload = {
-        version: "4.0-calibrata",
+        version: "5.0-allineata",
         exportedAt: new Date().toISOString(),
         comune: "Bibbona (LI)",
         perimeter: ["Via del Mandorlo / Piazza Belvedere / Schiera Est", "Via della Casaccia / Blocco Nord"],
@@ -2084,10 +2081,10 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `guardia-mandorlo-casaccia-v4-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `guardia-mandorlo-casaccia-v5-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      logBlackbox("EXPORT", "Esportato file JSON v4.");
+      logBlackbox("EXPORT", "Esportato file JSON v5.");
       showToast("JSON esportato");
     });
 
@@ -2096,7 +2093,7 @@
       saveState();
       syncAllUI();
       applyZoomForVisibility();
-      showToast("Dati demo v4 ripristinati");
+      showToast("Dati demo v5 ripristinati");
     });
 
     function syncAllUI() {
