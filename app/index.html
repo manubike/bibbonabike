@@ -5068,7 +5068,11 @@ descEl.textContent = t.weatherOffline;
 return;
 }
 
-const [lat, lon] = userCoords || activeBaseCoords;
+if (!isValidLatLngPair(userCoords)) {
+    return;
+}
+const lat = userCoords[0];
+const lon = userCoords[1];
 const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,weather_code,wind_speed_10m&hourly=precipitation_probability&forecast_days=1&timezone=Europe%2FRome`;
 
 try {
