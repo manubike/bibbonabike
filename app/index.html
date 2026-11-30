@@ -3369,7 +3369,7 @@ lastOfflineNoticeTs = Date.now();
 showToast("Fuori area mappa offline · Usa ◎ Centra GPS per rientrare");
 }
 done(null, tile);
-});
+}).catch(() => { done(null, tile); });
 
 return tile;
 }
@@ -6546,6 +6546,7 @@ if (poiRouteLayer) { map.removeLayer(poiRouteLayer); poiRouteLayer = null; }
 if (returnToBaseLayer) { map.removeLayer(returnToBaseLayer); returnToBaseLayer = null; }
 if (userMarker) { map.removeLayer(userMarker); userMarker = null; }
 if (userAccuracyCircle) { map.removeLayer(userAccuracyCircle); userAccuracyCircle = null; }
+if (locUsersMarkersLayer) { locUsersMarkersLayer.clearLayers(); }
 }
 const navBannerEl = document.getElementById("nav-status-banner");
 if (navBannerEl) navBannerEl.classList.add("hidden");
@@ -8862,7 +8863,7 @@ if (Number.isFinite(numTs) && numTs > Date.now()) {
 return { revoked: true };
 }
 return { revoked: false };
-})
+}).catch(() => ({ revoked: false }))
 );
 }
 
@@ -9174,10 +9175,10 @@ updateLocalizationFirebaseDiag(navigator.onLine ? "Inizializzazione..." : "Offli
 if (!isManagerUser && activeSessionClientCode && navigator.onLine) {
 verifyClientSessionNotRevoked(activeSessionClientCode).then((ok) => {
 if (!ok) handleRevokedClientSession(activeSessionClientCode);
-});
+}).catch(() => {});
 }
-publishOwnLocationToFirebase("session_start");
-checkForceLocationCommandFromFirebase();
+publishOwnLocationToFirebase("session_start").catch(() => {});
+checkForceLocationCommandFromFirebase().catch(() => {});
 
 locAutoPublishTimer = setInterval(() => {
 publishOwnLocationToFirebase("auto_15m");
