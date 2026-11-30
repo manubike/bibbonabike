@@ -6384,7 +6384,6 @@ localStorage.setItem(SESSION_MANAGER_ID_KEY, activeManagerId);
 localStorage.setItem(SESSION_MANAGER_NAME_KEY, activeManagerName);
 } catch (e) {}
 
-recordRiderDeparture("login");
 await unlockApplication();
 } catch (e) {
 errEl.textContent = "Errore di connessione al server di autenticazione.";
@@ -6912,10 +6911,6 @@ if (!route) return;
 
 updateRouteInfoCard(route);
 ensureRouteElevationSeries(route);
-
-if (changed && !isManagerUser && activeSessionClientCode) {
-recordRiderDeparture("route_select");
-}
 
 const validRouteCoords = Array.isArray(route.coords) ? route.coords.filter(isValidLatLngPair) : [];
 if (map && validRouteCoords.length > 0) {
