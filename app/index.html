@@ -4580,9 +4580,15 @@ let lastRouteRoadCalcTs = 0;
 let lastRouteRoadCalcCoords = null;
 let routeRoadCalcInFlight = false;
 
+function getSessionAlertFlagsStorageKey() {
+const mgr = String(activeManagerId || SUPER_MANAGER_ID).trim().toLowerCase() || SUPER_MANAGER_ID;
+const rider = String(activeSessionClientCode || (isManagerUser ? "GESTORE" : "CLIENTE")).trim().toUpperCase() || "CLIENTE";
+return `${SESSION_ALERT_FLAGS_KEY}_${mgr}_${rider}`;
+}
+
 function persistSessionAlertFlags() {
 try {
-localStorage.setItem(SESSION_ALERT_FLAGS_KEY, JSON.stringify({
+localStorage.setItem(getSessionAlertFlagsStorageKey(), JSON.stringify({
 alertMetaInviato,
 alert1500mInviato,
 sessionInitialRoadDistM,
@@ -4593,7 +4599,8 @@ routeId: activeRouteId || ""
 
 function restoreSessionAlertFlags() {
 try {
-const raw = localStorage.getItem(SESSION_ALERT_FLAGS_KEY);
+const scopedKey = getSessionAlertFlagsStorageKey();
+const raw = localStorage.getItem(scopedKey);
 if (raw) {
 const parsed = JSON.parse(raw);
 if (parsed && typeof parsed === "object") {
@@ -4739,8 +4746,7 @@ try {
 const osrmUrl = `https://router.project-osrm.org/route/v1/bicycle/${startPt[1]},${startPt[0]};${endPt[1]},${endPt[0]}?overview=false`;
 const ctrl = new AbortController();
 const timer = setTimeout(() => ctrl.abort(), 3200);
-const resp = await fetch(osrmUrl, { signal: ctrl.signal, cache: "no-store" });
-clearTimeout(timer);
+const resp = await fetch(osrmUrl, { signal: ctrl.signal, cache: "no-store" }).finally(() => clearTimeout(timer));
 if (resp.ok) {
 const data = await resp.json();
 const dist = Number(data?.routes?.[0]?.distance);
@@ -5175,11 +5181,13 @@ updateLocalizationFirebaseDiag("Offline (nessuna rete)", false);
 }
 return null;
 }
+let timeoutId = null;
 try {
 const controller = new AbortController();
-const timeoutId = setTimeout(() => controller.abort(), 8000);
+timeoutId = setTimeout(() => controller.abort(), 8000);
 const resp = await fetch(getFirebaseEndpoint(subPath) + "?ts=" + Date.now(), { cache: "no-store", signal: controller.signal });
 clearTimeout(timeoutId);
+timeoutId = null;
 if (!resp.ok) {
 let errDetail = `Firebase HTTP ${resp.status}`;
 try {
@@ -5201,6 +5209,7 @@ setLocalizationLastError("");
 }
 return await resp.json();
 } catch (e) {
+if (timeoutId) clearTimeout(timeoutId);
 if (subPath.startsWith("users_locations") || subPath.startsWith("commands/")) {
 const reason = e && e.name === "AbortError" ? "Timeout rete Firebase" : `Errore rete Firebase: ${e?.message || "connessione fallita"}`;
 setLocalizationLastError(reason);
@@ -5224,9 +5233,10 @@ updateLocalizationFirebaseDiag("Offline (scrittura in attesa)", false);
 }
 return false;
 }
+let timeoutId = null;
 try {
 const controller = new AbortController();
-const timeoutId = setTimeout(() => controller.abort(), 8000);
+timeoutId = setTimeout(() => controller.abort(), 8000);
 const resp = await fetch(getFirebaseEndpoint(subPath), {
 method: "PUT",
 headers: { "Content-Type": "application/json" },
@@ -5234,6 +5244,7 @@ body: JSON.stringify(payload),
 signal: controller.signal
 });
 clearTimeout(timeoutId);
+timeoutId = null;
 if (!resp.ok) {
 let errDetail = `Firebase scrittura HTTP ${resp.status}`;
 try {
@@ -5255,6 +5266,7 @@ setLocalizationLastError("");
 }
 return true;
 } catch (e) {
+if (timeoutId) clearTimeout(timeoutId);
 if (subPath.startsWith("users_locations") || subPath.startsWith("commands/")) {
 setLocalizationLastError(`Errore scrittura Firebase: ${e?.message || "rete"}`);
 updateLocalizationFirebaseDiag("Errore rete", false);
@@ -5828,8 +5840,12 @@ el.className = online
 : "text-xs font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800";
 }
 const badge = document.getElementById("offline-cache-badge");
-if (badge && localStorage.getItem("magona_offline_ready") === "1") {
+if (badge) {
+if (localStorage.getItem("magona_offline_ready") === "1") {
 badge.classList.remove("hidden");
+} else {
+badge.classList.add("hidden");
+}
 }
 }
 
@@ -6022,7 +6038,9 @@ return;
 }
 
 listEl.innerHTML = pool.map((item) => {
-const safeCode = escapeHtml(String(item.code).toUpperCase());
+const rawCode = String(item.code).toUpperCase();
+const safeCode = escapeHtml(rawCode);
+const encodedCode = encodeURIComponent(rawCode);
 const uses = Number(item.uses) || 0;
 const maxUses = Number(item.maxUses) || MAX_USES_PER_CODE;
 const exhausted = uses >= maxUses;
@@ -6040,7 +6058,7 @@ return `
 <span class="px-2 py-0.5 rounded font-bold text-[11px] ${badgeClass}">${statusLabel}</span>
 </div>
 <div class="flex items-center gap-1.5">
-<button onclick="revokeClientCode('${safeCode}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-semibold cursor-pointer">
+<button onclick="revokeClientCode(decodeURIComponent('${encodedCode.replace(/'/g, "%27")}'))" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-semibold cursor-pointer">
 Revoca
 </button>
 </div>
@@ -6324,12 +6342,12 @@ if (payload.role === "partner") {
 isSuperManager = false;
 isManagerUser = true;
 activeManagerToken = payload.token || val;
-activeManagerId = payload.managerId;
-activeManagerName = payload.managerName;
+activeManagerId = String(payload.managerId || localStorage.getItem(SESSION_MANAGER_ID_KEY) || payload.id || "").trim().toLowerCase();
+activeManagerName = String(payload.managerName || localStorage.getItem(SESSION_MANAGER_NAME_KEY) || payload.name || "").trim();
 activeSessionClientCode = "GESTORE";
 
 const pCoords = isValidLatLngPair(payload.baseCoords) ? payload.baseCoords : DEFAULT_BASE_COORDS;
-const pLabel = payload.baseAddress ? `${payload.managerName} · ${payload.baseAddress}` : payload.managerName;
+const pLabel = payload.baseAddress ? `${activeManagerName} · ${payload.baseAddress}` : activeManagerName;
 setActiveBaseLocation(pCoords, pLabel);
 populateOwnPartnerBaseForm(payload);
 
@@ -6463,13 +6481,13 @@ setSaveBadgeState(true, `✓ (${ROUTES_LIST.length})`);
 setPoisSaveBadgeState(true, `✓ (${POIS.length})`);
 }
 
-restoreSessionAlertFlags();
 if (isManagerUser) {
 renderRiderDeparturesUI();
 renderRiderAlertsUI(false);
 requestOwnerNotificationPermissionIfNeeded(false);
 startOwnerAlertsPolling();
 } else {
+restoreSessionAlertFlags();
 startWatchingUserLocation();
 }
 startFirebaseLocationTrackingServices();
@@ -7437,8 +7455,7 @@ try {
 const osrmUrl = `https://router.project-osrm.org/route/v1/bicycle/${startPt[1]},${startPt[0]};${endPt[1]},${endPt[0]}?overview=full&geometries=geojson`;
 const ctrl = new AbortController();
 const timer = setTimeout(() => ctrl.abort(), 3500);
-const resp = await fetch(osrmUrl, { signal: ctrl.signal });
-clearTimeout(timer);
+const resp = await fetch(osrmUrl, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
 if (resp.ok) {
 const data = await resp.json();
 const route = data?.routes?.[0];
@@ -7455,8 +7472,7 @@ try {
 const fastUrl = `https://brouter.de/brouter?lonlats=${startPt[1]},${startPt[0]}|${endPt[1]},${endPt[0]}&profile=fastbike&alternativeidx=0&format=geojson`;
 const ctrl = new AbortController();
 const timer = setTimeout(() => ctrl.abort(), 4000);
-const resp = await fetch(fastUrl, { signal: ctrl.signal });
-clearTimeout(timer);
+const resp = await fetch(fastUrl, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
 if (resp.ok) {
 const data = await resp.json();
 const rawCoords = data?.features?.[0]?.geometry?.coordinates;
@@ -7479,8 +7495,7 @@ try {
 const gravelUrl = `https://brouter.de/brouter?lonlats=${startPt[1]},${startPt[0]}|${endPt[1]},${endPt[0]}&profile=gravel&alternativeidx=0&format=geojson`;
 const ctrl = new AbortController();
 const timer = setTimeout(() => ctrl.abort(), 4000);
-const resp = await fetch(gravelUrl, { signal: ctrl.signal });
-clearTimeout(timer);
+const resp = await fetch(gravelUrl, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
 if (resp.ok) {
 const data = await resp.json();
 const rawCoords = data?.features?.[0]?.geometry?.coordinates;
@@ -7507,8 +7522,7 @@ try {
 const mtbUrl = `https://brouter.de/brouter?lonlats=${startPt[1]},${startPt[0]}|${endPt[1]},${endPt[0]}&profile=mtb&alternativeidx=0&format=geojson`;
 const ctrl = new AbortController();
 const timer = setTimeout(() => ctrl.abort(), 4500);
-const resp = await fetch(mtbUrl, { signal: ctrl.signal });
-clearTimeout(timer);
+const resp = await fetch(mtbUrl, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
 if (resp.ok) {
 const data = await resp.json();
 const rawCoords = data?.features?.[0]?.geometry?.coordinates;
