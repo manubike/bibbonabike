@@ -2082,6 +2082,10 @@
         .replace(/'/g, "&#39;");
     }
 
+    function escapeAttrJS(str) {
+      return escapeHTML(String(str ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
+    }
+
     /**
      * Hashing SHA-256 con crypto.subtle e fallback deterministico per contesti file:// non-HTTPS
      */
@@ -2364,6 +2368,7 @@
         visibilityFilter: "BOTH",
         mapLayer: "satellite",
         alarmActive: false,
+        alarmSector: null,
         alarmMessage: "",
         reports: [
           {
@@ -2511,12 +2516,18 @@
 
       const alarmActive = Boolean(rawObj.alarmActive);
       const alarmMessage = alarmActive ? String(rawObj.alarmMessage || "ALLARME PERIMETRO ATTIVO") : "";
+      const alarmSector = alarmActive
+        ? (["MANDORLO", "CASACCIA"].includes(rawObj.alarmSector)
+            ? rawObj.alarmSector
+            : (alarmMessage.includes("CASACCIA") ? "CASACCIA" : (alarmMessage.includes("MANDORLO") ? "MANDORLO" : null)))
+        : null;
 
       return {
         myComplex: validComplex,
         visibilityFilter: validVis,
         mapLayer: validLayer,
         alarmActive,
+        alarmSector,
         alarmMessage,
         reports: activeReports,
         archivedReports: historyReports.slice(0, 120),
@@ -2606,7 +2617,7 @@
     }
 
     function computeSectorAlertLevel(sectorId) {
-      if (state.alarmActive && state.alarmMessage.includes(sectorId)) return "danger";
+      if (state.alarmActive && (state.alarmSector === sectorId || state.alarmMessage.includes(sectorId))) return "danger";
       const now = Date.now();
       const active = state.reports.filter(
         (r) =>
@@ -2634,31 +2645,56 @@
       cPill.innerHTML = `<i class="${dotMap[cLvl]}"></i> Blocco Nord / Casaccia: ${labelMap[cLvl]}`;
     }
 
-    // --- MAPPA LEAFLET ---
-    const osmLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: "&copy; OpenStreetMap"
-    });
+    // --- MAPPA LEAFLET (con fallback resiliente offline/CDN) ---
+    const hasLeaflet = typeof window.L !== "undefined";
+    const noopLayer = { addTo() { return this; }, clearLayers() {}, bindPopup() { return this; } };
+    const osmLayer = hasLeaflet
+      ? L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: "&copy; OpenStreetMap"
+        })
+      : noopLayer;
 
-    const esriSatLayer = L.tileLayer(
-      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-      {
-        maxZoom: 19,
-        attribution: "Tiles &copy; Esri"
+    const esriSatLayer = hasLeaflet
+      ? L.tileLayer(
+          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+          {
+            maxZoom: 19,
+            attribution: "Tiles &copy; Esri"
+          }
+        )
+      : noopLayer;
+
+    const map = hasLeaflet
+      ? L.map("map", {
+          center: [43.26602, 10.59525],
+          zoom: 17,
+          minZoom: 15,
+          maxZoom: 19,
+          layers: [state.mapLayer === "satellite" ? esriSatLayer : osmLayer]
+        })
+      : {
+          on() {},
+          setView() {},
+          fitBounds() {},
+          invalidateSize() {},
+          removeLayer() {},
+          addLayer() {},
+          hasLayer() { return false; },
+          closePopup() {},
+          getZoom() { return 18; }
+        };
+
+    if (!hasLeaflet) {
+      const mapEl = document.getElementById("map");
+      if (mapEl) {
+        mapEl.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;padding:20px;text-align:center;color:#94a3b8;font-size:13.5px;">Mappa satellitare non disponibile offline (libreria Leaflet non caricata). Puoi comunque selezionare il civico dal menu a tendina e inviare segnalazioni con coordinate GPS calibrate.</div>';
       }
-    );
+    }
 
-    const map = L.map("map", {
-      center: [43.26602, 10.59525],
-      zoom: 17,
-      minZoom: 15,
-      maxZoom: 19,
-      layers: [state.mapLayer === "satellite" ? esriSatLayer : osmLayer]
-    });
-
-    const polygonsGroup = L.layerGroup().addTo(map);
-    const pointsGroup = L.layerGroup().addTo(map);
-    const overlaysGroup = L.layerGroup().addTo(map);
+    const polygonsGroup = hasLeaflet ? L.layerGroup().addTo(map) : noopLayer;
+    const pointsGroup = hasLeaflet ? L.layerGroup().addTo(map) : noopLayer;
+    const overlaysGroup = hasLeaflet ? L.layerGroup().addTo(map) : noopLayer;
     let tapMarker = null;
 
     function destinationPoint(lat, lng, bearingDeg, distanceMeters) {
@@ -2706,6 +2742,7 @@
     window.selectPointForReport = selectPointForReport;
 
     function renderMapGeometry() {
+      if (!hasLeaflet) return;
       polygonsGroup.clearLayers();
       pointsGroup.clearLayers();
 
@@ -2736,7 +2773,7 @@
           `<strong>${escapeHTML(pt.code)}</strong><br/>` +
           `${escapeHTML(pt.type)}<br/>` +
           `GPS: ${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}<br/>` +
-          `<button type="button" onclick="selectPointForReport('${escapeHTML(pt.id)}')" style="margin-top:6px;padding:4px 8px;border-radius:6px;border:1px solid #38bdf8;background:#0f172a;color:#e0f2fe;font-weight:700;cursor:pointer;">Seleziona questo punto per segnalazione</button>`
+          `<button type="button" onclick="selectPointForReport('${escapeAttrJS(pt.id)}')" style="margin-top:6px;padding:4px 8px;border-radius:6px;border:1px solid #38bdf8;background:#0f172a;color:#e0f2fe;font-weight:700;cursor:pointer;">Seleziona questo punto per segnalazione</button>`
         );
       });
 
@@ -2744,6 +2781,7 @@
     }
 
     function renderReportArrowsAndMarkers() {
+      if (!hasLeaflet) return;
       overlaysGroup.clearLayers();
       const now = Date.now();
 
@@ -2805,14 +2843,16 @@
 
     function setCustomMapPoint(lat, lng, labelPrefix = "Punto tap") {
       customTapCoords = { lat, lng };
-      if (tapMarker) map.removeLayer(tapMarker);
-      tapMarker = L.circleMarker([lat, lng], {
+      if (hasLeaflet) {
+        if (tapMarker) map.removeLayer(tapMarker);
+        tapMarker = L.circleMarker([lat, lng], {
         radius: 8,
         color: "#22c55e",
         weight: 2.5,
         fillColor: "#22c55e",
         fillOpacity: 0.35
       }).addTo(map);
+      }
       document.getElementById("tapCoordsReadout").textContent = `${labelPrefix}: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
       updateSelectedOriginBadge();
     }
@@ -2821,6 +2861,19 @@
       setCustomMapPoint(e.latlng.lat, e.latlng.lng, "Punto tap");
       showToast("Punto esatto impostato");
     });
+
+    function haversineMetersCore(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const dLat = ((lat2 - lat1) * Math.PI) / 180;
+      const dLon = ((lon2 - lon1) * Math.PI) / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos((lat1 * Math.PI) / 180) *
+          Math.cos((lat2 * Math.PI) / 180) *
+          Math.sin(dLon / 2) *
+          Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
 
     // Geolocalizzazione GPS reale ("La mia posizione")
     document.getElementById("btnMyLocation").addEventListener("click", () => {
@@ -2832,9 +2885,25 @@
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           const { latitude, longitude } = pos.coords;
+          let nearest = null;
+          let minDist = Infinity;
+          GEO_DATASET.points.forEach((pt) => {
+            const d = haversineMetersCore(latitude, longitude, pt.lat, pt.lng);
+            if (d < minDist) {
+              minDist = d;
+              nearest = pt;
+            }
+          });
+          if (nearest && minDist <= 400) {
+            document.getElementById("originSelect").value = nearest.id;
+          }
           setCustomMapPoint(latitude, longitude, "GPS");
           map.setView([latitude, longitude], 18);
-          showToast(`Posizione GPS agganciata (${latitude.toFixed(5)}, ${longitude.toFixed(5)})`);
+          if (nearest && minDist <= 400) {
+            showToast(`GPS agganciato vicino a ${nearest.code} (${Math.round(minDist)}m)`);
+          } else {
+            showToast(`Posizione GPS agganciata (${latitude.toFixed(5)}, ${longitude.toFixed(5)})`);
+          }
         },
         (err) => {
           const msg =
@@ -3041,8 +3110,8 @@
                   ${r.notes ? `<br/>${escapeHTML(r.notes)}` : ""}
                 </div>
                 <div class="report-actions">
-                  <button type="button" class="mini-btn" onclick="focusReport('${escapeHTML(r.id)}', true)">Centra su mappa</button>
-                  <button type="button" class="mini-btn" onclick="deleteReport('${escapeHTML(r.id)}', true)">Rimuovi</button>
+                  <button type="button" class="mini-btn" onclick="focusReport('${escapeAttrJS(r.id)}', true)">Centra su mappa</button>
+                  <button type="button" class="mini-btn" onclick="deleteReport('${escapeAttrJS(r.id)}', true)">Rimuovi</button>
                 </div>
               </div>
             `;
@@ -3084,15 +3153,15 @@
                 ${r.notes ? `<br/>${escapeHTML(r.notes)}` : ""}
               </div>
               <div class="ack-chips">
-                <button type="button" class="ack-btn" onclick="addAck('${escapeHTML(r.id)}','confirmed','Confermo ancora attivo')">Confermo ancora attivo (${r.acks.confirmed})</button>
-                <button type="button" class="ack-btn" onclick="addAck('${escapeHTML(r.id)}','lightsOn','Luci esterne accese')">Luci esterne accese (${r.acks.lightsOn})</button>
-                <button type="button" class="ack-btn" onclick="addAck('${escapeHTML(r.id)}','called112','112 avvisato')">112 avvisato (${r.acks.called112})</button>
-                <button type="button" class="ack-btn" onclick="addAck('${escapeHTML(r.id)}','resolved','Risolto')">Risolto (${r.acks.resolved})</button>
-                <button type="button" class="ack-btn" onclick="addAck('${escapeHTML(r.id)}','falseAlarm','Falso allarme')">Falso allarme (${r.acks.falseAlarm})</button>
+                <button type="button" class="ack-btn" onclick="addAck('${escapeAttrJS(r.id)}','confirmed','Confermo ancora attivo')">Confermo ancora attivo (${r.acks.confirmed})</button>
+                <button type="button" class="ack-btn" onclick="addAck('${escapeAttrJS(r.id)}','lightsOn','Luci esterne accese')">Luci esterne accese (${r.acks.lightsOn})</button>
+                <button type="button" class="ack-btn" onclick="addAck('${escapeAttrJS(r.id)}','called112','112 avvisato')">112 avvisato (${r.acks.called112})</button>
+                <button type="button" class="ack-btn" onclick="addAck('${escapeAttrJS(r.id)}','resolved','Risolto')">Risolto (${r.acks.resolved})</button>
+                <button type="button" class="ack-btn" onclick="addAck('${escapeAttrJS(r.id)}','falseAlarm','Falso allarme')">Falso allarme (${r.acks.falseAlarm})</button>
               </div>
               <div class="report-actions">
-                <button type="button" class="mini-btn" onclick="focusReport('${escapeHTML(r.id)}', false)">Centra su mappa</button>
-                <button type="button" class="mini-btn" onclick="deleteReport('${escapeHTML(r.id)}', false)">Rimuovi</button>
+                <button type="button" class="mini-btn" onclick="focusReport('${escapeAttrJS(r.id)}', false)">Centra su mappa</button>
+                <button type="button" class="mini-btn" onclick="deleteReport('${escapeAttrJS(r.id)}', false)">Rimuovi</button>
               </div>
             </div>
           `;
@@ -3171,6 +3240,7 @@
       const abs = state.absences.find((a) => a.id === absId);
       if (!abs) return;
       state.alarmActive = true;
+      state.alarmSector = abs.sector || null;
       state.alarmMessage = `ALLERTA CASA VUOTA (${abs.sector}) — Abitazione: ${abs.unitLabel} · Custode: ${abs.custodian} — Contattare 112 se riscontrata intrusione.`;
       saveState();
       syncAlarmUI();
@@ -3194,7 +3264,9 @@
         return;
       }
 
-      const nowIso = new Date().toISOString().slice(0, 16);
+      const _d = new Date();
+      const _pad = (n) => String(n).padStart(2, "0");
+      const nowIso = `${_d.getFullYear()}-${_pad(_d.getMonth() + 1)}-${_pad(_d.getDate())}T${_pad(_d.getHours())}:${_pad(_d.getMinutes())}`;
       el.innerHTML = state.absences
         .map((a) => {
           const expired = a.to && a.to < nowIso;
@@ -3207,14 +3279,28 @@
                 <div class="card-sub">Custode: <strong>${escapeHTML(a.custodian)}</strong></div>
                 ${a.privateNote ? `<div class="card-sub">Note riservate: ${escapeHTML(a.privateNote)}</div>` : ""}
                 <div class="report-actions">
-                  <button type="button" class="mini-btn mini-btn-danger" onclick="triggerEmptyHouseAlert('${escapeHTML(a.id)}')">Allerta Casa Vuota</button>
-                  <button type="button" class="mini-btn" onclick="deleteAbsence('${escapeHTML(a.id)}')">Elimina</button>
+                  <button type="button" class="mini-btn mini-btn-danger" onclick="triggerEmptyHouseAlert('${escapeAttrJS(a.id)}')">Allerta Casa Vuota</button>
+                  <button type="button" class="mini-btn" onclick="deleteAbsence('${escapeAttrJS(a.id)}')">Elimina</button>
                 </div>
               </div>
             </div>
           `;
         })
         .join("");
+    }
+
+    function setDefaultAbsenceDates() {
+      const fromEl = document.getElementById("absFrom");
+      const toEl = document.getElementById("absTo");
+      if (!fromEl || !toEl) return;
+      const pad = (n) => String(n).padStart(2, "0");
+      const toLocalInput = (d) =>
+        `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      const start = new Date();
+      start.setMinutes(0, 0, 0);
+      const end = new Date(start.getTime() + 3 * 24 * 60 * 60 * 1000);
+      if (!fromEl.value) fromEl.value = toLocalInput(start);
+      if (!toEl.value) toEl.value = toLocalInput(end);
     }
 
     document.getElementById("absenceForm").addEventListener("submit", (e) => {
@@ -3224,6 +3310,16 @@
       const to = document.getElementById("absTo").value;
       const custodian = document.getElementById("absCustodian").value.trim();
       const privateNote = document.getElementById("absPrivateNote").value.trim();
+
+      if (!from || !to || new Date(to).getTime() <= new Date(from).getTime()) {
+        showToast("La data/ora di rientro deve essere successiva alla partenza");
+        return;
+      }
+      if (!custodian) {
+        showToast("Indica un custode o vicino referente");
+        return;
+      }
+
       const sector = unitLabel.includes("Casaccia") ? "CASACCIA" : "MANDORLO";
 
       state.absences.unshift({
@@ -3239,6 +3335,7 @@
       renderAbsences();
       logBlackbox("ASSENZA/CUSTODE", `Assenza ${unitLabel} fino al ${to.replace("T", " ")} · Custode: ${custodian}`);
       e.target.reset();
+      setDefaultAbsenceDates();
       showToast("Presidio assenza salvato");
     });
 
@@ -3371,6 +3468,7 @@
 
     function triggerPerimeterAlarm() {
       state.alarmActive = true;
+      state.alarmSector = state.myComplex || null;
       const who = currentSession ? ` · Operatore: ${currentSession.username}` : "";
       state.alarmMessage = `ALLARME PERIMETRO ATTIVATO alle ${new Date().toLocaleTimeString("it-IT")} (${state.myComplex})${who} — Contattare 112 se necessario.`;
       saveState();
@@ -3383,6 +3481,7 @@
 
     function stopPerimeterAlarm() {
       state.alarmActive = false;
+      state.alarmSector = null;
       state.alarmMessage = "";
       alarmFill.style.width = "0%";
       saveState();
@@ -3448,9 +3547,9 @@
                 <strong>${escapeHTML(u.username)}</strong> ${isSelf ? `<span class="tag tag-accent">Tu</span>` : ""} · ${roleTag} ${statusTag}
                 <div class="card-sub">${escapeHTML(u.label)} · Settore: <strong>${escapeHTML(sectorLabels[u.sector] || u.sector)}</strong> · Creato: ${escapeHTML(u.createdAt || "-")}</div>
                 <div class="report-actions">
-                  <button type="button" class="mini-btn mini-btn-accent" onclick="openResetPwdModal('${escapeHTML(u.id)}')">Cambia Password</button>
-                  <button type="button" class="mini-btn" onclick="toggleUserStatus('${escapeHTML(u.id)}')">${u.active !== false ? "Sospendi" : "Attiva"}</button>
-                  <button type="button" class="mini-btn mini-btn-danger" onclick="deleteUserAccount('${escapeHTML(u.id)}')">Elimina</button>
+                  <button type="button" class="mini-btn mini-btn-accent" onclick="openResetPwdModal('${escapeAttrJS(u.id)}')">Cambia Password</button>
+                  <button type="button" class="mini-btn" onclick="toggleUserStatus('${escapeAttrJS(u.id)}')">${u.active !== false ? "Sospendi" : "Attiva"}</button>
+                  <button type="button" class="mini-btn mini-btn-danger" onclick="deleteUserAccount('${escapeAttrJS(u.id)}')">Elimina</button>
                 </div>
               </div>
             </div>
@@ -3704,6 +3803,22 @@
       document.getElementById("resetPwdModal").classList.remove("open");
     });
 
+    ["resetPwdModal", "selfPwdModal"].forEach((modalId) => {
+      const backdrop = document.getElementById(modalId);
+      if (backdrop) {
+        backdrop.addEventListener("click", (ev) => {
+          if (ev.target === backdrop) backdrop.classList.remove("open");
+        });
+      }
+    });
+
+    window.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") {
+        document.getElementById("resetPwdModal").classList.remove("open");
+        document.getElementById("selfPwdModal").classList.remove("open");
+      }
+    });
+
     document.getElementById("btnToggleResetPwd").addEventListener("click", () => {
       const inp = document.getElementById("resetPwdInput");
       const btn = document.getElementById("btnToggleResetPwd");
@@ -3771,6 +3886,7 @@
       } else if (state.visibilityFilter === "CASACCIA") {
         map.setView(GEO_DATASET.sectors.CASACCIA.center, 18);
       } else {
+        if (!hasLeaflet) return;
         const bounds = L.latLngBounds([
           ...GEO_DATASET.sectors.MANDORLO.polygon,
           ...GEO_DATASET.sectors.CASACCIA.polygon
@@ -3917,6 +4033,7 @@
 
     // Avvio
     populateSelects();
+    setDefaultAbsenceDates();
     initUsersAndAuth();
   </script>
 
@@ -4008,46 +4125,7 @@
         });
       });
 
-      // 4. Auto-selezione del civico/varco più vicino quando si preme "La mia posizione"
-      function haversineMeters(lat1, lon1, lat2, lon2) {
-        const R = 6371000;
-        const dLat = ((lat2 - lat1) * Math.PI) / 180;
-        const dLon = ((lon2 - lon1) * Math.PI) / 180;
-        const a =
-          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-          Math.cos((lat1 * Math.PI) / 180) *
-            Math.cos((lat2 * Math.PI) / 180) *
-            Math.sin(dLon / 2) *
-            Math.sin(dLon / 2);
-        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      }
-
-      document.getElementById("btnMyLocation").addEventListener("click", () => {
-        if (!navigator.geolocation) return;
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            const { latitude, longitude } = pos.coords;
-            let nearest = null;
-            let minDist = Infinity;
-            GEO_DATASET.points.forEach((pt) => {
-              const d = haversineMeters(latitude, longitude, pt.lat, pt.lng);
-              if (d < minDist) {
-                minDist = d;
-                nearest = pt;
-              }
-            });
-            if (nearest && minDist <= 400) {
-              document.getElementById("originSelect").value = nearest.id;
-              updateSelectedOriginBadge();
-              setTimeout(() => {
-                showToast(`Punto più vicino agganciato: ${nearest.code} (${Math.round(minDist)}m)`);
-              }, 1100);
-            }
-          },
-          () => {},
-          { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
-        );
-      });
+      // 4. Auto-selezione civico più vicino integrata nel gestore GPS principale
 
       // 5. Condivisione immediata su WhatsApp per ogni segnalazione attiva e per l'Allarme Perimetro
       function openWhatsAppWithText(messageText) {
@@ -4070,8 +4148,7 @@
         if (rep.plate) lines.push(`• *Dettagli:* ${rep.plate}`);
         if (rep.notes) lines.push(`• *Note:* ${rep.notes}`);
         lines.push(`• *Posizione mappa:* ${mapsLink}`);
-        openWhatsAppWithText(lines.join("
-"));
+        openWhatsAppWithText(lines.join("\n"));
       };
 
       document.getElementById("uxBtnShareAlarmWa").addEventListener("click", () => {
@@ -4079,8 +4156,7 @@
           `*ALLARME PERIMETRO ATTIVO — MANDORLO & CASACCIA (Bibbona)*`,
           state.alarmMessage || "Segnalata criticità immediata sul perimetro condominiale.",
           `Verificare subito porte/cancelli e contattare il 112 se necessario.`
-        ].join("
-");
+        ].join("\n");
         openWhatsAppWithText(msg);
       });
 
@@ -4143,7 +4219,9 @@
       function refreshUxDynamicUI() {
         const now = Date.now();
         const activeReps = state.reports.filter((r) => !r.expiresAt || r.expiresAt > now);
-        const nowIso = new Date().toISOString().slice(0, 16);
+        const _d = new Date();
+      const _pad = (n) => String(n).padStart(2, "0");
+      const nowIso = `${_d.getFullYear()}-${_pad(_d.getMonth() + 1)}-${_pad(_d.getDate())}T${_pad(_d.getHours())}:${_pad(_d.getMinutes())}`;
         const activeAbs = state.absences.filter((a) => !a.to || a.to >= nowIso);
 
         document.getElementById("uxKpiActiveReports").textContent = String(activeReps.length);
