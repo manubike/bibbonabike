@@ -1595,7 +1595,7 @@
               <option value="osm">Stradale (OpenStreetMap)</option>
             </select>
             <button type="button" class="btn btn-accent" id="btnMyLocation" title="Rileva posizione GPS reale del dispositivo">La mia posizione</button>
-            <button type="button" class="btn" id="btnFitBounds">Centra Edifici (18)</button>
+            <button type="button" class="btn" id="btnFitBounds">Centra Edifici (14)</button>
           </div>
         </div>
 
@@ -1609,7 +1609,7 @@
                 <span class="legend-item"><i class="swatch" style="background:#f59e0b;"></i> Via della Casaccia &amp; Blocco Nord</span>
                 <span class="legend-item"><i class="swatch" style="background:#ef4444;"></i> Direttrice / Segnalazione</span>
               </div>
-              <span id="tapCoordsReadout">Tap sulla mappa per impostare punto esatto</span>
+              <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;"><span id="tapCoordsReadout">Civico selezionato · GPS 43.26584, 10.59458</span><button type="button" class="mini-btn app-hidden" id="btnResetTapPoint" title="Torna alle coordinate esatte del civico selezionato">Usa civico esatto</button></span>
             </div>
           </div>
 
@@ -2549,7 +2549,8 @@
     let state = loadState();
     let selectedDirectionDeg = null;
     let selectedDirectionLabel = "";
-    let customTapCoords = null;
+    let activeSignalPoint = null;
+    let isLocatingGps = false;
     let showAllArrows = true;
     let showHistory24h = false;
 
@@ -2723,20 +2724,62 @@
       return state.visibilityFilter === sectorId;
     }
 
-    function selectPointForReport(pointId) {
-      const pt = GEO_DATASET.points.find((p) => p.id === pointId);
+    function findNearestCalibratedPoint(lat, lng) {
+      let nearest = GEO_DATASET.points[0];
+      let minDist = Infinity;
+      GEO_DATASET.points.forEach((pt) => {
+        const d = haversineMetersCore(lat, lng, pt.lat, pt.lng);
+        if (d < minDist) {
+          minDist = d;
+          nearest = pt;
+        }
+      });
+      return { point: nearest, distanceMeters: minDist };
+    }
+
+    function selectPresetPoint(pointId, { panMap = false, notify = false } = {}) {
+      const fallbackPt =
+        GEO_DATASET.points.find((p) => p.sector === state.myComplex) || GEO_DATASET.points[0];
+      const pt = GEO_DATASET.points.find((p) => p.id === pointId) || fallbackPt;
       if (!pt) return;
-      document.getElementById("originSelect").value = pt.id;
-      customTapCoords = null;
+
+      activeSignalPoint = {
+        mode: "PRESET",
+        pointId: pt.id,
+        label: pt.code,
+        sector: pt.sector,
+        lat: pt.lat,
+        lng: pt.lng
+      };
+
+      const originSel = document.getElementById("originSelect");
+      if (originSel && originSel.value !== pt.id) {
+        originSel.value = pt.id;
+      }
+
       if (tapMarker) {
         map.removeLayer(tapMarker);
         tapMarker = null;
       }
-      document.getElementById("tapCoordsReadout").textContent = `Ancora: ${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}`;
+
+      const resetBtn = document.getElementById("btnResetTapPoint");
+      if (resetBtn) resetBtn.classList.add("app-hidden");
+
+      document.getElementById("tapCoordsReadout").textContent =
+        `Civico selezionato · GPS ${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}`;
       updateSelectedOriginBadge();
-      map.setView([pt.lat, pt.lng], 18);
-      map.closePopup();
-      showToast("Selezionato: " + pt.code);
+
+      if (panMap) {
+        map.setView([pt.lat, pt.lng], 18);
+        map.closePopup();
+      }
+      if (notify) {
+        showToast("Punto selezionato: " + pt.code);
+      }
+    }
+
+    function selectPointForReport(pointId) {
+      selectPresetPoint(pointId, { panMap: true, notify: true });
     }
 
     window.selectPointForReport = selectPointForReport;
@@ -2841,27 +2884,6 @@
       });
     }
 
-    function setCustomMapPoint(lat, lng, labelPrefix = "Punto tap") {
-      customTapCoords = { lat, lng };
-      if (hasLeaflet) {
-        if (tapMarker) map.removeLayer(tapMarker);
-        tapMarker = L.circleMarker([lat, lng], {
-        radius: 8,
-        color: "#22c55e",
-        weight: 2.5,
-        fillColor: "#22c55e",
-        fillOpacity: 0.35
-      }).addTo(map);
-      }
-      document.getElementById("tapCoordsReadout").textContent = `${labelPrefix}: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-      updateSelectedOriginBadge();
-    }
-
-    map.on("click", (e) => {
-      setCustomMapPoint(e.latlng.lat, e.latlng.lng, "Punto tap");
-      showToast("Punto esatto impostato");
-    });
-
     function haversineMetersCore(lat1, lon1, lat2, lon2) {
       const R = 6371000;
       const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -2875,37 +2897,78 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+    function setCustomMapPoint(lat, lng, mode = "TAP") {
+      if (typeof lat !== "number" || typeof lng !== "number" || Number.isNaN(lat) || Number.isNaN(lng)) return;
+      const { point: nearest } = findNearestCalibratedPoint(lat, lng);
+      const originSel = document.getElementById("originSelect");
+      if (originSel && nearest) {
+        originSel.value = nearest.id;
+      }
+
+      const suffix = mode === "GPS" ? "posizione GPS" : "punto mappa";
+      activeSignalPoint = {
+        mode,
+        pointId: nearest.id,
+        label: `${nearest.code} (${suffix})`,
+        sector: nearest.sector,
+        lat,
+        lng
+      };
+
+      if (hasLeaflet) {
+        if (tapMarker) map.removeLayer(tapMarker);
+        tapMarker = L.circleMarker([lat, lng], {
+          radius: 8,
+          color: "#22c55e",
+          weight: 2.5,
+          fillColor: "#22c55e",
+          fillOpacity: 0.35
+        }).addTo(map);
+      }
+
+      const resetBtn = document.getElementById("btnResetTapPoint");
+      if (resetBtn) resetBtn.classList.remove("app-hidden");
+
+      const prefix = mode === "GPS" ? "GPS" : "Punto mappa";
+      document.getElementById("tapCoordsReadout").textContent = `${prefix}: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      updateSelectedOriginBadge();
+    }
+
+    map.on("click", (e) => {
+      setCustomMapPoint(e.latlng.lat, e.latlng.lng, "TAP");
+      showToast(`Punto mappa impostato vicino a ${activeSignalPoint.label}`);
+    });
+
+    document.getElementById("btnResetTapPoint").addEventListener("click", () => {
+      const currentId = activeSignalPoint ? activeSignalPoint.pointId : document.getElementById("originSelect").value;
+      selectPresetPoint(currentId, { panMap: false, notify: false });
+      showToast("Ripristinate coordinate esatte del civico");
+    });
+
     // Geolocalizzazione GPS reale ("La mia posizione")
     document.getElementById("btnMyLocation").addEventListener("click", () => {
       if (!navigator.geolocation) {
         showToast("Geolocalizzazione non supportata dal browser");
         return;
       }
+      if (isLocatingGps) return;
+      isLocatingGps = true;
       showToast("Rilevamento posizione GPS in corso...");
       navigator.geolocation.getCurrentPosition(
         (pos) => {
+          isLocatingGps = false;
           const { latitude, longitude } = pos.coords;
-          let nearest = null;
-          let minDist = Infinity;
-          GEO_DATASET.points.forEach((pt) => {
-            const d = haversineMetersCore(latitude, longitude, pt.lat, pt.lng);
-            if (d < minDist) {
-              minDist = d;
-              nearest = pt;
-            }
-          });
-          if (nearest && minDist <= 400) {
-            document.getElementById("originSelect").value = nearest.id;
-          }
+          const { point: nearest, distanceMeters } = findNearestCalibratedPoint(latitude, longitude);
           setCustomMapPoint(latitude, longitude, "GPS");
           map.setView([latitude, longitude], 18);
-          if (nearest && minDist <= 400) {
-            showToast(`GPS agganciato vicino a ${nearest.code} (${Math.round(minDist)}m)`);
+          if (nearest && distanceMeters <= 400) {
+            showToast(`GPS agganciato vicino a ${nearest.code} (${Math.round(distanceMeters)}m)`);
           } else {
             showToast(`Posizione GPS agganciata (${latitude.toFixed(5)}, ${longitude.toFixed(5)})`);
           }
         },
         (err) => {
+          isLocatingGps = false;
           const msg =
             err && err.code === 1
               ? "Permesso GPS negato: usa il tap sulla mappa o seleziona un civico"
@@ -2917,23 +2980,23 @@
     });
 
     function getActiveOriginData() {
-      const selId = document.getElementById("originSelect").value;
-      const pt = GEO_DATASET.points.find((p) => p.id === selId) || GEO_DATASET.points[0];
-      if (customTapCoords) {
+      if (!activeSignalPoint) {
+        const selId = document.getElementById("originSelect").value;
+        const pt = GEO_DATASET.points.find((p) => p.id === selId) || GEO_DATASET.points[0];
         return {
           originId: pt.id,
-          originLabel: `${pt.code} (punto tap/GPS)`,
+          originLabel: pt.code,
           sector: pt.sector,
-          lat: customTapCoords.lat,
-          lng: customTapCoords.lng
+          lat: pt.lat,
+          lng: pt.lng
         };
       }
       return {
-        originId: pt.id,
-        originLabel: pt.code,
-        sector: pt.sector,
-        lat: pt.lat,
-        lng: pt.lng
+        originId: activeSignalPoint.pointId,
+        originLabel: activeSignalPoint.label,
+        sector: activeSignalPoint.sector,
+        lat: activeSignalPoint.lat,
+        lng: activeSignalPoint.lng
       };
     }
 
@@ -2978,8 +3041,7 @@
         absSel.appendChild(og2);
       });
 
-      originSel.value = "m-civ-1";
-      updateSelectedOriginBadge();
+      selectPresetPoint("m-civ-1", { panMap: false, notify: false });
     }
 
     // --- DIRETRICE ---
@@ -3013,14 +3075,8 @@
     });
 
     document.getElementById("btnClearDirection").addEventListener("click", clearDirection);
-    document.getElementById("originSelect").addEventListener("change", () => {
-      customTapCoords = null;
-      if (tapMarker) {
-        map.removeLayer(tapMarker);
-        tapMarker = null;
-      }
-      document.getElementById("tapCoordsReadout").textContent = "Tap sulla mappa per impostare punto esatto";
-      updateSelectedOriginBadge();
+    document.getElementById("originSelect").addEventListener("change", (e) => {
+      selectPresetPoint(e.target.value, { panMap: false, notify: false });
     });
 
     // --- SEGNALAZIONI, RISCONTRI RAPIDI & STORICO 24H ---
@@ -3226,6 +3282,9 @@
       document.getElementById("plateInput").value = "";
       document.getElementById("notesInput").value = "";
       clearDirection();
+      if (activeSignalPoint && activeSignalPoint.mode !== "PRESET") {
+        selectPresetPoint(activeSignalPoint.pointId, { panMap: false, notify: false });
+      }
       showToast("Segnalazione pubblicata");
     });
 
@@ -3905,6 +3964,16 @@
 
     document.getElementById("visibilityFilter").addEventListener("change", (e) => {
       state.visibilityFilter = e.target.value;
+      if (
+        state.visibilityFilter !== "BOTH" &&
+        activeSignalPoint &&
+        activeSignalPoint.sector !== state.visibilityFilter
+      ) {
+        const firstInSector = GEO_DATASET.points.find((p) => p.sector === state.visibilityFilter);
+        if (firstInSector) {
+          selectPresetPoint(firstInSector.id, { panMap: false, notify: false });
+        }
+      }
       saveState();
       renderMapGeometry();
       renderReports();
@@ -3989,11 +4058,7 @@
       }
       state = createDefaultState();
       showHistory24h = false;
-      customTapCoords = null;
-      if (tapMarker) {
-        map.removeLayer(tapMarker);
-        tapMarker = null;
-      }
+      selectPresetPoint("m-civ-1", { panMap: false, notify: false });
       saveState();
       syncAllUI();
       applyZoomForVisibility();
