@@ -3068,9 +3068,11 @@ body: options.body ? JSON.stringify(options.body) : undefined,
 cache: "no-store",
 signal: ctrl.signal
 });
-} finally {
+} catch (e) {
 clearTimeout(timer);
+return { ok: false, status: 0, data: null };
 }
+clearTimeout(timer);
 let data = null;
 try {
 data = await resp.json();
