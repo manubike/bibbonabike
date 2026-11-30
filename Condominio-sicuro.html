@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Guardia Mandorlo & Casaccia v2 — Controllo Perimetrale Bibbona (LI)</title>
-  <meta name="theme-color" content="#0b0f17" />
+  <title>Guardia Mandorlo &amp; Casaccia v3 — Sicurezza Perimetrale Bibbona (LI)</title>
+  <meta name="theme-color" content="#090d14" />
 
   <!-- Leaflet CSS -->
   <link
@@ -29,11 +29,9 @@
       --accent: #38bdf8;
       --accent-soft: rgba(56, 189, 248, 0.14);
       --mandorlo: #38bdf8;
-      --mandorlo-fill: rgba(56, 189, 248, 0.14);
+      --mandorlo-fill: rgba(56, 189, 248, 0.15);
       --casaccia: #f59e0b;
-      --casaccia-fill: rgba(245, 158, 11, 0.14);
-      --bolgherese: #a855f7;
-      --bolgherese-fill: rgba(168, 85, 247, 0.07);
+      --casaccia-fill: rgba(245, 158, 11, 0.15);
       --danger: #ef4444;
       --danger-soft: rgba(239, 68, 68, 0.16);
       --warn: #f59e0b;
@@ -41,7 +39,7 @@
       --radius-lg: 14px;
       --radius-md: 10px;
       --radius-sm: 8px;
-      --shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
     }
 
     * {
@@ -65,7 +63,7 @@
       position: sticky;
       top: 0;
       z-index: 900;
-      background: rgba(9, 13, 20, 0.94);
+      background: rgba(9, 13, 20, 0.95);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
       padding: 10px 14px;
@@ -102,7 +100,7 @@
 
     .badge-version {
       font-size: 11px;
-      font-weight: 600;
+      font-weight: 700;
       color: var(--accent);
       background: var(--accent-soft);
       border: 1px solid rgba(56, 189, 248, 0.35);
@@ -114,6 +112,29 @@
       font-size: 11px;
       color: var(--text-muted);
     }
+
+    .sector-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .sector-status-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot-ok { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+    .dot-warn { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+    .dot-danger { width: 7px; height: 7px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 8px var(--danger); }
 
     .topbar-actions {
       display: flex;
@@ -131,7 +152,7 @@
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      transition: background 0.15s, border-color 0.15s;
     }
 
     .pill-select:hover, .btn:hover {
@@ -156,7 +177,7 @@
       position: relative;
       overflow: hidden;
       background: #3b0d12;
-      border: 1px solid rgba(239, 68, 68, 0.65);
+      border: 1px solid rgba(239, 68, 68, 0.7);
       color: #fecaca;
       border-radius: var(--radius-sm);
       padding: 8px 13px;
@@ -169,7 +190,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      min-width: 178px;
+      min-width: 184px;
       justify-content: center;
     }
 
@@ -179,8 +200,7 @@
       top: 0;
       bottom: 0;
       width: 0%;
-      background: rgba(239, 68, 68, 0.52);
-      transition: none;
+      background: rgba(239, 68, 68, 0.55);
       pointer-events: none;
     }
 
@@ -309,14 +329,14 @@
 
     #map {
       width: 100%;
-      height: 520px;
+      height: 540px;
       background: #0b1320;
       z-index: 1;
     }
 
     @media (max-width: 640px) {
       #map {
-        height: 410px;
+        height: 420px;
       }
     }
 
@@ -374,6 +394,7 @@
       justify-content: space-between;
       gap: 8px;
       margin-bottom: 10px;
+      flex-wrap: wrap;
     }
 
     .card-title {
@@ -415,7 +436,7 @@
 
     input[type="text"],
     input[type="date"],
-    input[type="time"],
+    input[type="datetime-local"],
     select,
     textarea {
       width: 100%;
@@ -435,7 +456,7 @@
 
     textarea {
       resize: vertical;
-      min-height: 62px;
+      min-height: 58px;
     }
 
     /* Compass 8-way grid */
@@ -454,13 +475,15 @@
       font-size: 11.5px;
       margin-bottom: 8px;
       color: var(--text-muted);
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .compass-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
-      max-width: 240px;
+      max-width: 248px;
       margin: 0 auto 8px;
     }
 
@@ -496,6 +519,7 @@
       border: 1px dashed var(--border);
       border-radius: var(--radius-sm);
       padding: 4px;
+      text-align: center;
     }
 
     .shortcuts-row {
@@ -542,7 +566,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 440px;
+      max-height: 460px;
       overflow-y: auto;
       padding-right: 2px;
     }
@@ -577,8 +601,31 @@
     }
 
     .report-meta {
-      font-size: 11px;
+      font-size: 11.5px;
       color: var(--text-muted);
+    }
+
+    .ack-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 7px;
+    }
+
+    .ack-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .ack-btn:hover {
+      color: var(--text-main);
+      border-color: var(--accent);
     }
 
     .report-actions {
@@ -602,6 +649,12 @@
     .mini-btn:hover {
       color: var(--text-main);
       border-color: var(--border-strong);
+    }
+
+    .mini-btn-danger {
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.12);
     }
 
     /* Secondary Tabs Grid */
@@ -654,6 +707,20 @@
       color: #fca5a5;
     }
 
+    .report-box-pre {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      max-height: 220px;
+      overflow-y: auto;
+      margin-top: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
     .toast {
       position: fixed;
       bottom: 16px;
@@ -688,20 +755,24 @@
       <div>
         <div class="brand-title">
           Guardia Mandorlo &amp; Casaccia
-          <span class="badge-version">v2.0 GIS</span>
+          <span class="badge-version">v3.0 RISTRETTA</span>
         </div>
-        <div class="brand-sub">Bibbona (LI) · Perimetro Via Bolgherese &amp; Vie Collegate</div>
+        <div class="brand-sub">Bibbona (LI) · Solo Abitazioni &amp; Varchi Adiacenti Mandorlo / Casaccia</div>
       </div>
+    </div>
+
+    <div class="sector-pills" id="sectorAlertPills">
+      <span class="sector-status-pill" id="pillMandorlo"><i class="dot-ok"></i> Mandorlo: Verde</span>
+      <span class="sector-status-pill" id="pillCasaccia"><i class="dot-ok"></i> Casaccia: Verde</span>
     </div>
 
     <div class="topbar-actions">
       <select id="myComplexSelect" class="pill-select" title="Seleziona il tuo complesso di appartenenza">
         <option value="MANDORLO">Il mio complesso: Via del Mandorlo</option>
         <option value="CASACCIA">Il mio complesso: Via della Casaccia</option>
-        <option value="COLLEGATE">Il mio complesso: Vie Collegate (Bolgherese)</option>
       </select>
 
-      <button type="button" class="btn btn-accent" id="btnExportReport">Esporta JSON / Report FFOO</button>
+      <button type="button" class="btn btn-accent" id="btnExportJson">Esporta JSON</button>
       <button type="button" class="btn btn-danger-soft" id="btnResetDemo">Reset Demo</button>
 
       <button type="button" class="alarm-hold-btn" id="alarmHoldBtn" title="Tieni premuto per 2 secondi per attivare l'allarme perimetrale">
@@ -713,7 +784,7 @@
 
   <!-- Active Alarm Banner -->
   <div class="alarm-banner" id="alarmBanner">
-    <span id="alarmBannerText">ALLARME PERIMETRO ATTIVO — Notifica locale registrata nella Scatola Nera.</span>
+    <span id="alarmBannerText">ALLARME PERIMETRO ATTIVO</span>
     <button type="button" class="mini-btn" id="btnStopAlarm">Disattiva Allarme</button>
   </div>
 
@@ -730,11 +801,11 @@
     <section id="mapTab" class="tab-panel active">
       <div class="map-toolbar">
         <div class="toolbar-group">
-          <span class="toolbar-label">Visibilità Settori:</span>
+          <span class="toolbar-label">Visibilità Perimetro:</span>
           <select id="visibilityFilter" class="pill-select">
             <option value="BOTH">Mostra entrambi (Mandorlo + Casaccia)</option>
-            <option value="MY_COMPLEX">Solo il mio complesso</option>
-            <option value="BOLGHERESE_EXT">Estesa: Mandorlo + Casaccia + Vie Collegate (Via Bolgherese)</option>
+            <option value="MANDORLO">Solo Via del Mandorlo</option>
+            <option value="CASACCIA">Solo Via della Casaccia</option>
           </select>
         </div>
 
@@ -744,7 +815,7 @@
             <option value="osm">Stradale (OpenStreetMap)</option>
             <option value="satellite">Satellitare (Esri World Imagery)</option>
           </select>
-          <button type="button" class="btn" id="btnFitBounds">Centra Perimetro</button>
+          <button type="button" class="btn" id="btnFitBounds">Zoom Abitazioni (18–19)</button>
         </div>
       </div>
 
@@ -756,7 +827,6 @@
             <div class="legend-row">
               <span class="legend-item"><i class="swatch" style="background:#38bdf8;"></i> Via del Mandorlo</span>
               <span class="legend-item"><i class="swatch" style="background:#f59e0b;"></i> Via della Casaccia</span>
-              <span class="legend-item"><i class="swatch" style="background:#a855f7;"></i> Vie Collegate / Via Bolgherese</span>
               <span class="legend-item"><i class="swatch" style="background:#ef4444;"></i> Direttrice / Segnalazione</span>
             </div>
             <span id="tapCoordsReadout">Tap sulla mappa per impostare punto esatto</span>
@@ -768,16 +838,16 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <h2 class="card-title">Nuova Segnalazione Rapida</h2>
-                <div class="card-sub">Seleziona civico/varco o tocca la mappa · Imposta direttrice con freccia</div>
+                <h2 class="card-title">Nuova Segnalazione Rapida (15s)</h2>
+                <div class="card-sub">Clicca un civico su mappa o tocca il punto esatto · Direttrice con TTL</div>
               </div>
-              <span class="tag tag-ok" id="selectedOriginBadge">Origine: Civico 1 - Via del Mandorlo</span>
+              <span class="tag tag-ok" id="selectedOriginBadge">Civico 1 - Via del Mandorlo</span>
             </div>
 
             <form id="reportForm">
               <div class="form-grid">
                 <div class="field">
-                  <label for="originSelect">Lotto, Civico o Varco di riferimento</label>
+                  <label for="originSelect">Abitazione, Civico o Varco Adiacente</label>
                   <select id="originSelect"></select>
                 </div>
 
@@ -796,17 +866,27 @@
                   <label for="categorySelect">Tipologia Avvistamento</label>
                   <select id="categorySelect">
                     <option value="Veicolo non censito">Veicolo non censito</option>
-                    <option value="Persona a piedi / estraneo">Persona a piedi / estraneo</option>
-                    <option value="Furgone / ricognizione lenta">Furgone / ricognizione lenta</option>
-                    <option value="Varco o cancello aperto">Varco o cancello aperto</option>
-                    <option value="Droni / luci notturne / macchia">Droni / luci notturne / macchia</option>
+                    <option value="Persona estranea presso abitazione">Persona estranea presso abitazione</option>
+                    <option value="Furgone / sosta sospetta">Furgone / sosta sospetta</option>
+                    <option value="Cancello / varco giardino aperto">Cancello / varco giardino aperto</option>
+                    <option value="Luci / rumori retro giardino-macchia">Luci / rumori retro giardino-macchia</option>
                   </select>
                 </div>
 
                 <div class="field">
-                  <label for="plateInput">Targa / Colore / Segni distintivi</label>
-                  <input type="text" id="plateInput" placeholder="Es. Targa parziale, furgone grigio, zaino..." />
+                  <label for="ttlSelect">Durata Freccia &amp; Avviso (TTL)</label>
+                  <select id="ttlSelect">
+                    <option value="30">30 minuti</option>
+                    <option value="60" selected>60 minuti</option>
+                    <option value="120">120 minuti</option>
+                    <option value="360">6 ore</option>
+                  </select>
                 </div>
+              </div>
+
+              <div class="field">
+                <label for="plateInput">Targa / Colore / Descrizione Rapida</label>
+                <input type="text" id="plateInput" placeholder="Es. Auto scura, targa parziale, cappuccio..." />
               </div>
 
               <!-- Rosa dei Venti 8 Direzioni + Scorciatoie Locali -->
@@ -831,17 +911,17 @@
                 </div>
 
                 <div class="shortcuts-row">
-                  <button type="button" class="chip-btn" data-deg="255" data-label="Verso Via Bolgherese / SP">Verso Via Bolgherese / SP</button>
-                  <button type="button" class="chip-btn" data-deg="45" data-label="Verso Macchia / Campagna">Verso Macchia / Campagna</button>
-                  <button type="button" class="chip-btn" data-deg="135" data-label="Verso Centro Bibbona">Verso Centro Bibbona</button>
-                  <button type="button" class="chip-btn" data-deg="210" data-label="Verso Cancello Principale">Verso Cancello Principale</button>
-                  <button type="button" class="chip-btn" id="btnClearDirection">Azzera direzione</button>
+                  <button type="button" class="chip-btn" data-deg="270" data-label="Verso ingresso Via del Mandorlo">Verso ingresso Via del Mandorlo</button>
+                  <button type="button" class="chip-btn" data-deg="180" data-label="Verso ingresso Via della Casaccia">Verso ingresso Via della Casaccia</button>
+                  <button type="button" class="chip-btn" data-deg="45" data-label="Verso retro giardini / macchia">Verso retro giardini / macchia</button>
+                  <button type="button" class="chip-btn" data-deg="135" data-label="Verso viale interno / uscita">Verso viale interno / uscita</button>
+                  <button type="button" class="chip-btn" id="btnClearDirection">Azzera</button>
                 </div>
               </div>
 
               <div class="field">
-                <label for="notesInput">Note operative / Orario / Dinamica</label>
-                <textarea id="notesInput" placeholder="Descrivi direzione, velocità, comportamento o varco attraversato..."></textarea>
+                <label for="notesInput">Note operative</label>
+                <textarea id="notesInput" placeholder="Dettagli utili per i vicini e per il report 112/Carabinieri..."></textarea>
               </div>
 
               <button type="submit" class="btn-primary">Pubblica Segnalazione &amp; Traccia Freccia</button>
@@ -851,10 +931,10 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <h2 class="card-title">Segnalazioni Attive</h2>
-                <div class="card-sub" id="reportsCountLabel">0 segnalazioni registrate</div>
+                <h2 class="card-title">Segnalazioni Attive (Entro TTL)</h2>
+                <div class="card-sub" id="reportsCountLabel">0 segnalazioni attive</div>
               </div>
-              <button type="button" class="mini-btn" id="btnClearDirectionsOverlay">Nascondi Frecce</button>
+              <button type="button" class="mini-btn" id="btnToggleArrows">Nascondi Frecce</button>
             </div>
             <div class="report-list" id="reportList"></div>
           </div>
@@ -866,39 +946,39 @@
     <section id="custodiTab" class="tab-panel">
       <div class="two-col">
         <div class="card">
-          <h2 class="card-title">Registro Assenze &amp; Presidi di Vigilanza</h2>
-          <p class="card-sub">Segnala l'assenza dal lotto/civico e il custode o vicino referente incaricato del controllo visivo.</p>
+          <h2 class="card-title">Registro Assenze &amp; Custodi Vicini (Privacy Blindata)</h2>
+          <p class="card-sub">Riservato ai residenti e custodi delle abitazioni di Via del Mandorlo e Via della Casaccia.</p>
 
           <form id="absenceForm" style="margin-top:10px;">
             <div class="field">
-              <label for="absUnitSelect">Civico / Lotto in assenza</label>
+              <label for="absUnitSelect">Abitazione / Civico in assenza</label>
               <select id="absUnitSelect"></select>
             </div>
             <div class="form-grid">
               <div class="field">
-                <label for="absFrom">Dal</label>
-                <input type="date" id="absFrom" required />
+                <label for="absFrom">Partenza</label>
+                <input type="datetime-local" id="absFrom" required />
               </div>
               <div class="field">
-                <label for="absTo">Al</label>
-                <input type="date" id="absTo" required />
+                <label for="absTo">Rientro previsto (Scadenza)</label>
+                <input type="datetime-local" id="absTo" required />
               </div>
             </div>
             <div class="field">
-              <label for="absCustodian">Custode / Referente di fiducia</label>
-              <input type="text" id="absCustodian" placeholder="Es. Marco R. (Civico 4) / Custode Turno Mattina" required />
+              <label for="absCustodian">Custode / Vicino referente</label>
+              <input type="text" id="absCustodian" placeholder="Es. Marco R. (Civico 3 Mandorlo)" required />
             </div>
             <div class="field">
-              <label for="absNote">Note accessi / mezzi autorizzati / luci</label>
-              <input type="text" id="absNote" placeholder="Es. Auto grigia in cortile, timer luci esterno attivo" />
+              <label for="absPrivateNote">Note riservate Custodi (chiavi, contatori, luci timer)</label>
+              <input type="text" id="absPrivateNote" placeholder="Es. Chiave di riserva in cassaforte giardino, contatore acqua lato nord" />
             </div>
-            <button type="submit" class="btn-primary">Registra Avviso di Assenza</button>
+            <button type="submit" class="btn-primary">Registra Assenza &amp; Presidio</button>
           </form>
         </div>
 
         <div class="card">
-          <h2 class="card-title">Assenze &amp; Custodi Attivi</h2>
-          <p class="card-sub">Elenco sincronizzato in localStorage per coordinamento perimetrale.</p>
+          <h2 class="card-title">Abitazioni Monitorate &amp; Scadenze</h2>
+          <p class="card-sub">Usa "Allerta Casa Vuota" per attivare immediatamente l'allarme perimetrale sul civico indicato.</p>
           <div class="list-stack" id="absenceList"></div>
         </div>
       </div>
@@ -908,15 +988,23 @@
     <section id="blackboxTab" class="tab-panel">
       <div class="two-col">
         <div class="card">
-          <h2 class="card-title">Scatola Nera (Log Immutabile Eventi)</h2>
-          <p class="card-sub">Registra allarmi perimetrali, segnalazioni, cambi di stato e verifiche telecamere.</p>
-          <div class="list-stack" id="blackboxList" style="max-height:460px;overflow-y:auto;"></div>
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Report Cronologico Forze dell'Ordine (112 / CC)</h2>
+              <div class="card-sub">Include coordinate GPS a 5 decimali, civico, orario, conferme, direttrice e telecamere opt-in adiacenti.</div>
+            </div>
+            <button type="button" class="btn btn-accent" id="btnCopyFfooReport">Copia Report Testo</button>
+          </div>
+          <div class="report-box-pre" id="ffooReportPreview"></div>
+
+          <h3 class="card-title" style="margin-top:14px;">Scatola Nera Eventi</h3>
+          <div class="list-stack" id="blackboxList" style="max-height:290px;overflow-y:auto;"></div>
         </div>
 
         <div class="card">
-          <h2 class="card-title">Nodi Telecamere &amp; Punti di Controllo</h2>
-          <p class="card-sub">Stato operativo dei varchi principali tra Via del Mandorlo, Via della Casaccia e Via Bolgherese.</p>
-          <div class="list-stack" id="cameraList"></div>
+          <h2 class="card-title">Telecamere Private Dichiarate (Opt-In · Nessun Flusso Video)</h2>
+          <p class="card-sub">Elenco opt-in delle sole abitazioni adiacenti con telecamere perimetrali dichiarate a supporto di riscontri orari.</p>
+          <div class="list-stack" id="cameraOptInList"></div>
         </div>
       </div>
     </section>
@@ -925,7 +1013,7 @@
     <section id="rulesTab" class="tab-panel">
       <div class="two-col">
         <div class="card">
-          <h2 class="card-title">Numeri Utili &amp; Emergenza (Bibbona / Val di Cecina)</h2>
+          <h2 class="card-title">Numeri Utili &amp; Emergenza (Bibbona · LI)</h2>
           <div class="list-stack">
             <div class="info-row">
               <div>
@@ -937,21 +1025,21 @@
             <div class="info-row">
               <div>
                 <strong>Carabinieri — Stazione di Bibbona (LI)</strong>
-                <div class="card-sub">Presidio territoriale per segnalazioni e riscontri operativi</div>
+                <div class="card-sub">Riscontro territoriale segnalazioni anti-furto e perimetrali</div>
               </div>
               <span class="tag">0586 600018</span>
             </div>
             <div class="info-row">
               <div>
-                <strong>Polizia Municipale / Locale — Comune di Bibbona</strong>
-                <div class="card-sub">Viabilità rurale, accessi, ordinanze e controllo del territorio</div>
+                <strong>Polizia Locale — Comune di Bibbona</strong>
+                <div class="card-sub">Accessi, viabilità locale e controllo del territorio</div>
               </div>
               <span class="tag">0586 672211</span>
             </div>
             <div class="info-row">
               <div>
-                <strong>Vigili del Fuoco — Emergenze</strong>
-                <div class="card-sub">Incendi macchia/sterpaglie, dissesti, soccorso tecnico urgente</div>
+                <strong>Vigili del Fuoco</strong>
+                <div class="card-sub">Emergenze tecniche e incendi macchia/giardini adiacenti</div>
               </div>
               <span class="tag tag-warn">115</span>
             </div>
@@ -959,30 +1047,30 @@
         </div>
 
         <div class="card">
-          <h2 class="card-title">Protocollo Sicurezza Partecipata</h2>
+          <h2 class="card-title">Regole Operative del Perimetro Ristretto</h2>
           <div class="list-stack">
             <div class="info-row">
               <div>
-                <strong>1. Osservazione &amp; Non Confronto</strong>
-                <div class="card-sub">Osserva da distanza sicura senza affrontare direttamente persone o veicoli sospetti; annota orario, targa parziale e direttrice.</div>
+                <strong>1. Solo Abitazioni e Varchi Adiacenti</strong>
+                <div class="card-sub">Il perimetro è focalizzato esclusivamente sulle villette, accessi, giardini e confini diretti di Via del Mandorlo e Via della Casaccia.</div>
               </div>
             </div>
             <div class="info-row">
               <div>
-                <strong>2. Direttrice Precisa su Mappa</strong>
-                <div class="card-sub">Indica sempre la direzione reale di movimento (8 venti o raccordo verso Via Bolgherese / macchia / centro) per facilitare il tracciamento.</div>
+                <strong>2. Zero Confronto Diretto</strong>
+                <div class="card-sub">Non affrontare mai persone o mezzi sospetti; registra orario, civico, direttrice e aggiorna i riscontri rapidi.</div>
               </div>
             </div>
             <div class="info-row">
               <div>
-                <strong>3. Allarme Perimetrale (2 Secondi)</strong>
-                <div class="card-sub">Usa il pulsante di allarme con pressione prolungata di 2 secondi solo per eventi critici o effrazioni confermate, poi contatta il 112.</div>
+                <strong>3. Allarme Perimetrale (2s) &amp; Casa Vuota</strong>
+                <div class="card-sub">L'allarme a pressione di 2 secondi o "Allerta Casa Vuota" segnala criticità immediata sul settore e va accompagnato dalla chiamata al 112 in caso di intrusione.</div>
               </div>
             </div>
             <div class="info-row">
               <div>
-                <strong>4. Privacy &amp; Tutela Dati</strong>
-                <div class="card-sub">I dati restano salvati in locale nel browser (`localStorage`) ed esportabili in JSON/Report per le Forze dell'Ordine.</div>
+                <strong>4. Privacy Blindata &amp; Opt-In</strong>
+                <div class="card-sub">I dati restano in `localStorage` sul dispositivo; le note custodi e l'elenco telecamere opt-in non espongono mai flussi video.</div>
               </div>
             </div>
           </div>
@@ -1003,103 +1091,74 @@
   <script>
     /**
      * =========================================================================
-     * DATASET GEOGRAFICO REALE — BIBBONA (LI)
-     * Settori:
-     *   - MANDORLO: Complesso / Via del Mandorlo (Bibbona, LI)
-     *   - CASACCIA: Complesso / Via della Casaccia (Bibbona, LI)
-     *   - COLLEGATE / BOLGHERESE: Vie collegate entro il perimetro di Via Bolgherese
+     * DATASET PERIMETRALE RISTRETTO — BIBBONA (LI)
+     * Esclusivamente:
+     *   1. Via del Mandorlo (ancora verificata civico 1: 43.27092, 10.59462)
+     *   2. Via della Casaccia (ancora verificata: 43.26740, 10.59520)
+     *   3. Abitazioni/villette adiacenti, accessi carrabili/pedonali e confini
+     *      posteriori di giardino/macchia immediatamente contigui.
      *
-     * Nota metodologica:
-     *   - Le coordinate con 5+ decimali sono ancorate all'area di Bibbona (LI) e ai
-     *     raccordi stradali/residenziali verso Via Bolgherese / SP329.
-     *   - I civici intermedi non esposti come pin singoli pubblici sono interpolati
-     *     lungo il tracciato dell'asse stradale e marcati con `interpolated: true`
-     *     per chiarezza tecnica nel dataset.
+     * I civici intermedi lungo i due assi stradali sono interpolati con
+     * precisione locale attorno alle ancore verificate e marcati con
+     * `interpolated: true` per trasparenza GIS.
      * =========================================================================
      */
     const GEO_DATASET = {
       sectors: {
         MANDORLO: {
           id: "MANDORLO",
-          label: "Complesso / Via del Mandorlo",
+          label: "Micro-Perimetro Via del Mandorlo (Abitazioni Adiacenti)",
           color: "#38bdf8",
           fillColor: "#38bdf8",
+          center: [43.27082, 10.59485],
+          zoom: 18,
           polygon: [
-            [43.27115, 10.59120],
-            [43.27145, 10.59680],
-            [43.26860, 10.59745],
-            [43.26815, 10.59180]
+            [43.27125, 10.59415],
+            [43.27132, 10.59555],
+            [43.27038, 10.59568],
+            [43.27032, 10.59425]
           ]
         },
         CASACCIA: {
           id: "CASACCIA",
-          label: "Complesso / Via della Casaccia",
+          label: "Micro-Perimetro Via della Casaccia (Abitazioni Adiacenti)",
           color: "#f59e0b",
           fillColor: "#f59e0b",
+          center: [43.26740, 10.59520],
+          zoom: 18,
           polygon: [
-            [43.26140, 10.59240],
-            [43.26180, 10.59890],
-            [43.25720, 10.59960],
-            [43.25680, 10.59310]
-          ]
-        },
-        BOLGHERESE_PERIMETER: {
-          id: "BOLGHERESE_PERIMETER",
-          label: "Perimetro Vie Collegate (Entro Via Bolgherese)",
-          color: "#a855f7",
-          fillColor: "#a855f7",
-          polygon: [
-            [43.27240, 10.58850],
-            [43.27260, 10.60120],
-            [43.25365, 10.59970],
-            [43.25420, 10.58920]
+            [43.26788, 10.59455],
+            [43.26795, 10.59592],
+            [43.26692, 10.59602],
+            [43.26685, 10.59462]
           ]
         }
       },
 
-      // Elenco civici, varchi, incroci e vie collegate entro Via Bolgherese
       points: [
-        // --- VIA DEL MANDORLO (Bibbona, LI) ---
-        { id: "m-varco-1", code: "Varco Nord - Via del Mandorlo", sector: "MANDORLO", road: "Via del Mandorlo", type: "Varco Principale", lat: 43.27092, lng: 10.59215, interpolated: false },
-        { id: "m-civ-1", code: "Civico 1 - Via del Mandorlo", sector: "MANDORLO", road: "Via del Mandorlo", type: "Civico Residenziale", lat: 43.27065, lng: 10.59290, interpolated: false },
-        { id: "m-civ-2", code: "Civico 2 - Via del Mandorlo", sector: "MANDORLO", road: "Via del Mandorlo", type: "Civico Residenziale", lat: 43.27042, lng: 10.59365, interpolated: true },
-        { id: "m-civ-3", code: "Civico 3 - Via del Mandorlo", sector: "MANDORLO", road: "Via del Mandorlo", type: "Civico Residenziale", lat: 43.27015, lng: 10.59440, interpolated: true },
-        { id: "m-civ-4", code: "Civico 4 - Via del Mandorlo", sector: "MANDORLO", road: "Via del Mandorlo", type: "Civico Residenziale", lat: 43.26988, lng: 10.59515, interpolated: true },
-        { id: "m-civ-21b", code: "Civico 21B - Via del Mandorlo", sector: "MANDORLO", road: "Via del Mandorlo", type: "Civico Residenziale", lat: 43.26955, lng: 10.59595, interpolated: false },
-        { id: "m-civ-22", code: "Civico 22 - Via del Mandorlo", sector: "MANDORLO", road: "Via del Mandorlo", type: "Civico Residenziale", lat: 43.26925, lng: 10.59665, interpolated: false },
-        { id: "m-conf-macchia", code: "Confine Est / Macchia - Via del Mandorlo", sector: "MANDORLO", road: "Via del Mandorlo", type: "Punto Buio / Confine", lat: 43.26885, lng: 10.59725, interpolated: true },
+        // --- VIA DEL MANDORLO (Ancora Civico 1: 43.27092, 10.59462) ---
+        { id: "m-varco-ing", code: "Ingresso Via del Mandorlo", sector: "MANDORLO", road: "Via del Mandorlo", type: "Varco Carrabile/Pedonale", lat: 43.27105, lng: 10.59428, interpolated: true, optInCamera: "CAM-M1 · Ingresso Principale (Opt-In)" },
+        { id: "m-civ-1", code: "Civico 1 - Via del Mandorlo", sector: "MANDORLO", road: "Via del Mandorlo", type: "Villetta / Civico Ancora", lat: 43.27092, lng: 10.59462, interpolated: false, optInCamera: "CAM-M2 · Cortile & Passo Carrabile (Opt-In)" },
+        { id: "m-civ-2", code: "Civico 2 - Via del Mandorlo", sector: "MANDORLO", road: "Via del Mandorlo", type: "Villetta Adiacente", lat: 43.27084, lng: 10.59488, interpolated: true, optInCamera: null },
+        { id: "m-civ-3", code: "Civico 3 - Via del Mandorlo", sector: "MANDORLO", road: "Via del Mandorlo", type: "Villetta Adiacente", lat: 43.27075, lng: 10.59514, interpolated: true, optInCamera: "CAM-M3 · Lato Giardino Est (Opt-In)" },
+        { id: "m-civ-4", code: "Civico 4 - Via del Mandorlo", sector: "MANDORLO", road: "Via del Mandorlo", type: "Villetta Adiacente", lat: 43.27065, lng: 10.59538, interpolated: true, optInCamera: null },
+        { id: "m-retro-giard", code: "Confine Retro Giardini / Macchia - Mandorlo", sector: "MANDORLO", road: "Via del Mandorlo", type: "Confine Giardino / Macchia", lat: 43.27048, lng: 10.59552, interpolated: true, optInCamera: null },
 
-        // --- VIA DELLA CASACCIA (Bibbona, LI) ---
-        { id: "c-varco-n", code: "Accesso Nord - Via della Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Accesso Carrabile", lat: 43.26105, lng: 10.59410, interpolated: true },
-        { id: "c-civ-2", code: "Civico 2 - Via della Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Civico Residenziale", lat: 43.26045, lng: 10.59485, interpolated: true },
-        { id: "c-civ-8", code: "Civico 8 - Via della Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Civico Residenziale", lat: 43.25975, lng: 10.59560, interpolated: true },
-        { id: "c-civ-14", code: "Civico 14 - Via della Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Civico Residenziale", lat: 43.25905, lng: 10.59635, interpolated: true },
-        { id: "c-civ-21", code: "Civico 21 - Via della Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Civico Residenziale", lat: 43.25835, lng: 10.59710, interpolated: true },
-        { id: "c-civ-29", code: "Civico 29 - Via della Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Civico Residenziale", lat: 43.25765, lng: 10.59790, interpolated: false },
-        { id: "c-varco-s", code: "Varco Sud / Raccordo - Via della Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Varco Perimetrale", lat: 43.25705, lng: 10.59855, interpolated: true },
-
-        // --- VIE COLLEGATE ENTRO IL PERIMETRO DI VIA BOLGHERESE ---
-        { id: "v-bolgh-s", code: "Raccordo Via Bolgherese (Sud)", sector: "COLLEGATE", road: "Via Bolgherese", type: "Asse Perimetrale", lat: 43.25365, lng: 10.59970, interpolated: false },
-        { id: "v-bolgh-c", code: "Intersezione Via Bolgherese / Casaccia", sector: "COLLEGATE", road: "Via Bolgherese", type: "Incrocio Chiave", lat: 43.25903, lng: 10.59495, interpolated: false },
-        { id: "v-bolgh-n", code: "Raccordo Via Bolgherese (Nord)", sector: "COLLEGATE", road: "Via Bolgherese", type: "Asse Perimetrale", lat: 43.27180, lng: 10.59020, interpolated: true },
-        { id: "v-pod-1", code: "Civico 4 - Strada Vicinale di Collegamento Est", sector: "COLLEGATE", road: "Strada di Collegamento Est", type: "Civico / Via Collegata", lat: 43.26540, lng: 10.59780, interpolated: true },
-        { id: "v-pod-2", code: "Civico 11 - Diramazione Campagna / Casaccia", sector: "COLLEGATE", road: "Diramazione Casaccia", type: "Civico / Via Collegata", lat: 43.26310, lng: 10.59540, interpolated: true },
-        { id: "v-pod-3", code: "Civico 7 - Traversa Interna Verso Bolgherese", sector: "COLLEGATE", road: "Traversa Interna", type: "Civico / Via Collegata", lat: 43.25610, lng: 10.59380, interpolated: true }
+        // --- VIA DELLA CASACCIA (Ancora: 43.26740, 10.59520) ---
+        { id: "c-varco-ing", code: "Ingresso Via della Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Varco Carrabile/Pedonale", lat: 43.26776, lng: 10.59485, interpolated: true, optInCamera: "CAM-C1 · Varco Accesso Casaccia (Opt-In)" },
+        { id: "c-civ-1", code: "Civico 1 - Via della Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Villetta Adiacente", lat: 43.26758, lng: 10.59502, interpolated: true, optInCamera: null },
+        { id: "c-civ-2", code: "Civico 2 - Via della Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Villetta / Civico Ancora", lat: 43.26740, lng: 10.59520, interpolated: false, optInCamera: "CAM-C2 · Resede & Cancello (Opt-In)" },
+        { id: "c-civ-3", code: "Civico 3 - Via della Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Villetta Adiacente", lat: 43.26722, lng: 10.59538, interpolated: true, optInCamera: null },
+        { id: "c-civ-4", code: "Civico 4 - Via della Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Villetta Adiacente", lat: 43.26706, lng: 10.59556, interpolated: true, optInCamera: "CAM-C3 · Lato Sud / Siepe (Opt-In)" },
+        { id: "c-retro-giard", code: "Confine Retro Giardini / Macchia - Casaccia", sector: "CASACCIA", road: "Via della Casaccia", type: "Confine Giardino / Macchia", lat: 43.26696, lng: 10.59582, interpolated: true, optInCamera: null }
       ]
     };
 
-    const CAMERAS_DATA = [
-      { id: "CAM-01", name: "Varco Nord Via del Mandorlo", sector: "MANDORLO", status: "Attiva · IR Notturno", lastCheck: "Oggi 09:40" },
-      { id: "CAM-02", name: "Pallaia / Confine Macchia Est", sector: "MANDORLO", status: "Attiva · Rilevamento Movimento", lastCheck: "Oggi 09:15" },
-      { id: "CAM-03", name: "Ingresso Via della Casaccia", sector: "CASACCIA", status: "Attiva · LPR / Varco", lastCheck: "Oggi 10:02" },
-      { id: "CAM-04", name: "Raccordo Via Bolgherese", sector: "COLLEGATE", status: "Manutenzione / Verifica UPS", lastCheck: "Ieri 21:10" }
-    ];
-
-    const STORAGE_KEY = "guardia_mandorlo_casaccia_v2_state";
+    const STORAGE_KEY = "guardia_mandorlo_casaccia_v3_state";
 
     function createDefaultState() {
-      const now = new Date();
-      const hhmm = now.toTimeString().slice(0, 5);
+      const now = Date.now();
+      const hhmm = new Date(now).toTimeString().slice(0, 5);
       return {
         myComplex: "MANDORLO",
         visibilityFilter: "BOTH",
@@ -1108,56 +1167,97 @@
         alarmMessage: "",
         reports: [
           {
-            id: "rep-demo-1",
-            originId: "c-civ-29",
-            originLabel: "Civico 29 - Via della Casaccia",
-            sector: "CASACCIA",
-            lat: 43.25765,
-            lng: 10.59790,
-            category: "Veicolo non censito",
-            severity: "attenzione",
-            plate: "Furgone bianco · targa parziale XX-412",
-            directionDeg: 255,
-            directionLabel: "Verso Via Bolgherese / SP (255°)",
-            notes: "Passaggio a bassa velocità lungo Via della Casaccia in direzione Via Bolgherese.",
-            time: hhmm,
-            showArrow: true
-          },
-          {
-            id: "rep-demo-2",
+            id: "rep-v3-1",
             originId: "m-civ-1",
             originLabel: "Civico 1 - Via del Mandorlo",
             sector: "MANDORLO",
-            lat: 43.27065,
-            lng: 10.59290,
-            category: "Persona a piedi / estraneo",
-            severity: "info",
-            plate: "Zaino scuro",
+            lat: 43.27092,
+            lng: 10.59462,
+            category: "Veicolo non censito",
+            severity: "attenzione",
+            plate: "Berlina grigia · sosta breve sul passo",
             directionDeg: 45,
-            directionLabel: "NE (45°) · Verso Macchia / Campagna",
-            notes: "Avvistamento nei pressi del civico 1 con direzione verso la macchia.",
+            directionLabel: "NE (45°) · Verso retro giardini / macchia",
+            notes: "Rilevato passaggio lento vicino alle villette adiacenti.",
+            createdAt: now,
+            expiresAt: now + 60 * 60 * 1000,
             time: hhmm,
-            showArrow: true
+            showArrow: true,
+            acks: {
+              confirmed: 1,
+              lightsOn: 0,
+              called112: 0,
+              resolved: 0,
+              falseAlarm: 0
+            }
           }
         ],
         absences: [
           {
-            id: "abs-1",
-            unitLabel: "Civico 21B - Via del Mandorlo",
-            from: "2026-11-28",
-            to: "2026-12-04",
-            custodian: "Lorenzo B. (Civico 22)",
-            note: "Controllo quotidiano cancello e cassette postali"
+            id: "abs-v3-1",
+            unitLabel: "Civico 3 - Via del Mandorlo",
+            sector: "MANDORLO",
+            from: "2026-11-30T08:00",
+            to: "2026-12-03T20:00",
+            custodian: "Paolo M. (Civico 2 - Via del Mandorlo)",
+            privateNote: "Luci cortile automatiche al tramonto; cane/allarme perimetrale attivo; chiave di riserva custodita dal vicino."
           }
         ],
         blackbox: [
           {
-            id: "bb-1",
-            ts: new Date().toLocaleString("it-IT"),
+            id: "bb-v3-1",
+            ts: new Date(now).toLocaleString("it-IT"),
             type: "SISTEMA",
-            text: "Inizializzato dataset GIS Mandorlo, Casaccia e Vie Collegate entro Via Bolgherese (Bibbona, LI)."
+            text: "Avviata Guardia v3.0 con perimetro ristretto alle sole abitazioni e varchi di Via del Mandorlo e Via della Casaccia (Bibbona, LI)."
           }
         ]
+      };
+    }
+
+    function sanitizeState(rawObj) {
+      const def = createDefaultState();
+      if (!rawObj || typeof rawObj !== "object") return def;
+
+      const validComplex = ["MANDORLO", "CASACCIA"].includes(rawObj.myComplex) ? rawObj.myComplex : def.myComplex;
+      const validVis = ["BOTH", "MANDORLO", "CASACCIA"].includes(rawObj.visibilityFilter) ? rawObj.visibilityFilter : def.visibilityFilter;
+      const validLayer = ["osm", "satellite"].includes(rawObj.mapLayer) ? rawObj.mapLayer : def.mapLayer;
+
+      const cleanReports = Array.isArray(rawObj.reports)
+        ? rawObj.reports.filter((r) => {
+            if (!r || typeof r !== "object") return false;
+            if (typeof r.lat !== "number" || typeof r.lng !== "number" || Number.isNaN(r.lat) || Number.isNaN(r.lng)) return false;
+            if (!["MANDORLO", "CASACCIA"].includes(r.sector)) return false;
+            if (typeof r.expiresAt === "number" && Date.now() > r.expiresAt) return false;
+            return true;
+          }).map((r) => ({
+            ...r,
+            acks: {
+              confirmed: Number(r.acks?.confirmed) || 0,
+              lightsOn: Number(r.acks?.lightsOn) || 0,
+              called112: Number(r.acks?.called112) || 0,
+              resolved: Number(r.acks?.resolved) || 0,
+              falseAlarm: Number(r.acks?.falseAlarm) || 0
+            }
+          }))
+        : def.reports;
+
+      const cleanAbsences = Array.isArray(rawObj.absences)
+        ? rawObj.absences.filter((a) => a && typeof a === "object" && a.unitLabel)
+        : def.absences;
+
+      const cleanBlackbox = Array.isArray(rawObj.blackbox)
+        ? rawObj.blackbox.filter((b) => b && typeof b === "object" && b.text)
+        : def.blackbox;
+
+      return {
+        myComplex: validComplex,
+        visibilityFilter: validVis,
+        mapLayer: validLayer,
+        alarmActive: Boolean(rawObj.alarmActive),
+        alarmMessage: typeof rawObj.alarmMessage === "string" ? rawObj.alarmMessage : "",
+        reports: cleanReports,
+        absences: cleanAbsences,
+        blackbox: cleanBlackbox
       };
     }
 
@@ -1165,15 +1265,7 @@
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return createDefaultState();
-        const parsed = JSON.parse(raw);
-        const def = createDefaultState();
-        return {
-          ...def,
-          ...parsed,
-          reports: Array.isArray(parsed.reports) ? parsed.reports : def.reports,
-          absences: Array.isArray(parsed.absences) ? parsed.absences : def.absences,
-          blackbox: Array.isArray(parsed.blackbox) ? parsed.blackbox : def.blackbox
-        };
+        return sanitizeState(JSON.parse(raw));
       } catch (err) {
         return createDefaultState();
       }
@@ -1189,7 +1281,16 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
-        // Ignora quote storage piene
+        // Ignora errori di quota storage
+      }
+    }
+
+    function pruneExpiredReports() {
+      const now = Date.now();
+      const before = state.reports.length;
+      state.reports = state.reports.filter((r) => !r.expiresAt || r.expiresAt > now);
+      if (state.reports.length !== before) {
+        saveState();
       }
     }
 
@@ -1200,9 +1301,9 @@
         type,
         text
       });
-      if (state.blackbox.length > 150) state.blackbox.length = 150;
+      if (state.blackbox.length > 200) state.blackbox.length = 200;
       saveState();
-      renderBlackbox();
+      renderBlackboxAndFfooReport();
     }
 
     function showToast(msg) {
@@ -1211,6 +1312,34 @@
       el.classList.add("show");
       clearTimeout(showToast._t);
       showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function computeSectorAlertLevel(sectorId) {
+      if (state.alarmActive && state.alarmMessage.includes(sectorId)) {
+        return "danger";
+      }
+      const active = state.reports.filter((r) => r.sector === sectorId && (r.acks?.resolved || 0) === 0 && (r.acks?.falseAlarm || 0) === 0);
+      if (active.some((r) => r.severity === "critico" || (r.acks?.called112 || 0) > 0)) {
+        return "danger";
+      }
+      if (active.some((r) => r.severity === "attenzione" || (r.acks?.confirmed || 0) >= 2)) {
+        return "warn";
+      }
+      return "ok";
+    }
+
+    function renderSectorPills() {
+      const mLvl = computeSectorAlertLevel("MANDORLO");
+      const cLvl = computeSectorAlertLevel("CASACCIA");
+
+      const mPill = document.getElementById("pillMandorlo");
+      const cPill = document.getElementById("pillCasaccia");
+
+      const labelMap = { ok: "Verde", warn: "Attenzione", danger: "Allerta Rossa" };
+      const dotMap = { ok: "dot-ok", warn: "dot-warn", danger: "dot-danger" };
+
+      mPill.innerHTML = `<i class="${dotMap[mLvl]}"></i> Mandorlo: ${labelMap[mLvl]}`;
+      cPill.innerHTML = `<i class="${dotMap[cLvl]}"></i> Casaccia: ${labelMap[cLvl]}`;
     }
 
     // --- MAPPA LEAFLET ---
@@ -1228,8 +1357,10 @@
     );
 
     const map = L.map("map", {
-      center: [43.26350, 10.59550],
-      zoom: 14,
+      center: [43.26910, 10.59500],
+      zoom: 18,
+      minZoom: 15,
+      maxZoom: 19,
       layers: [state.mapLayer === "satellite" ? esriSatLayer : osmLayer]
     });
 
@@ -1260,76 +1391,62 @@
     }
 
     function shouldDisplaySector(sectorId) {
-      const mode = state.visibilityFilter;
-      if (mode === "BOTH") {
-        return sectorId === "MANDORLO" || sectorId === "CASACCIA";
-      }
-      if (mode === "MY_COMPLEX") {
-        return sectorId === state.myComplex;
-      }
-      if (mode === "BOLGHERESE_EXT") {
-        return true;
-      }
-      return true;
+      if (state.visibilityFilter === "BOTH") return true;
+      return state.visibilityFilter === sectorId;
     }
+
+    function selectPointForReport(pointId) {
+      const pt = GEO_DATASET.points.find((p) => p.id === pointId);
+      if (!pt) return;
+      document.getElementById("originSelect").value = pt.id;
+      customTapCoords = null;
+      if (tapMarker) {
+        map.removeLayer(tapMarker);
+        tapMarker = null;
+      }
+      document.getElementById("tapCoordsReadout").textContent = `Ancora: ${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}`;
+      updateSelectedOriginBadge();
+      map.setView([pt.lat, pt.lng], 19);
+      map.closePopup();
+      showToast("Selezionato: " + pt.code);
+    }
+
+    window.selectPointForReport = selectPointForReport;
 
     function renderMapGeometry() {
       polygonsGroup.clearLayers();
       pointsGroup.clearLayers();
 
-      // Poligoni perimetrali
       Object.values(GEO_DATASET.sectors).forEach((polyDef) => {
-        const isBolgh = polyDef.id === "BOLGHERESE_PERIMETER";
-        const visible =
-          state.visibilityFilter === "BOLGHERESE_EXT" ||
-          (!isBolgh && shouldDisplaySector(polyDef.id));
-
-        if (!visible) return;
-
-        const poly = L.polygon(polyDef.polygon, {
+        if (!shouldDisplaySector(polyDef.id)) return;
+        L.polygon(polyDef.polygon, {
           color: polyDef.color,
-          weight: isBolgh ? 2 : 2.5,
-          dashArray: isBolgh ? "7 6" : null,
+          weight: 2.5,
           fillColor: polyDef.fillColor,
-          fillOpacity: isBolgh ? 0.06 : 0.14
-        }).addTo(polygonsGroup);
-
-        poly.bindPopup(`<strong>${polyDef.label}</strong><br/>Settore perimetrale Bibbona (LI)`);
+          fillOpacity: 0.14
+        })
+          .bindPopup(`<strong>${polyDef.label}</strong><br/>Perimetro ristretto abitazioni adiacenti`)
+          .addTo(polygonsGroup);
       });
 
-      // Civici, varchi, incroci e vie collegate
       GEO_DATASET.points.forEach((pt) => {
         if (!shouldDisplaySector(pt.sector)) return;
-
-        const colorMap = {
-          MANDORLO: "#38bdf8",
-          CASACCIA: "#f59e0b",
-          COLLEGATE: "#a855f7"
-        };
-
+        const fill = pt.sector === "MANDORLO" ? "#38bdf8" : "#f59e0b";
         const marker = L.circleMarker([pt.lat, pt.lng], {
-          radius: pt.type.includes("Civico") ? 6 : 7.5,
+          radius: pt.type.includes("Villetta") ? 7 : 6.5,
           color: "#090d14",
           weight: 1.5,
-          fillColor: colorMap[pt.sector] || "#38bdf8",
-          fillOpacity: 0.95
+          fillColor: fill,
+          fillOpacity: 0.96
         }).addTo(pointsGroup);
 
-        const interpNote = pt.interpolated ? " · <em>interpolato su asse</em>" : " · <em>verificato</em>";
+        const tagInterp = pt.interpolated ? " · <em>interpolato su asse</em>" : " · <em>ancora verificata</em>";
         marker.bindPopup(
-          `<strong>${pt.code}</strong><br/>Via: ${pt.road} (${pt.type})<br/>GPS: ${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}${interpNote}`
+          `<strong>${pt.code}</strong><br/>` +
+          `${pt.type}${tagInterp}<br/>` +
+          `GPS: ${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}<br/>` +
+          `<button type="button" onclick="selectPointForReport('${pt.id}')" style="margin-top:6px;padding:4px 8px;border-radius:6px;border:1px solid #38bdf8;background:#0f172a;color:#e0f2fe;font-weight:700;cursor:pointer;">Seleziona questo civico per segnalazione</button>`
         );
-
-        marker.on("click", () => {
-          document.getElementById("originSelect").value = pt.id;
-          customTapCoords = null;
-          if (tapMarker) {
-            map.removeLayer(tapMarker);
-            tapMarker = null;
-          }
-          updateSelectedOriginBadge();
-          showToast("Origine impostata: " + pt.code);
-        });
       });
 
       renderReportArrowsAndMarkers();
@@ -1337,9 +1454,11 @@
 
     function renderReportArrowsAndMarkers() {
       overlaysGroup.clearLayers();
+      const now = Date.now();
 
       state.reports.forEach((rep) => {
         if (!shouldDisplaySector(rep.sector)) return;
+        if (rep.expiresAt && rep.expiresAt <= now) return;
 
         const sevColor =
           rep.severity === "critico" ? "#ef4444" :
@@ -1355,26 +1474,23 @@
 
         marker.bindPopup(
           `<strong>[${rep.time}] ${rep.category}</strong><br/>` +
-          `Origine: ${rep.originLabel}<br/>` +
-          (rep.directionLabel ? `Direttrice: <strong>${rep.directionLabel}</strong><br/>` : "") +
-          (rep.plate ? `Dettagli: ${rep.plate}<br/>` : "") +
-          (rep.notes ? `${rep.notes}` : "")
+          `${rep.originLabel}<br/>` +
+          (rep.directionLabel ? `Direttrice: <strong>${rep.directionLabel}</strong> (${rep.directionDeg}°)<br/>` : "") +
+          (rep.plate ? `Dettagli: ${rep.plate}` : "")
         );
 
-        // Freccia direzionale vettoriale (linea tratteggiata + punta orientata + etichetta oraria)
         if (showAllArrows && rep.showArrow !== false && typeof rep.directionDeg === "number") {
-          const distMeters = 180;
+          const distMeters = 55;
           const endPt = destinationPoint(rep.lat, rep.lng, rep.directionDeg, distMeters);
 
           L.polyline([[rep.lat, rep.lng], endPt], {
             color: sevColor,
             weight: 3,
-            dashArray: "7 6"
+            dashArray: "6 5"
           }).addTo(overlaysGroup);
 
-          // Punta a freccia (due rami a +-28 gradi)
-          const leftWing = destinationPoint(endPt[0], endPt[1], (rep.directionDeg + 180 - 28) % 360, 26);
-          const rightWing = destinationPoint(endPt[0], endPt[1], (rep.directionDeg + 180 + 28) % 360, 26);
+          const leftWing = destinationPoint(endPt[0], endPt[1], (rep.directionDeg + 180 - 28) % 360, 10);
+          const rightWing = destinationPoint(endPt[0], endPt[1], (rep.directionDeg + 180 + 28) % 360, 10);
 
           L.polygon([endPt, leftWing, rightWing], {
             color: sevColor,
@@ -1383,11 +1499,12 @@
             fillOpacity: 0.95
           }).addTo(overlaysGroup);
 
+          const remMin = rep.expiresAt ? Math.max(1, Math.ceil((rep.expiresAt - now) / 60000)) : 60;
           const labelIcon = L.divIcon({
             className: "dir-time-badge",
-            html: `<div style="background:rgba(9,13,20,0.92);color:${sevColor};border:1px solid ${sevColor};padding:2px 6px;border-radius:6px;font-size:10.5px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.5);">⏱ ${rep.time} · ${rep.directionDeg}°</div>`,
-            iconSize: [90, 20],
-            iconAnchor: [45, 10]
+            html: `<div style="background:rgba(9,13,20,0.92);color:${sevColor};border:1px solid ${sevColor};padding:2px 6px;border-radius:6px;font-size:10px;font-weight:700;white-space:nowrap;">⏱ ${rep.time} · TTL ${remMin}m</div>`,
+            iconSize: [105, 20],
+            iconAnchor: [52, 10]
           });
 
           L.marker(endPt, { icon: labelIcon, interactive: false }).addTo(overlaysGroup);
@@ -1395,11 +1512,9 @@
       });
     }
 
-    // Tap diretto sulla mappa per impostare punto esatto di avvistamento
     map.on("click", (e) => {
       const { lat, lng } = e.latlng;
       customTapCoords = { lat, lng };
-
       if (tapMarker) map.removeLayer(tapMarker);
       tapMarker = L.circleMarker([lat, lng], {
         radius: 8,
@@ -1408,11 +1523,9 @@
         fillColor: "#22c55e",
         fillOpacity: 0.35
       }).addTo(map);
-
-      document.getElementById("tapCoordsReadout").textContent =
-        `Punto tap: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      document.getElementById("tapCoordsReadout").textContent = `Punto tap: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
       updateSelectedOriginBadge();
-      showToast("Punto esatto impostato su mappa");
+      showToast("Punto esatto impostato");
     });
 
     function getActiveOriginData() {
@@ -1438,10 +1551,9 @@
 
     function updateSelectedOriginBadge() {
       const orig = getActiveOriginData();
-      document.getElementById("selectedOriginBadge").textContent = `Origine: ${orig.originLabel}`;
+      document.getElementById("selectedOriginBadge").textContent = orig.originLabel;
     }
 
-    // --- POPOLAMENTO SELECT ---
     function populateSelects() {
       const originSel = document.getElementById("originSelect");
       const absSel = document.getElementById("absUnitSelect");
@@ -1450,8 +1562,7 @@
 
       const groups = [
         { key: "MANDORLO", label: "Via del Mandorlo (Bibbona)" },
-        { key: "CASACCIA", label: "Via della Casaccia (Bibbona)" },
-        { key: "COLLEGATE", label: "Vie Collegate / Via Bolgherese" }
+        { key: "CASACCIA", label: "Via della Casaccia (Bibbona)" }
       ];
 
       groups.forEach((g) => {
@@ -1467,7 +1578,7 @@
           opt1.textContent = pt.code;
           og1.appendChild(opt1);
 
-          if (pt.type.includes("Civico")) {
+          if (pt.type.includes("Villetta")) {
             const opt2 = document.createElement("option");
             opt2.value = pt.code;
             opt2.textContent = pt.code;
@@ -1476,14 +1587,14 @@
         });
 
         originSel.appendChild(og1);
-        if (og2.children.length > 0) absSel.appendChild(og2);
+        absSel.appendChild(og2);
       });
 
       originSel.value = "m-civ-1";
       updateSelectedOriginBadge();
     }
 
-    // --- ROSA DEI VENTI & SCORCIATOIE ---
+    // --- DIRETRICE ---
     function setDirection(deg, label) {
       selectedDirectionDeg = Number(deg);
       selectedDirectionLabel = label;
@@ -1506,15 +1617,11 @@
     }
 
     document.querySelectorAll("#compassGrid .dir-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        setDirection(btn.dataset.deg, btn.dataset.code);
-      });
+      btn.addEventListener("click", () => setDirection(btn.dataset.deg, btn.dataset.code));
     });
 
     document.querySelectorAll(".shortcuts-row .chip-btn[data-deg]").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        setDirection(chip.dataset.deg, chip.dataset.label);
-      });
+      chip.addEventListener("click", () => setDirection(chip.dataset.deg, chip.dataset.label));
     });
 
     document.getElementById("btnClearDirection").addEventListener("click", clearDirection);
@@ -1528,18 +1635,51 @@
       updateSelectedOriginBadge();
     });
 
-    // --- RENDER SEGNALAZIONI ---
-    function renderReports() {
-      const listEl = document.getElementById("reportList");
-      const filtered = state.reports.filter((r) => shouldDisplaySector(r.sector));
-      document.getElementById("reportsCountLabel").textContent = `${filtered.length} segnalazioni visibili`;
+    // --- SEGNALAZIONI & RISCONTRI RAPIDI ---
+    window.addAck = function (reportId, key, label) {
+      const rep = state.reports.find((r) => r.id === reportId);
+      if (!rep) return;
+      rep.acks[key] = (rep.acks[key] || 0) + 1;
+      if (key === "resolved" || key === "falseAlarm") {
+        rep.showArrow = false;
+      }
+      saveState();
+      renderReports();
+      renderReportArrowsAndMarkers();
+      renderSectorPills();
+      logBlackbox("RISCONTRO", `${label} su "${rep.category}" (${rep.originLabel})`);
+      showToast("Riscontro registrato: " + label);
+    };
 
-      if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="card-sub">Nessuna segnalazione per il filtro selezionato.</div>`;
+    window.focusReport = function (id) {
+      const rep = state.reports.find((r) => r.id === id);
+      if (!rep) return;
+      switchTab("mapTab");
+      map.setView([rep.lat, rep.lng], 19);
+    };
+
+    window.deleteReport = function (id) {
+      state.reports = state.reports.filter((r) => r.id !== id);
+      saveState();
+      renderReports();
+      renderReportArrowsAndMarkers();
+      renderSectorPills();
+      showToast("Segnalazione rimossa");
+    };
+
+    function renderReports() {
+      pruneExpiredReports();
+      const listEl = document.getElementById("reportList");
+      const now = Date.now();
+      const visible = state.reports.filter((r) => shouldDisplaySector(r.sector));
+      document.getElementById("reportsCountLabel").textContent = `${visible.length} segnalazioni visibili`;
+
+      if (visible.length === 0) {
+        listEl.innerHTML = `<div class="card-sub">Nessuna segnalazione attiva per il perimetro selezionato.</div>`;
         return;
       }
 
-      listEl.innerHTML = filtered
+      listEl.innerHTML = visible
         .map((r) => {
           const sevBadge =
             r.severity === "critico"
@@ -1548,6 +1688,8 @@
               ? `<span class="tag tag-warn">ATTENZIONE</span>`
               : `<span class="tag tag-ok">INFO</span>`;
 
+          const remMin = r.expiresAt ? Math.max(1, Math.ceil((r.expiresAt - now) / 60000)) : 60;
+
           return `
             <div class="report-item ${r.severity}">
               <div class="report-top">
@@ -1555,13 +1697,20 @@
                 ${sevBadge}
               </div>
               <div class="report-meta">
-                <strong>${r.originLabel}</strong> · Ore ${r.time}
+                <strong>${r.originLabel}</strong> · Ore ${r.time} · TTL ${remMin}m · GPS ${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}
                 ${r.directionLabel ? `<br/>Direttrice: <strong>${r.directionLabel}</strong> (${r.directionDeg}°)` : ""}
                 ${r.plate ? `<br/>Dettagli: ${r.plate}` : ""}
                 ${r.notes ? `<br/>${r.notes}` : ""}
               </div>
+              <div class="ack-chips">
+                <button type="button" class="ack-btn" onclick="addAck('${r.id}','confirmed','Confermo ancora attivo')">Confermo ancora attivo (${r.acks.confirmed})</button>
+                <button type="button" class="ack-btn" onclick="addAck('${r.id}','lightsOn','Luci esterne accese')">Luci esterne accese (${r.acks.lightsOn})</button>
+                <button type="button" class="ack-btn" onclick="addAck('${r.id}','called112','112 avvisato')">112 avvisato (${r.acks.called112})</button>
+                <button type="button" class="ack-btn" onclick="addAck('${r.id}','resolved','Risolto')">Risolto (${r.acks.resolved})</button>
+                <button type="button" class="ack-btn" onclick="addAck('${r.id}','falseAlarm','Falso allarme')">Falso allarme (${r.acks.falseAlarm})</button>
+              </div>
               <div class="report-actions">
-                <button type="button" class="mini-btn" onclick="focusReport('${r.id}')">Centra su mappa</button>
+                <button type="button" class="mini-btn" onclick="focusReport('${r.id}')">Centra (z19)</button>
                 <button type="button" class="mini-btn" onclick="deleteReport('${r.id}')">Rimuovi</button>
               </div>
             </div>
@@ -1570,33 +1719,19 @@
         .join("");
     }
 
-    window.focusReport = function (id) {
-      const rep = state.reports.find((r) => r.id === id);
-      if (!rep) return;
-      switchTab("mapTab");
-      map.setView([rep.lat, rep.lng], 16);
-    };
-
-    window.deleteReport = function (id) {
-      state.reports = state.reports.filter((r) => r.id !== id);
-      saveState();
-      renderReports();
-      renderReportArrowsAndMarkers();
-      showToast("Segnalazione rimossa");
-    };
-
-    // Submit Nuova Segnalazione
     document.getElementById("reportForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const orig = getActiveOriginData();
       const severity = document.getElementById("severitySelect").value;
       const category = document.getElementById("categorySelect").value;
+      const ttlMin = Number(document.getElementById("ttlSelect").value) || 60;
       const plate = document.getElementById("plateInput").value.trim();
       const notes = document.getElementById("notesInput").value.trim();
-      const nowTime = new Date().toTimeString().slice(0, 5);
+      const now = Date.now();
+      const nowTime = new Date(now).toTimeString().slice(0, 5);
 
       const newReport = {
-        id: "rep-" + Date.now(),
+        id: "rep-" + now,
         originId: orig.originId,
         originLabel: orig.originLabel,
         sector: orig.sector,
@@ -1608,8 +1743,11 @@
         directionDeg: selectedDirectionDeg,
         directionLabel: selectedDirectionDeg !== null ? selectedDirectionLabel : "",
         notes,
+        createdAt: now,
+        expiresAt: now + ttlMin * 60 * 1000,
         time: nowTime,
-        showArrow: true
+        showArrow: true,
+        acks: { confirmed: 0, lightsOn: 0, called112: 0, resolved: 0, falseAlarm: 0 }
       };
 
       state.reports.unshift(newReport);
@@ -1617,56 +1755,77 @@
       saveState();
       renderReports();
       renderReportArrowsAndMarkers();
-      map.setView([orig.lat, orig.lng], 16);
+      renderSectorPills();
+      renderBlackboxAndFfooReport();
+      map.setView([orig.lat, orig.lng], 19);
 
       logBlackbox(
         "SEGNALAZIONE",
-        `${category} (${severity.toUpperCase()}) presso ${orig.originLabel}` +
+        `${category} [${severity.toUpperCase()}] · ${orig.originLabel} (${orig.lat.toFixed(5)}, ${orig.lng.toFixed(5)})` +
           (selectedDirectionDeg !== null ? ` · Direttrice ${selectedDirectionLabel} (${selectedDirectionDeg}°)` : "")
       );
 
       document.getElementById("plateInput").value = "";
       document.getElementById("notesInput").value = "";
       clearDirection();
-      showToast("Segnalazione pubblicata su mappa");
+      showToast("Segnalazione pubblicata");
     });
 
-    document.getElementById("btnClearDirectionsOverlay").addEventListener("click", () => {
+    document.getElementById("btnToggleArrows").addEventListener("click", () => {
       showAllArrows = !showAllArrows;
       renderReportArrowsAndMarkers();
-      document.getElementById("btnClearDirectionsOverlay").textContent =
-        showAllArrows ? "Nascondi Frecce" : "Mostra Frecce";
+      document.getElementById("btnToggleArrows").textContent = showAllArrows ? "Nascondi Frecce" : "Mostra Frecce";
     });
 
     // --- CUSTODI & ASSENZE ---
+    window.triggerEmptyHouseAlert = function (absId) {
+      const abs = state.absences.find((a) => a.id === absId);
+      if (!abs) return;
+      state.alarmActive = true;
+      state.alarmMessage = `ALLERTA CASA VUOTA (${abs.sector}) — Civico/Abitazione: ${abs.unitLabel} · Custode: ${abs.custodian} — Contattare 112 se riscontrata intrusione.`;
+      saveState();
+      syncAlarmUI();
+      renderSectorPills();
+      logBlackbox("ALLERTA CASA VUOTA", state.alarmMessage);
+      showToast("Allerta Casa Vuota attivata su " + abs.unitLabel);
+    };
+
+    window.deleteAbsence = function (id) {
+      state.absences = state.absences.filter((a) => a.id !== id);
+      saveState();
+      renderAbsences();
+      showToast("Presidio assenza rimosso");
+    };
+
     function renderAbsences() {
       const el = document.getElementById("absenceList");
       if (state.absences.length === 0) {
         el.innerHTML = `<div class="card-sub">Nessuna assenza attiva registrata.</div>`;
         return;
       }
+
+      const nowIso = new Date().toISOString().slice(0, 16);
       el.innerHTML = state.absences
-        .map(
-          (a) => `
-          <div class="info-row">
-            <div>
-              <strong>${a.unitLabel}</strong> · <span class="tag tag-warn">${a.from} → ${a.to}</span>
-              <div class="card-sub">Custode / Referente: <strong>${a.custodian}</strong></div>
-              ${a.note ? `<div class="card-sub">${a.note}</div>` : ""}
+        .map((a) => {
+          const expired = a.to && a.to < nowIso;
+          return `
+            <div class="info-row">
+              <div>
+                <strong>${a.unitLabel}</strong>
+                <span class="tag ${expired ? "tag-warn" : "tag-ok"}">${expired ? "Scaduta" : "Attiva"}</span>
+                <div class="card-sub">Finestra: ${a.from.replace("T", " ")} → ${a.to.replace("T", " ")}</div>
+                <div class="card-sub">Custode: <strong>${a.custodian}</strong></div>
+                ${a.privateNote ? `<div class="card-sub">Note riservate: ${a.privateNote}</div>` : ""}
+                <div class="report-actions">
+                  <button type="button" class="mini-btn mini-btn-danger" onclick="triggerEmptyHouseAlert('${a.id}')">Allerta Casa Vuota</button>
+                  <button type="button" class="mini-btn" onclick="deleteAbsence('${a.id}')">Elimina</button>
+                </div>
+              </div>
             </div>
-            <button type="button" class="mini-btn" onclick="deleteAbsence('${a.id}')">Elimina</button>
-          </div>
-        `
-        )
+          `;
+        })
         .join("");
     }
-
-    window.deleteAbsence = function (id) {
-      state.absences = state.absences.filter((a) => a.id !== id);
-      saveState();
-      renderAbsences();
-      showToast("Avviso assenza rimosso");
-    };
 
     document.getElementById("absenceForm").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -1674,27 +1833,69 @@
       const from = document.getElementById("absFrom").value;
       const to = document.getElementById("absTo").value;
       const custodian = document.getElementById("absCustodian").value.trim();
-      const note = document.getElementById("absNote").value.trim();
+      const privateNote = document.getElementById("absPrivateNote").value.trim();
+      const sector = unitLabel.includes("Casaccia") ? "CASACCIA" : "MANDORLO";
 
       state.absences.unshift({
         id: "abs-" + Date.now(),
         unitLabel,
+        sector,
         from,
         to,
         custodian,
-        note
+        privateNote
       });
       saveState();
       renderAbsences();
-      logBlackbox("ASSENZA/CUSTODE", `Registrata assenza ${unitLabel} (${from} al ${to}) · Referente: ${custodian}`);
+      logBlackbox("ASSENZA/CUSTODE", `Assenza ${unitLabel} fino al ${to.replace("T", " ")} · Custode: ${custodian}`);
       e.target.reset();
-      showToast("Avviso di assenza salvato");
+      showToast("Presidio assenza salvato");
     });
 
-    // --- SCATOLA NERA & TELECAMERE ---
-    function renderBlackbox() {
-      const el = document.getElementById("blackboxList");
-      el.innerHTML = state.blackbox
+    // --- SCATOLA NERA, REPORT FFOO & TELECAMERE OPT-IN ---
+    function buildFfooReportText() {
+      const optInCams = GEO_DATASET.points
+        .filter((p) => p.optInCamera)
+        .map((p) => `- ${p.optInCamera} presso ${p.code} (${p.lat.toFixed(5)}, ${p.lng.toFixed(5)})`);
+
+      const lines = [
+        "REPORT OPERATIVO SICUREZZA PERIMETRALE — BIBBONA (LI)",
+        "Perimetro: Abitazioni e varchi adiacenti Via del Mandorlo e Via della Casaccia",
+        `Generato il: ${new Date().toLocaleString("it-IT")}`,
+        `Stato allarme attivo: ${state.alarmActive ? state.alarmMessage : "Nessuno"}`,
+        "",
+        "--- SEGNALAZIONI REGISTRATE ---"
+      ];
+
+      if (state.reports.length === 0) {
+        lines.push("Nessuna segnalazione attiva.");
+      } else {
+        state.reports.forEach((r, idx) => {
+          lines.push(
+            `${idx + 1}. [${r.time}] ${r.category} (${r.severity.toUpperCase()}) | Civico/Varco: ${r.originLabel} | GPS: ${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}`
+          );
+          if (r.directionLabel) {
+            lines.push(`   Direttrice: ${r.directionLabel} (${r.directionDeg}°)`);
+          }
+          if (r.plate) lines.push(`   Dettagli: ${r.plate}`);
+          if (r.notes) lines.push(`   Note: ${r.notes}`);
+          lines.push(
+            `   Riscontri: Conferme=${r.acks.confirmed}, Luci=${r.acks.lightsOn}, 112=${r.acks.called112}, Risolto=${r.acks.resolved}, FalsoAllarme=${r.acks.falseAlarm}`
+          );
+        });
+      }
+
+      lines.push("", "--- TELECAMERE PRIVATE ADIACENTI DICHIARATE (OPT-IN · SOLO RISCONTRO ORARIO, NO VIDEO) ---");
+      lines.push(...optInCams);
+
+      return lines.join("\n");
+    }
+
+    function renderBlackboxAndFfooReport() {
+      document.getElementById("ffooReportPreview").textContent = buildFfooReportText();
+
+      const bbEl = document.getElementById("blackboxList");
+      bbEl.innerHTML = state.blackbox
         .map(
           (b) => `
           <div class="info-row">
@@ -1706,25 +1907,34 @@
         `
         )
         .join("");
-    }
 
-    function renderCameras() {
-      const el = document.getElementById("cameraList");
-      el.innerHTML = CAMERAS_DATA.map((c) => {
-        const isOk = c.status.startsWith("Attiva");
-        return `
+      const camEl = document.getElementById("cameraOptInList");
+      const cams = GEO_DATASET.points.filter((p) => p.optInCamera);
+      camEl.innerHTML = cams
+        .map(
+          (c) => `
           <div class="info-row">
             <div>
-              <strong>${c.name}</strong>
-              <div class="card-sub">Settore: ${c.sector} · Ultimo check: ${c.lastCheck}</div>
+              <strong>${c.optInCamera}</strong>
+              <div class="card-sub">${c.code} · GPS ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}</div>
             </div>
-            <span class="tag ${isOk ? "tag-ok" : "tag-warn"}">${c.status}</span>
+            <span class="tag tag-ok">Opt-In · No Stream</span>
           </div>
-        `;
-      }).join("");
+        `
+        )
+        .join("");
     }
 
-    // --- ALLARME PERIMETRO CON PRESSIONE 2 SECONDI ---
+    document.getElementById("btnCopyFfooReport").addEventListener("click", () => {
+      const txt = buildFfooReportText();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Report FFOO copiato negli appunti")).catch(() => showToast("Copia manuale disponibile nel riquadro"));
+      } else {
+        showToast("Seleziona e copia il testo dal riquadro");
+      }
+    });
+
+    // --- ALLARME PERIMETRO 2 SECONDI ---
     const alarmBtn = document.getElementById("alarmHoldBtn");
     const alarmFill = document.getElementById("alarmHoldFill");
     const alarmLabel = document.getElementById("alarmHoldLabel");
@@ -1768,6 +1978,7 @@
       state.alarmMessage = `ALLARME PERIMETRO ATTIVATO alle ${new Date().toLocaleTimeString("it-IT")} (${state.myComplex}) — Contattare 112 se necessario.`;
       saveState();
       syncAlarmUI();
+      renderSectorPills();
       logBlackbox("ALLARME PERIMETRO", state.alarmMessage);
       showToast("ALLARME PERIMETRO ATTIVATO");
     }
@@ -1778,7 +1989,8 @@
       alarmFill.style.width = "0%";
       saveState();
       syncAlarmUI();
-      logBlackbox("ALLARME PERIMETRO", "Allarme perimetrale disattivato manualmente.");
+      renderSectorPills();
+      logBlackbox("ALLARME PERIMETRO", "Allarme perimetrale disattivato.");
       showToast("Allarme disattivato");
     }
 
@@ -1808,20 +2020,33 @@
 
     // --- TABS, FILTRI, EXPORT & RESET ---
     function switchTab(tabId) {
-      document.querySelectorAll(".tab-btn").forEach((b) => {
-        b.classList.toggle("active", b.dataset.tab === tabId);
-      });
-      document.querySelectorAll(".tab-panel").forEach((p) => {
-        p.classList.toggle("active", p.id === tabId);
-      });
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === tabId));
       if (tabId === "mapTab") {
         setTimeout(() => map.invalidateSize(), 60);
+      }
+      if (tabId === "blackboxTab") {
+        renderBlackboxAndFfooReport();
       }
     }
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
+
+    function applyZoomForVisibility() {
+      if (state.visibilityFilter === "MANDORLO") {
+        map.setView(GEO_DATASET.sectors.MANDORLO.center, 18);
+      } else if (state.visibilityFilter === "CASACCIA") {
+        map.setView(GEO_DATASET.sectors.CASACCIA.center, 18);
+      } else {
+        const bounds = L.latLngBounds([
+          ...GEO_DATASET.sectors.MANDORLO.polygon,
+          ...GEO_DATASET.sectors.CASACCIA.polygon
+        ]);
+        map.fitBounds(bounds.pad(0.15), { maxZoom: 18 });
+      }
+    }
 
     document.getElementById("myComplexSelect").addEventListener("change", (e) => {
       state.myComplex = e.target.value;
@@ -1836,6 +2061,7 @@
       saveState();
       renderMapGeometry();
       renderReports();
+      applyZoomForVisibility();
     });
 
     document.getElementById("mapLayerSelect").addEventListener("change", (e) => {
@@ -1851,16 +2077,18 @@
     });
 
     document.getElementById("btnFitBounds").addEventListener("click", () => {
-      const b = L.latLngBounds(GEO_DATASET.sectors.BOLGHERESE_PERIMETER.polygon);
-      map.fitBounds(b.pad(0.08));
+      applyZoomForVisibility();
+      if (map.getZoom() < 18) map.setZoom(18);
     });
 
-    document.getElementById("btnExportReport").addEventListener("click", () => {
+    document.getElementById("btnExportJson").addEventListener("click", () => {
       const payload = {
+        version: "3.0-ristretta",
         exportedAt: new Date().toISOString(),
         comune: "Bibbona (LI)",
-        sectors: ["Via del Mandorlo", "Via della Casaccia", "Vie Collegate entro Via Bolgherese"],
+        perimeter: ["Via del Mandorlo (abitazioni adiacenti)", "Via della Casaccia (abitazioni adiacenti)"],
         activeAlarm: state.alarmActive ? state.alarmMessage : null,
+        ffooReportText: buildFfooReportText(),
         reports: state.reports,
         absences: state.absences,
         blackbox: state.blackbox
@@ -1869,36 +2097,38 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `report-ffoo-mandorlo-casaccia-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `guardia-mandorlo-casaccia-v3-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      logBlackbox("EXPORT", "Esportato report JSON per Forze dell'Ordine.");
-      showToast("Report JSON esportato");
+      logBlackbox("EXPORT", "Esportato file JSON v3.");
+      showToast("JSON esportato");
     });
 
     document.getElementById("btnResetDemo").addEventListener("click", () => {
       state = createDefaultState();
       saveState();
       syncAllUI();
-      showToast("Dati demo ripristinati");
+      applyZoomForVisibility();
+      showToast("Dati demo v3 ripristinati");
     });
 
     function syncAllUI() {
+      pruneExpiredReports();
       document.getElementById("myComplexSelect").value = state.myComplex;
       document.getElementById("visibilityFilter").value = state.visibilityFilter;
       document.getElementById("mapLayerSelect").value = state.mapLayer;
       syncAlarmUI();
+      renderSectorPills();
       renderMapGeometry();
       renderReports();
       renderAbsences();
-      renderBlackbox();
-      renderCameras();
+      renderBlackboxAndFfooReport();
     }
 
     // Avvio
     populateSelects();
     syncAllUI();
+    applyZoomForVisibility();
   </script>
 </body>
 </html>
-
