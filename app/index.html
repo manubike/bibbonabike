@@ -8,7 +8,7 @@
 <link rel="manifest" href="./manifest.json" />
 <meta name="theme-color" content="#141413" />
 <link rel="apple-touch-icon" href="./logo.png" />
-<title>Magona Bike Garage — Tour & Assistenza</title>
+<title>Tour & Assistenza</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -330,8 +330,8 @@ background: #f59e0b;
 <div id="startup-permissions-modal" class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
 <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-stone-200">
 <div class="mb-2 flex items-center gap-2">
-<img src="logo.png" alt="Magona Bike Garage" class="brand-logo-img" onerror="this.style.display='none'; document.getElementById('perm-fallback-brand').classList.remove('hidden');" />
-<span id="perm-fallback-brand" class="hidden text-xs uppercase tracking-widest text-stone-500 font-semibold">Magona Bike Garage · Bibbona</span>
+<img src="logo.png" alt="Tour & Assistenza" class="brand-logo-img" onerror="this.style.display='none'; document.getElementById('perm-fallback-brand').classList.remove('hidden');" />
+<span id="perm-fallback-brand" class="hidden text-xs uppercase tracking-widest text-stone-500 font-semibold">Tour & Assistenza · Bibbona</span>
 </div>
 <h2 id="perm-title" data-i18n="permTitle" class="text-xl font-bold text-stone-900 mb-2">Autorizzazioni GPS e Rete Web</h2>
 <p id="perm-desc" data-i18n="permDesc" class="text-sm text-stone-600 mb-4">
@@ -365,8 +365,8 @@ Continua senza GPS per ora
 <div>
 <div class="text-[11px] uppercase tracking-widest text-stone-500 font-semibold">Bibbona · Val di Cecina</div>
 <div class="mt-0.5">
-<img src="logo.png" alt="Magona Bike Garage" class="brand-logo-auth" onerror="this.style.display='none'; document.getElementById('auth-fallback-title').classList.remove('hidden');" />
-<h1 id="auth-fallback-title" class="hidden text-2xl font-extrabold text-stone-900">Magona Bike Garage</h1>
+<img src="logo.png" alt="Tour & Assistenza" class="brand-logo-auth" onerror="this.style.display='none'; document.getElementById('auth-fallback-title').classList.remove('hidden');" />
+<h1 id="auth-fallback-title" class="hidden text-2xl font-extrabold text-stone-900">Tour & Assistenza</h1>
 </div>
 </div>
 <div class="flex items-center gap-1.5">
@@ -417,8 +417,8 @@ Accedi alla Mappa
 <!-- Intestazione -->
 <header id="app-header" class="bg-white border-b border-stone-200 px-4 py-3 flex items-center justify-between gap-2">
 <div class="flex items-center gap-2.5">
-<img src="logo.png" alt="Magona Bike Garage" class="brand-logo-img" onerror="this.style.display='none'; document.getElementById('app-fallback-title').classList.remove('hidden');" />
-<span id="app-fallback-title" class="hidden font-extrabold text-base tracking-tight text-stone-900">Magona Bike Garage</span>
+<img src="logo.png" alt="Tour & Assistenza" class="brand-logo-img" onerror="this.style.display='none'; document.getElementById('app-fallback-title').classList.remove('hidden');" />
+<span id="app-fallback-title" class="hidden font-extrabold text-base tracking-tight text-stone-900">Tour & Assistenza</span>
 <span id="role-badge" class="hidden text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-stone-900 text-white">GESTORE</span>
 <span id="offline-cache-badge" data-i18n="offlineBadge" class="hidden text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">OFFLINE PRONTO</span>
 </div>
@@ -810,7 +810,7 @@ Chat WhatsApp Diretta
 </a>
 </div>
 <div class="pt-3 border-t border-stone-100 space-y-2 text-xs">
-  <div class="font-bold text-stone-900">SOS — Dati posizione</div>
+  <div id="sos-heading" class="font-bold text-stone-900">SOS</div>
   <div id="sos-location-summary" class="text-stone-700 space-y-1"></div>
   <button onclick="copySosLocationSummary()" class="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold cursor-pointer">
     Copia Dati SOS
@@ -968,6 +968,8 @@ class="border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none f
 class="border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-stone-900" />
 <input id="own-base-lng-input" type="number" step="0.000001" placeholder="Longitudine (es. 10.608200)"
 class="border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-stone-900" />
+<input id="own-base-phone-input" type="tel" placeholder="Telefono assistenza (es. +39 333 1234567)"
+class="border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-stone-900" />
 </div>
 <div class="flex flex-wrap gap-2">
 <button onclick="fillOwnBaseCoordsFromGps()" class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold cursor-pointer">
@@ -996,6 +998,8 @@ class="border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none f
 class="border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-stone-900" />
 <input id="partner-base-lng-input" type="number" step="0.000001" placeholder="Longitudine base (es. 10.608200)"
 class="border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-stone-900" />
+<input id="partner-phone-input" type="tel" placeholder="Telefono struttura (es. +39 333 1234567)"
+class="border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-stone-900" />
 <div class="flex gap-1.5">
 <button type="button" onclick="fillNewPartnerBaseFromGps()" title="Usa GPS attuale" class="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold cursor-pointer">
 ◎ GPS
@@ -1004,15 +1008,6 @@ class="border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none f
 + Aggiungi Partner
 </button>
 </div>
-</div>
-
-<div class="space-y-1.5 pt-2 border-t border-stone-100">
-  <div class="text-xs font-semibold text-stone-700">Tour visibili al nuovo partner</div>
-  <div class="flex flex-wrap gap-3 text-xs">
-    <label class="inline-flex items-center gap-1.5"><input type="radio" name="partner-tour-mode-new" value="all" checked /> Tutti i tour</label>
-    <label class="inline-flex items-center gap-1.5"><input type="radio" name="partner-tour-mode-new" value="selected" /> Solo tour selezionati</label>
-  </div>
-  <div id="partner-tour-checkboxes-new" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]"></div>
 </div>
 
 <div id="partners-list" class="space-y-2"></div>
@@ -3010,6 +3005,7 @@ let isManagerUser = false;
 let activeManagerToken = localStorage.getItem(SESSION_TOKEN_KEY) || "";
 let activeManagerId = SUPER_MANAGER_ID;
 let activeManagerName = SUPER_MANAGER_NAME;
+let activeManagerPhone = "+39 331 345 3207";
 let activeAllowedTourIds = null;
 let activeSessionClientCode = localStorage.getItem(SESSION_CLIENT_CODE_KEY) || "";
 let sessionDepartureIso = localStorage.getItem(SESSION_DEPARTURE_ISO_KEY) || "";
@@ -3023,6 +3019,7 @@ let followUserCenter = true;
 let followPauseTimer = null;
 let hasInitialNavZoomed = false;
 let userCoords = null;
+let lastWeatherCoords = null;
 const ON_ROUTE_THRESHOLD_M = 20;
 const MIN_ON_ROUTE_RATIO = 0.8;
 let routeAdherenceHistory = [];
@@ -4094,7 +4091,13 @@ const targets = customBbox
 if (forceRefresh) return true;
 const completed = new Set(osmFountainCacheMeta.completedBboxes || []);
 return !completed.has(spec.key) || !isProvinceOsmCacheFresh();
-});
+  }).sort((a, b) => {
+    const center = Array.isArray(userCoords) && userCoords.length >= 2 ? userCoords : (map && typeof map.getCenter === "function" ? [map.getCenter().lat, map.getCenter().lng] : null);
+    if (!center) return 0;
+    const ca = a.bbox ? [(a.bbox[1] + a.bbox[3]) / 2, (a.bbox[0] + a.bbox[2]) / 2] : center;
+    const cb = b.bbox ? [(b.bbox[1] + b.bbox[3]) / 2, (b.bbox[0] + b.bbox[2]) / 2] : center;
+    return haversineMeters(center, ca) - haversineMeters(center, cb);
+  });
 
 if (targets.length === 0) {
 verifyOsmFountainsAfterLoad();
@@ -4441,6 +4444,38 @@ const altM = Array.isArray(elevations) && elevations.length > 0
 return { index: bestIdx, ratio, distKm, altM };
 }
 
+function getManagerPhoneDigits() {
+  return String(activeManagerPhone || "+39 331 345 3207").replace(/\D/g, "");
+}
+
+function updateSupportTabUI() {
+  const supportTitleEl = document.querySelector("#tab-support h2");
+  if (supportTitleEl) {
+    if (activeManagerId === SUPER_MANAGER_ID) {
+      supportTitleEl.textContent = "Assistenza Officina — " + activeManagerName;
+    } else {
+      supportTitleEl.textContent = "Assistenza — " + activeManagerName;
+    }
+  }
+
+  const phoneEl = document.querySelector("#tab-support p strong");
+  if (phoneEl) phoneEl.textContent = activeManagerPhone || "+39 331 345 3207";
+
+  const telBtn = document.querySelector('#tab-support a[href^="tel:"]');
+  if (telBtn) {
+    telBtn.href = "tel:" + String(activeManagerPhone || "+39 331 345 3207").replace(/\s/g, "");
+    telBtn.textContent = "Chiama";
+  }
+
+  const waBtn = document.querySelector('#tab-support a[href^="https://wa.me/"]');
+  if (waBtn) {
+    waBtn.href = "https://wa.me/" + getManagerPhoneDigits();
+  }
+
+  const sosHeading = document.getElementById("sos-heading");
+  if (sosHeading) sosHeading.textContent = "SOS " + activeManagerName;
+}
+
 function renderSosLocationSummary() {
   const el = document.getElementById("sos-location-summary");
   if (!el) return;
@@ -4467,7 +4502,7 @@ async function copySosLocationSummary() {
   const routeName = route ? (getLocalizedRouteField(route, "name") || route.name || activeRouteId) : "Nessun tour attivo";
   const riderId = getCurrentRiderIdentifier();
   const mapsUrl = `https://www.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}`;
-  const text = `SOS Magona Bike Garage\nLat: ${lat.toFixed(6)}\nLng: ${lng.toFixed(6)}\nTour: ${routeName}\nCodice: ${riderId}\nMaps: ${mapsUrl}`;
+  const text = `SOS Tour & Assistenza\nLat: ${lat.toFixed(6)}\nLng: ${lng.toFixed(6)}\nTour: ${routeName}\nCodice: ${riderId}\nMaps: ${mapsUrl}`;
   try {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
       await navigator.clipboard.writeText(text);
@@ -4908,7 +4943,13 @@ const coords = isValidLatLngPair(me.baseCoords) ? me.baseCoords : DEFAULT_BASE_C
 const label = me.baseAddress ? `${me.name} · ${me.baseAddress}` : me.name;
 setActiveBaseLocation(coords, label);
 populateOwnPartnerBaseForm(me);
+activeManagerPhone = (me.phone || "").trim() || "+39 331 345 3207";
+try { localStorage.setItem("magona_session_manager_phone_v1", activeManagerPhone); } catch (e) {}
 }
+}
+if (isSuperManager) {
+activeManagerPhone = "+39 331 345 3207";
+try { localStorage.setItem("magona_session_manager_phone_v1", activeManagerPhone); } catch (e) {}
 }
 return partnerManagersList;
 }
@@ -4933,15 +4974,18 @@ function populateOwnPartnerBaseForm(partnerObj) {
 const addrEl = document.getElementById("own-base-address-input");
 const latEl = document.getElementById("own-base-lat-input");
 const lngEl = document.getElementById("own-base-lng-input");
+const phoneEl = document.getElementById("own-base-phone-input");
 if (addrEl) addrEl.value = partnerObj?.baseAddress || "";
 const coords = isValidLatLngPair(partnerObj?.baseCoords) ? partnerObj.baseCoords : activeBaseCoords;
 if (latEl && coords) latEl.value = Number(coords[0]).toFixed(6);
 if (lngEl && coords) lngEl.value = Number(coords[1]).toFixed(6);
+if (phoneEl) phoneEl.value = partnerObj?.phone || "";
 }
 
 async function saveOwnPartnerBaseSettings() {
 if (!isManagerUser || isSuperManager) return;
 const addr = (document.getElementById("own-base-address-input")?.value || "").trim();
+  const phone = (document.getElementById("own-base-phone-input")?.value || "").trim();
 const lat = parseFloat(document.getElementById("own-base-lat-input")?.value);
 const lng = parseFloat(document.getElementById("own-base-lng-input")?.value);
 
@@ -4953,7 +4997,7 @@ return;
 const partners = await syncPartnerManagersFromCloud();
 partnerManagersList = partners.map((p) =>
 p.id === activeManagerId
-? { ...p, baseAddress: addr, baseCoords: [lat, lng] }
+? { ...p, baseAddress: addr, phone, baseCoords: [lat, lng] }
 : p
 );
 const ok = await persistPartnerManagers(true);
@@ -4970,6 +5014,7 @@ managerId: activeManagerId,
 managerName: activeManagerName,
 baseCoords: [lat, lng],
 baseLabel: newLabel
+        phone,
 });
 }
 }
@@ -4986,10 +5031,12 @@ const passInput = document.getElementById("partner-pass-input");
 const addrInput = document.getElementById("partner-base-addr-input");
 const latInput = document.getElementById("partner-base-lat-input");
 const lngInput = document.getElementById("partner-base-lng-input");
+  const phoneInput = document.getElementById("partner-phone-input");
 
 const name = (nameInput?.value || "").trim();
 const password = (passInput?.value || "").trim().toUpperCase().replace(/\s+/g, "");
 const baseAddress = (addrInput?.value || "").trim();
+  const phoneVal = (phoneInput?.value || "").trim();
 const latVal = parseFloat(latInput?.value);
 const lngVal = parseFloat(lngInput?.value);
 const hasCoords = !Number.isNaN(latVal) && !Number.isNaN(lngVal) && latVal >= -90 && latVal <= 90 && lngVal >= -180 && lngVal <= 180;
@@ -5006,11 +5053,7 @@ return;
 
 isAddingPartner = true;
 try {
-  const tourModeNew = (document.querySelector('input[name="partner-tour-mode-new"]:checked')?.value || "all");
-  let allowedTourIdsNew = null;
-  if (tourModeNew === "selected") {
-    allowedTourIdsNew = Array.from(document.querySelectorAll("#partner-tour-checkboxes-new input[type=\"checkbox\"]:checked")).map((cb) => cb.value);
-  }
+  const allowedTourIdsNew = null;
 
 const id = "partner_" + Date.now().toString(36);
 partnerManagersList.unshift({
@@ -5018,6 +5061,7 @@ id,
 name,
 password,
 baseAddress,
+    phone: phoneVal || "",
 baseCoords: hasCoords ? [latVal, lngVal] : [...DEFAULT_BASE_COORDS],
 active: true,
     allowedTourIds: allowedTourIdsNew,
@@ -5030,6 +5074,7 @@ if (passInput) passInput.value = "";
 if (addrInput) addrInput.value = "";
 if (latInput) latInput.value = "";
 if (lngInput) lngInput.value = "";
+  if (phoneInput) phoneInput.value = "";
 renderPartnerManagersUI();
 showToast(ok ? `✓ Gestore "${name}" creato` : "Salvato in locale (verifica rete)");
 } finally {
@@ -5044,6 +5089,16 @@ p.id === partnerId ? { ...p, active: p.active === false } : p
 );
 await persistPartnerManagers(true);
 renderPartnerManagersUI();
+}
+
+async function updatePartnerPhone(partnerId) {
+  if (!isSuperManager) return;
+  const input = document.getElementById(`partner-phone-${partnerId}`);
+  const phone = (input?.value || "").trim();
+  partnerManagersList = partnerManagersList.map((p) => p.id === partnerId ? { ...p, phone } : p);
+  await persistPartnerManagers(true);
+  renderPartnerManagersUI();
+  showToast("✓ Telefono partner aggiornato");
 }
 
 async function deletePartnerAccount(partnerId) {
@@ -5066,6 +5121,7 @@ async function setPartnerTourMode(partnerId, mode) {
   partnerManagersList = partnerManagersList.map((p) => p.id === partnerId ? { ...p, allowedTourIds: selected } : p);
   await persistPartnerManagers(true);
   renderPartnerManagersUI();
+  showToast("✓ Tour assegnati aggiornati");
 }
 
 async function handlePartnerTourCheckboxChange(partnerId) {
@@ -5076,6 +5132,7 @@ async function handlePartnerTourCheckboxChange(partnerId) {
   partnerManagersList = partnerManagersList.map((p) => p.id === partnerId ? { ...p, allowedTourIds: selected } : p);
   await persistPartnerManagers(true);
   renderPartnerManagersUI();
+  showToast("✓ Tour assegnati aggiornati");
 }
 
 
@@ -5104,7 +5161,7 @@ const coordsInfo = isValidLatLngPair(p.baseCoords)
 : "";
   const isAllTours = !Array.isArray(p.allowedTourIds);
   const selectedTourIds = Array.isArray(p.allowedTourIds) ? p.allowedTourIds : [];
-  const tourBadge = isAllTours ? "Tour: Tutti" : `Tour: ${selectedTourIds.length} selezionati`;
+  const tourBadge = isAllTours ? `Tutti i tour (${ROUTES_LIST.length})` : `Tour selezionati (${selectedTourIds.length}/${ROUTES_LIST.length})`;
 return `
 <div class="flex flex-wrap items-center justify-between gap-2 bg-stone-50 px-3 py-2 rounded-xl border border-stone-200 text-xs">
 <div class="space-y-0.5">
@@ -5119,6 +5176,13 @@ ${isActive ? "Attivo" : "Sospeso"}
 <div class="text-[11px] text-stone-500">
 Base: ${escapeHtml(p.baseAddress || "Predefinita")} ${coordsInfo ? `(${coordsInfo})` : ""}
 </div>
+ <div class="text-[11px] text-stone-500">
+   Telefono: ${escapeHtml(p.phone || "Non impostato")}
+ </div>
+ <div class="flex items-center gap-1.5 mt-1">
+   <input id="partner-phone-${safeId}" type="tel" value="${escapeHtml(p.phone || "")}" placeholder="Telefono" class="border border-stone-300 rounded-lg px-2 py-1 text-xs bg-stone-50 w-40" />
+   <button onclick="updatePartnerPhone('${safeId}')" class="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold cursor-pointer text-[11px]">Salva tel</button>
+ </div>
 </div>
 <div class="mt-1.5 space-y-1 border-t border-stone-100 pt-1.5">
   <div class="flex flex-wrap items-center gap-2 text-[11px]">
@@ -5663,7 +5727,7 @@ const label = isNear
 ? `${formatClientCodeWithAlias(newest.clientCode)} a ${newest.distFromBaseKm ?? "≤ 1.5"} km dalla base (${newest.routeName})${timeSuffix}`
 : `${formatClientCodeWithAlias(newest.clientCode)} a metà percorso (${newest.routeName})${timeSuffix}`;
 showToast("🔔 " + label);
-showOpenBrowserNotification(activeManagerName || "Magona Bike Garage", label);
+showOpenBrowserNotification(activeManagerName || "Tour & Assistenza", label);
 }
 }
 
@@ -5762,57 +5826,100 @@ rainEl.textContent = `· ${t.weatherRainLabel}: ${data.rainProb}%`;
 }
 }
 
+async function resolveWeatherLocationName(coords) {
+  if (!isValidLatLngPair(coords)) {
+    return activeManagerId === SUPER_MANAGER_ID ? "Bibbona" : (activeManagerName || "Posizione GPS");
+  }
+  const lat = Number(coords[0]);
+  const lon = Number(coords[1]);
+  const cell = `${lat.toFixed(2)}_${lon.toFixed(2)}`;
+  const cacheKey = "magona_weather_location_cache_v1";
+  try {
+    const raw = localStorage.getItem(cacheKey);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.cell === cell && parsed.name) return parsed.name;
+    }
+  } catch (e) {}
+
+  let name = "";
+  if (navigator.onLine) {
+    try {
+      const url = `https://geocoding-api.open-meteo.com/v1/reverse?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&language=it&format=json`;
+      const resp = await fetch(url, { cache: "no-store" });
+      if (resp.ok) {
+        const json = await resp.json();
+        const first = Array.isArray(json?.results) ? json.results[0] : null;
+        name = first?.name || first?.admin1 || first?.country || "";
+      }
+    } catch (e) {}
+  }
+  if (!name) name = "Posizione GPS";
+  try {
+    localStorage.setItem(cacheKey, JSON.stringify({ cell, name, ts: Date.now() }));
+  } catch (e) {}
+  return name;
+}
+
 async function fetchTrailWeather(forceRefresh = false) {
-const t = getActiveDict();
-try {
-const cachedRaw = localStorage.getItem(WEATHER_CACHE_KEY);
-if (cachedRaw) {
-const cached = JSON.parse(cachedRaw);
-if (cached && cached.data) {
-renderWeatherData(cached.data);
-if (!forceRefresh && Date.now() - cached.ts < 15 * 60 * 1000) {
-return;
-}
-}
-}
-} catch (e) {}
+  const t = getActiveDict();
+  const coords = isValidLatLngPair(userCoords) ? userCoords : (isValidLatLngPair(activeBaseCoords) ? activeBaseCoords : null);
+  if (!coords) return;
 
-if (!navigator.onLine) {
-const descEl = document.getElementById("weather-desc");
-if (descEl && descEl.textContent === t.weatherLoading) {
-descEl.textContent = t.weatherOffline;
-}
-return;
-}
+  const weatherLocationEl = document.getElementById("weather-location");
 
-if (!isValidLatLngPair(userCoords)) {
+  try {
+    const cachedRaw = localStorage.getItem(WEATHER_CACHE_KEY);
+    if (cachedRaw) {
+      const cached = JSON.parse(cachedRaw);
+      if (cached && cached.data) {
+        const cachedCoords = isValidLatLngPair(cached.coords) ? cached.coords : null;
+        const movedKm = cachedCoords ? haversineMeters(cachedCoords, coords) / 1000 : Infinity;
+        if (!forceRefresh && Date.now() - cached.ts < 15 * 60 * 1000 && movedKm <= 2) {
+          renderWeatherData(cached.data);
+          if (weatherLocationEl && cached.locationName) weatherLocationEl.textContent = cached.locationName;
+          return;
+        }
+      }
+    }
+  } catch (e) {}
+
+  if (!navigator.onLine) {
+    const descEl = document.getElementById("weather-desc");
+    if (descEl && descEl.textContent === t.weatherLoading) {
+      descEl.textContent = t.weatherOffline;
+    }
     return;
-}
-const lat = userCoords[0];
-const lon = userCoords[1];
-const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,weather_code,wind_speed_10m&hourly=precipitation_probability&forecast_days=1&timezone=Europe%2FRome`;
+  }
 
-try {
-const resp = await fetch(url, { cache: "no-store" });
-if (!resp.ok) return;
-const json = await resp.json();
-const cur = json.current || {};
-const hourIdx = Math.min(new Date().getHours(), (json.hourly?.precipitation_probability?.length || 1) - 1);
-const rainProb = json.hourly?.precipitation_probability?.[hourIdx];
+  const lat = coords[0];
+  const lon = coords[1];
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,weather_code,wind_speed_10m&hourly=precipitation_probability&forecast_days=1&timezone=Europe%2FRome`;
 
-const weatherData = {
-temp: Number(cur.temperature_2m ?? 18),
-weatherCode: Number(cur.weather_code ?? 1),
-wind: Number(cur.wind_speed_10m ?? 0),
-rainProb: typeof rainProb === "number" ? rainProb : 0
-};
+  try {
+    const resp = await fetch(url, { cache: "no-store" });
+    if (!resp.ok) return;
+    const json = await resp.json();
+    const cur = json.current || {};
+    const hourIdx = Math.min(new Date().getHours(), (json.hourly?.precipitation_probability?.length || 1) - 1);
+    const rainProb = json.hourly?.precipitation_probability?.[hourIdx];
 
-try {
-localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: weatherData }));
-} catch (e) {}
+    const weatherData = {
+      temp: Number(cur.temperature_2m ?? 18),
+      weatherCode: Number(cur.weather_code ?? 1),
+      wind: Number(cur.wind_speed_10m ?? 0),
+      rainProb: typeof rainProb === "number" ? rainProb : 0
+    };
 
-renderWeatherData(weatherData);
-} catch (e) {}
+    const locationName = await resolveWeatherLocationName(coords);
+    if (weatherLocationEl) weatherLocationEl.textContent = locationName;
+
+    try {
+      localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: weatherData, coords: [Number(lat), Number(lon)], locationName }));
+    } catch (e) {}
+
+    renderWeatherData(weatherData);
+  } catch (e) {}
 }
 
 function resolveIsDarkMode(mode) {
@@ -6596,6 +6703,12 @@ const newCoords = [pos.coords.latitude, pos.coords.longitude];
 updateHeadingFromPosition(pos, newCoords);
 userCoords = newCoords;
   renderSosLocationSummary();
+  const movedWeatherKm = Array.isArray(lastWeatherCoords) ? (haversineMeters(lastWeatherCoords, userCoords) / 1000) : Infinity;
+  if (!Array.isArray(lastWeatherCoords) || movedWeatherKm > 2) {
+    lastWeatherCoords = [...userCoords];
+    fetchTrailWeather(movedWeatherKm > 2);
+  }
+  renderSosLocationSummary();
 
 if (gpsStatus) {
 gpsStatus.textContent = t.gpsGranted;
@@ -6721,6 +6834,8 @@ const normMgr = String(activeManagerId || SUPER_MANAGER_ID).trim().toLowerCase()
 if (!navigator.onLine) {
 const local = loadClientCodesPool(normMgr);
 renderClientCodesPoolUI();
+  updateSupportTabUI();
+  renderSosLocationSummary();
 if (notifyUser) showToast("Offline: mostrati codici salvati sul dispositivo");
 return local;
 }
@@ -6904,13 +7019,13 @@ const statusLabel = exhausted
 : `Attivo · ${uses}/${maxUses} accessi`;
 
 return `
-<div class="flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-stone-200/80 text-xs">
+<div class="flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-stone-200/80 text-xs box-border max-w-full min-w-0 overflow-hidden">
 <div class="flex items-center gap-2">
 <span class="font-extrabold text-stone-900 tracking-wide">${escapeHtml(formatClientCodeWithAlias(rawCode))}</span>
 <span class="px-2 py-0.5 rounded font-bold text-[11px] ${badgeClass}">${statusLabel}</span>
 </div>
 <div class="flex items-center gap-1.5">
-<input id="client-alias-input-${rawCode.replace(/[^A-Z0-9]/g, "_")}" type="text" value="${escapeHtml(getClientCodeAlias(rawCode))}" placeholder="Nome persona" class="border border-stone-300 rounded-lg px-2 py-1 text-xs bg-stone-50 w-32" />
+<input id="client-alias-input-${rawCode.replace(/[^A-Z0-9]/g, "_")}" type="text" value="${escapeHtml(getClientCodeAlias(rawCode))}" placeholder="Nome persona" class="border border-stone-300 rounded-lg px-2 py-1 text-xs bg-stone-50 min-w-0 max-w-full flex-1" />
     <button onclick="saveClientCodeAliasAction(decodeURIComponent('${encodedCode.replace(/'/g, "%27")}'))" class="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold cursor-pointer">
       Salva
     </button>
@@ -7164,6 +7279,7 @@ setActiveBaseLocation(savedCoords, savedLabel);
     const savedAllowed = localStorage.getItem("magona_session_allowed_tours_v1");
     activeAllowedTourIds = savedAllowed ? JSON.parse(savedAllowed) : null;
   } catch (e) { activeAllowedTourIds = null; }
+  try { activeManagerPhone = localStorage.getItem("magona_session_manager_phone_v1") || "+39 331 345 3207"; } catch (e) { activeManagerPhone = "+39 331 345 3207"; }
 await unlockApplication();
 return;
 }
@@ -7197,6 +7313,8 @@ activeManagerToken = payload.token || val;
 activeManagerId = payload.managerId || SUPER_MANAGER_ID;
 activeManagerName = payload.managerName || SUPER_MANAGER_NAME;
 activeSessionClientCode = "SUPER-GESTORE";
+  activeManagerPhone = "+39 331 345 3207";
+  try { localStorage.setItem("magona_session_manager_phone_v1", activeManagerPhone); } catch (e) {}
 setActiveBaseLocation(DEFAULT_BASE_COORDS, `${SUPER_MANAGER_NAME} · ${DEFAULT_BASE_ADDRESS_LABEL}`);
 try {
 localStorage.setItem(SESSION_ROLE_KEY, "super");
@@ -7224,6 +7342,7 @@ const pCoords = isValidLatLngPair(payload.baseCoords) ? payload.baseCoords : DEF
 const pLabel = payload.baseAddress ? `${activeManagerName} · ${payload.baseAddress}` : activeManagerName;
 setActiveBaseLocation(pCoords, pLabel);
 populateOwnPartnerBaseForm(payload);
+  if (payload.phone) { activeManagerPhone = String(payload.phone).trim() || activeManagerPhone; try { localStorage.setItem("magona_session_manager_phone_v1", activeManagerPhone); } catch (e) {} }
 
   await syncPartnerManagersFromCloud();
   const _mePartner = partnerManagersList.find((p) => String(p.id).trim().toLowerCase() === String(activeManagerId).trim().toLowerCase());
@@ -7272,6 +7391,23 @@ setActiveBaseLocation(resolvedBaseCoords, resolvedBaseLabel);
     } catch (e) {}
   }
   activeAllowedTourIds = resolvedAllowedTourIds;
+
+  let resolvedManagerPhone = "+39 331 345 3207";
+  if (payload.managerPhone) resolvedManagerPhone = String(payload.managerPhone).trim();
+  else if (isFirebaseConfigured() && navigator.onLine) {
+    try {
+      const lookup = await cloudReadJson(`code_lookup/${encodeURIComponent(val)}`);
+      if (lookup && lookup.phone) resolvedManagerPhone = String(lookup.phone).trim();
+      else {
+        const partnersRemote = await cloudReadJson("partners");
+        const p = Array.isArray(partnersRemote) ? partnersRemote.find((x) => String(x.id).trim().toLowerCase() === String(activeManagerId).trim().toLowerCase()) : null;
+        if (p && p.phone) resolvedManagerPhone = String(p.phone).trim();
+      }
+    } catch (e) {}
+  }
+  activeManagerPhone = resolvedManagerPhone || "+39 331 345 3207";
+  try { localStorage.setItem("magona_session_manager_phone_v1", activeManagerPhone); } catch (e) {}
+
   try { localStorage.setItem("magona_session_allowed_tours_v1", JSON.stringify(activeAllowedTourIds)); } catch (e) {}
 
 try {
@@ -7426,6 +7562,7 @@ activeManagerToken = "";
 activeManagerId = SUPER_MANAGER_ID;
 activeManagerName = SUPER_MANAGER_NAME;
 activeSessionClientCode = "";
+  activeManagerPhone = "+39 331 345 3207";
 activeAllowedTourIds = null;
 sessionDepartureIso = "";
 activeRouteId = "";
@@ -7472,6 +7609,7 @@ localStorage.removeItem(SESSION_MANAGER_NAME_KEY);
 localStorage.removeItem(SESSION_BASE_COORDS_KEY);
 localStorage.removeItem(SESSION_BASE_LABEL_KEY);
 localStorage.removeItem(SESSION_DEPARTURE_ISO_KEY);
+  localStorage.removeItem("magona_session_manager_phone_v1");
 localStorage.removeItem("magona_session_allowed_tours_v1");
 localStorage.removeItem(ROUTES_STORAGE_KEY);
 localStorage.removeItem("magona_offline_routes_v2");
@@ -9575,8 +9713,8 @@ const routeName = route ? (getLocalizedRouteField(route, "name") || "Route") : "
 const locText = userCoords
 ? `Lat ${userCoords[0].toFixed(5)}, Lng ${userCoords[1].toFixed(5)}`
 : "GPS N/A";
-const msg = encodeURIComponent(`Magona Bike Garage · ${routeName} · ${locText}`);
-window.open(`https://wa.me/393313453207?text=${msg}`, "_blank", "noopener");
+const msg = encodeURIComponent(`${activeManagerName} · ${routeName} · ${locText}`);
+window.open(`https://wa.me/${getManagerPhoneDigits()}?text=${msg}`, "_blank", "noopener");
 }
 
 window.addEventListener("online", () => {
@@ -10225,6 +10363,8 @@ activeManagerName = verifyRes.data.managerName || SUPER_MANAGER_NAME;
 activeSessionClientCode = "SUPER-GESTORE";
 setActiveBaseLocation(DEFAULT_BASE_COORDS, `${SUPER_MANAGER_NAME} · ${DEFAULT_BASE_ADDRESS_LABEL}`);
 activeAllowedTourIds = null;
+  activeManagerPhone = "+39 331 345 3207";
+  try { localStorage.setItem("magona_session_manager_phone_v1", activeManagerPhone); } catch (e) {}
 try { localStorage.removeItem("magona_session_allowed_tours_v1"); } catch (e) {}
 await unlockApplication();
 return;
@@ -10265,6 +10405,8 @@ await syncPartnerManagersFromCloud();
 const _mePartnerBoot = partnerManagersList.find((p) => String(p.id).trim().toLowerCase() === String(activeManagerId).trim().toLowerCase());
 activeAllowedTourIds = _mePartnerBoot ? (_mePartnerBoot.allowedTourIds ?? null) : null;
 try { localStorage.setItem("magona_session_allowed_tours_v1", JSON.stringify(activeAllowedTourIds)); } catch (e) {}
+  if (payload.phone) { activeManagerPhone = String(payload.phone).trim() || activeManagerPhone; }
+  if (!activeManagerPhone) activeManagerPhone = localStorage.getItem("magona_session_manager_phone_v1") || "+39 331 345 3207";
 
 await unlockApplication();
 return;
@@ -10306,6 +10448,7 @@ setActiveBaseLocation(savedCoords, savedLabel);
     activeAllowedTourIds = savedAllowed ? JSON.parse(savedAllowed) : null;
   } catch (e) { activeAllowedTourIds = null; }
 
+  try { activeManagerPhone = localStorage.getItem("magona_session_manager_phone_v1") || "+39 331 345 3207"; } catch (e) { activeManagerPhone = "+39 331 345 3207"; }
 await unlockApplication();
 return;
 }
@@ -10315,7 +10458,7 @@ await syncAllCloudStateOnBoot();
 </script>
 <footer class="w-full text-center py-4 px-4 text-xs text-stone-500 border-t border-stone-200 mt-auto">
   <p>
-    &copy; <span id="year"></span> Magona Bike Garage di Manuel Vitiello - www.bibbonabike.com. Tutti i diritti riservati.
+    &copy; <span id="year"></span> Tour & Assistenza di Manuel Vitiello - www.bibbonabike.com. Tutti i diritti riservati.
     <span class="mx-1.5">·</span>
     <a href="./privacy.html" target="_blank" rel="noopener" class="underline hover:text-stone-800 font-medium">
       Privacy Policy
