@@ -976,6 +976,15 @@ class="border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none f
 </div>
 </div>
 
+<div class="space-y-1.5 pt-2 border-t border-stone-100">
+  <div class="text-xs font-semibold text-stone-700">Tour visibili al nuovo partner</div>
+  <div class="flex flex-wrap gap-3 text-xs">
+    <label class="inline-flex items-center gap-1.5"><input type="radio" name="partner-tour-mode-new" value="all" checked /> Tutti i tour</label>
+    <label class="inline-flex items-center gap-1.5"><input type="radio" name="partner-tour-mode-new" value="selected" /> Solo tour selezionati</label>
+  </div>
+  <div id="partner-tour-checkboxes-new" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]"></div>
+</div>
+
 <div id="partners-list" class="space-y-2"></div>
 </div>
 
@@ -1239,6 +1248,7 @@ const MAP_LAYER_STORAGE_KEY = "magona_map_base_layer_v1";
 const ELEV_CACHE_STORAGE_KEY = "magona_elevation_profiles_v1";
 const CLIENT_CODES_STORAGE_KEY = "magona_client_codes_pool_v3";
 const REVOKED_CODES_STORAGE_KEY = "magona_revoked_codes_30d_v1";
+const CLIENT_CODE_ALIASES_STORAGE_KEY = "magona_client_code_aliases_v1";
 const REVOKED_CODE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const PARTNERS_STORAGE_KEY = "magona_partner_managers_v1";
 const THEME_STORAGE_KEY = "magona_theme_mode_v1";
@@ -2970,6 +2980,7 @@ let isManagerUser = false;
 let activeManagerToken = localStorage.getItem(SESSION_TOKEN_KEY) || "";
 let activeManagerId = SUPER_MANAGER_ID;
 let activeManagerName = SUPER_MANAGER_NAME;
+let activeAllowedTourIds = null;
 let activeSessionClientCode = localStorage.getItem(SESSION_CLIENT_CODE_KEY) || "";
 let sessionDepartureIso = localStorage.getItem(SESSION_DEPARTURE_ISO_KEY) || "";
 let map = null;
@@ -4861,6 +4872,12 @@ return;
 
 isAddingPartner = true;
 try {
+  const tourModeNew = (document.querySelector('input[name="partner-tour-mode-new"]:checked')?.value || "all");
+  let allowedTourIdsNew = null;
+  if (tourModeNew === "selected") {
+    allowedTourIdsNew = Array.from(document.querySelectorAll("#partner-tour-checkboxes-new input[type=\"checkbox\"]:checked")).map((cb) => cb.value);
+  }
+
 const id = "partner_" + Date.now().toString(36);
 partnerManagersList.unshift({
 id,
@@ -4869,6 +4886,7 @@ password,
 baseAddress,
 baseCoords: hasCoords ? [latVal, lngVal] : [...DEFAULT_BASE_COORDS],
 active: true,
+    allowedTourIds: allowedTourIdsNew,
 createdAt: new Date().toISOString()
 });
 
@@ -4901,8 +4919,40 @@ await persistPartnerManagers(true);
 renderPartnerManagersUI();
 showToast("Account partner rimosso");
 }
+async function setPartnerTourMode(partnerId, mode) {
+  if (!isSuperManager) return;
+  if (mode === "all") {
+    partnerManagersList = partnerManagersList.map((p) => p.id === partnerId ? { ...p, allowedTourIds: null } : p);
+    await persistPartnerManagers(true);
+    renderPartnerManagersUI();
+    return;
+  }
+  const container = document.getElementById(`partner-tour-checkboxes-${partnerId}`);
+  const selected = container ? Array.from(container.querySelectorAll('input[type="checkbox"]:checked')).map((cb) => cb.value) : [];
+  partnerManagersList = partnerManagersList.map((p) => p.id === partnerId ? { ...p, allowedTourIds: selected } : p);
+  await persistPartnerManagers(true);
+  renderPartnerManagersUI();
+}
+
+async function handlePartnerTourCheckboxChange(partnerId) {
+  if (!isSuperManager) return;
+  const container = document.getElementById(`partner-tour-checkboxes-${partnerId}`);
+  if (!container) return;
+  const selected = Array.from(container.querySelectorAll('input[type="checkbox"]:checked')).map((cb) => cb.value);
+  partnerManagersList = partnerManagersList.map((p) => p.id === partnerId ? { ...p, allowedTourIds: selected } : p);
+  await persistPartnerManagers(true);
+  renderPartnerManagersUI();
+}
+
 
 function renderPartnerManagersUI() {
+  const newContainer = document.getElementById("partner-tour-checkboxes-new");
+  if (newContainer && newContainer.children.length === 0) {
+    newContainer.innerHTML = ROUTES_LIST.map((r) => {
+      const tag = r.category === "gravel" ? "Gravel" : "MTB";
+      return `<label class="inline-flex items-center gap-1.5"><input type="checkbox" value="${escapeHtml(r.id)}" /> <span>${escapeHtml(r.name)}</span> <span class="px-1.5 py-0.5 rounded bg-stone-200 text-stone-700 font-bold">${tag}</span></label>`;
+    }).join("");
+  }
 if (!isSuperManager) return;
 const listEl = document.getElementById("partners-list");
 if (!listEl) return;
@@ -4918,6 +4968,9 @@ const safeId = escapeHtml(p.id);
 const coordsInfo = isValidLatLngPair(p.baseCoords)
 ? `${Number(p.baseCoords[0]).toFixed(4)}, ${Number(p.baseCoords[1]).toFixed(4)}`
 : "";
+  const isAllTours = !Array.isArray(p.allowedTourIds);
+  const selectedTourIds = Array.isArray(p.allowedTourIds) ? p.allowedTourIds : [];
+  const tourBadge = isAllTours ? "Tour: Tutti" : `Tour: ${selectedTourIds.length} selezionati`;
 return `
 <div class="flex flex-wrap items-center justify-between gap-2 bg-stone-50 px-3 py-2 rounded-xl border border-stone-200 text-xs">
 <div class="space-y-0.5">
@@ -4927,10 +4980,20 @@ return `
 <span class="px-2 py-0.5 rounded font-bold text-[11px] ${isActive ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}">
 ${isActive ? "Attivo" : "Sospeso"}
 </span>
+ <span class="px-2 py-0.5 rounded font-bold text-[11px] bg-sky-100 text-sky-900">${tourBadge}</span>
 </div>
 <div class="text-[11px] text-stone-500">
 Base: ${escapeHtml(p.baseAddress || "Predefinita")} ${coordsInfo ? `(${coordsInfo})` : ""}
 </div>
+</div>
+<div class="mt-1.5 space-y-1 border-t border-stone-100 pt-1.5">
+  <div class="flex flex-wrap items-center gap-2 text-[11px]">
+    <label class="inline-flex items-center gap-1"><input type="radio" name="tourmode_${safeId}" value="all" ${isAllTours ? "checked" : ""} onchange="setPartnerTourMode('${safeId}', this.value)" /> Tutti i tour</label>
+    <label class="inline-flex items-center gap-1"><input type="radio" name="tourmode_${safeId}" value="selected" ${!isAllTours ? "checked" : ""} onchange="setPartnerTourMode('${safeId}', this.value)" /> Solo tour selezionati</label>
+  </div>
+  <div id="partner-tour-checkboxes-${safeId}" class="${isAllTours ? "hidden" : ""} grid grid-cols-1 gap-1 text-[11px]">
+    ${ROUTES_LIST.map((r) => { const checked = selectedTourIds.includes(r.id) ? "checked" : ""; const tag = r.category === "gravel" ? "Gravel" : "MTB"; return `<label class="inline-flex items-center gap-1.5"><input type="checkbox" value="${escapeHtml(r.id)}" ${checked} onchange="handlePartnerTourCheckboxChange('${safeId}')" /> <span>${escapeHtml(r.name)}</span> <span class="px-1.5 py-0.5 rounded bg-stone-200 text-stone-700 font-bold">${tag}</span></label>`; }).join("")}
+  </div>
 </div>
 <div class="flex items-center gap-1.5">
 <button onclick="togglePartnerActive('${safeId}')" class="px-2.5 py-1 rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-900 font-semibold cursor-pointer">
@@ -5062,7 +5125,7 @@ const arrivalNote = recv.time
 return `
 <div class="p-3 rounded-xl bg-white border border-stone-200 flex flex-wrap items-center justify-between gap-2 text-xs">
 <div class="flex flex-wrap items-center gap-2">
-<span class="font-extrabold text-stone-900">${escapeHtml(item.clientCode)}</span>
+<span class="font-extrabold text-stone-900">${escapeHtml(formatClientCodeWithAlias(item.clientCode))}</span>
 <span class="px-2 py-0.5 rounded font-bold text-[11px] bg-emerald-100 text-emerald-900">
 🚴 Partenza ${dep.date ? escapeHtml(dep.date) + " " : ""}ore ${escapeHtml(dep.time || "--:--")}
 </span>
@@ -5461,8 +5524,8 @@ const isNear = newest.type === "near_base_1500m" || newest.type === "near_base_5
 const evTime = formatDateAndTime(newest.triggeredAt || newest.sentAt);
 const timeSuffix = evTime.time ? ` [${evTime.date} ${evTime.time}]` : "";
 const label = isNear
-? `${newest.clientCode} a ${newest.distFromBaseKm ?? "≤ 1.5"} km dalla base (${newest.routeName})${timeSuffix}`
-: `${newest.clientCode} a metà percorso (${newest.routeName})${timeSuffix}`;
+? `${formatClientCodeWithAlias(newest.clientCode)} a ${newest.distFromBaseKm ?? "≤ 1.5"} km dalla base (${newest.routeName})${timeSuffix}`
+: `${formatClientCodeWithAlias(newest.clientCode)} a metà percorso (${newest.routeName})${timeSuffix}`;
 showToast("🔔 " + label);
 showOpenBrowserNotification(activeManagerName || "Magona Bike Garage", label);
 }
@@ -5498,7 +5561,7 @@ return `
 <div class="p-3 rounded-xl bg-white border border-stone-200 flex flex-wrap items-center justify-between gap-2 text-xs">
 <div class="space-y-1">
 <div class="flex flex-wrap items-center gap-2">
-<span class="font-extrabold text-stone-900">${escapeHtml(item.clientCode)}</span>
+<span class="font-extrabold text-stone-900">${escapeHtml(formatClientCodeWithAlias(item.clientCode))}</span>
 ${typeBadge}
 ${eventDateBadge}
 ${dep.time ? `<span class="text-[11px] text-emerald-700 font-semibold">Partito ${dep.date ? escapeHtml(dep.date) + " " : ""}ore ${escapeHtml(dep.time)}</span>` : ""}
@@ -5585,7 +5648,11 @@ descEl.textContent = t.weatherOffline;
 return;
 }
 
-const [lat, lon] = userCoords || activeBaseCoords;
+if (!isValidLatLngPair(userCoords)) {
+    return;
+}
+const lat = userCoords[0];
+const lon = userCoords[1];
 const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,weather_code,wind_speed_10m&hourly=precipitation_probability&forecast_days=1&timezone=Europe%2FRome`;
 
 try {
@@ -6543,6 +6610,109 @@ return "NESSUN CODICE ATTIVO";
 return validCodes.map((c) => `${c.code} (${c.uses || 0}/${c.maxUses || MAX_USES_PER_CODE})`).join(" · ");
 }
 
+function getClientCodeAliasesStorageKey() {
+  const normMgr = String(activeManagerId || "").trim().toLowerCase() || "magona";
+  return `${CLIENT_CODE_ALIASES_STORAGE_KEY}_${normMgr}`;
+}
+
+function loadClientCodeAliases() {
+  try {
+    const raw = localStorage.getItem(getClientCodeAliasesStorageKey());
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed;
+      }
+    }
+  } catch (e) {}
+  return {};
+}
+
+function saveClientCodeAliases(obj) {
+  try {
+    localStorage.setItem(getClientCodeAliasesStorageKey(), JSON.stringify(obj || {}));
+  } catch (e) {}
+}
+
+function getClientCodeAlias(rawCode) {
+  const upper = String(rawCode || "").trim().toUpperCase();
+  if (!upper) return "";
+  const aliases = loadClientCodeAliases();
+  const val = aliases[upper];
+  return typeof val === "string" ? val.trim() : "";
+}
+
+function setClientCodeAlias(rawCode, name) {
+  const upper = String(rawCode || "").trim().toUpperCase();
+  if (!upper) return;
+  const aliases = loadClientCodeAliases();
+  const trimmedName = String(name || "").trim();
+  if (trimmedName) {
+    aliases[upper] = trimmedName;
+  } else {
+    delete aliases[upper];
+  }
+  saveClientCodeAliases(aliases);
+}
+
+function formatClientCodeWithAlias(rawCode) {
+  const upper = String(rawCode || "").trim().toUpperCase();
+  if (!upper) return "";
+  const alias = getClientCodeAlias(upper);
+  if (alias) return `${alias} (${upper})`;
+  return upper;
+}
+
+function cleanupClientCodeAliasesForRevoked(revokedMap) {
+  if (!isManagerUser) return;
+  const aliases = loadClientCodeAliases();
+  let changed = false;
+  Object.keys(revokedMap || {}).forEach((k) => {
+    const upper = String(k || "").trim().toUpperCase();
+    if (upper && aliases[upper]) {
+      delete aliases[upper];
+      changed = true;
+    }
+  });
+  if (changed) {
+    saveClientCodeAliases(aliases);
+    renderClientCodesPoolUI();
+    renderRiderDeparturesUI();
+    renderRiderAlertsUI(false);
+    if (typeof locUsersCache !== "undefined" && locUsersCache) {
+      renderLocalizationUsersOnMapAndList(locUsersCache);
+    }
+  }
+}
+
+function saveClientCodeAliasAction(rawCode) {
+  const upper = String(rawCode || "").trim().toUpperCase();
+  if (!upper) return;
+  const inputId = "client-alias-input-" + upper.replace(/[^A-Z0-9]/g, "_");
+  const input = document.getElementById(inputId);
+  const name = input ? input.value : "";
+  setClientCodeAlias(upper, name);
+  renderClientCodesPoolUI();
+  renderRiderDeparturesUI();
+  renderRiderAlertsUI(false);
+  if (typeof locUsersCache !== "undefined" && locUsersCache) {
+    renderLocalizationUsersOnMapAndList(locUsersCache);
+  }
+  showToast(name && String(name).trim() ? "✓ Nome personalizzato salvato" : "✓ Nome personalizzato rimosso");
+}
+
+function removeClientCodeAliasAction(rawCode) {
+  const upper = String(rawCode || "").trim().toUpperCase();
+  if (!upper) return;
+  setClientCodeAlias(upper, "");
+  renderClientCodesPoolUI();
+  renderRiderDeparturesUI();
+  renderRiderAlertsUI(false);
+  if (typeof locUsersCache !== "undefined" && locUsersCache) {
+    renderLocalizationUsersOnMapAndList(locUsersCache);
+  }
+}
+
 function renderClientCodesPoolUI() {
 const el = document.getElementById("active-client-password");
 if (el) el.textContent = getActiveClientPassword();
@@ -6573,11 +6743,18 @@ const statusLabel = exhausted
 return `
 <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-stone-200/80 text-xs">
 <div class="flex items-center gap-2">
-<span class="font-extrabold text-stone-900 tracking-wide">${safeCode}</span>
+<span class="font-extrabold text-stone-900 tracking-wide">${escapeHtml(formatClientCodeWithAlias(rawCode))}</span>
 <span class="px-2 py-0.5 rounded font-bold text-[11px] ${badgeClass}">${statusLabel}</span>
 </div>
 <div class="flex items-center gap-1.5">
-<button onclick="revokeClientCode(decodeURIComponent('${encodedCode.replace(/'/g, "%27")}'))" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-semibold cursor-pointer">
+<input id="client-alias-input-${rawCode.replace(/[^A-Z0-9]/g, "_")}" type="text" value="${escapeHtml(getClientCodeAlias(rawCode))}" placeholder="Nome persona" class="border border-stone-300 rounded-lg px-2 py-1 text-xs bg-stone-50 w-32" />
+    <button onclick="saveClientCodeAliasAction(decodeURIComponent('${encodedCode.replace(/'/g, "%27")}'))" class="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold cursor-pointer">
+      Salva
+    </button>
+    <button onclick="removeClientCodeAliasAction(decodeURIComponent('${encodedCode.replace(/'/g, "%27")}'))" class="px-2.5 py-1 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-600 font-semibold cursor-pointer">
+      Rimuovi
+    </button>
+    <button onclick="revokeClientCode(decodeURIComponent('${encodedCode.replace(/'/g, "%27")}'))" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-semibold cursor-pointer">
 Revoca
 </button>
 </div>
@@ -6692,11 +6869,15 @@ if (existingLookup && existingLookup.managerId && String(existingLookup.managerI
 showToast("⚠️ Codice già assegnato a un altro gestore: riprova");
 return;
 }
+const _myAllowedTourIds = isSuperManager
+  ? null
+  : ((partnerManagersList.find((p) => String(p.id).trim().toLowerCase() === normMgr) || {}).allowedTourIds ?? null);
 await cloudWriteJson(`code_lookup/${encodeURIComponent(candidate.code)}`, {
 managerId: normMgr,
 managerName: activeManagerName,
 baseCoords: [...activeBaseCoords],
 baseLabel: activeBaseLabel,
+allowedTourIds: _myAllowedTourIds,
 createdAt: new Date().toISOString()
 });
 }
@@ -6729,7 +6910,11 @@ await saveRevokedCodesMap(revokedMap, normMgr);
 const currentLocal = loadClientCodesPool(normMgr);
 const filteredLocal = currentLocal.filter((item) => String(item.code).trim().toUpperCase() !== upper);
 await saveClientCodesLocalOnly(filteredLocal, normMgr);
+const __aliases = loadClientCodeAliases();
+if (__aliases[upper]) { delete __aliases[upper]; saveClientCodeAliases(__aliases); }
 renderClientCodesPoolUI();
+renderRiderDeparturesUI();
+renderRiderAlertsUI(false);
 
 // Rimozione immediata dalla cache mappa Localizzazione, marker Leaflet, lista dispositivi e contatore
 if (locUsersCache && typeof locUsersCache === "object") {
@@ -6811,6 +6996,10 @@ const savedCoords = JSON.parse(localStorage.getItem(SESSION_BASE_COORDS_KEY) || 
 const savedLabel = localStorage.getItem(SESSION_BASE_LABEL_KEY) || activeManagerName;
 setActiveBaseLocation(savedCoords, savedLabel);
 } catch (e) {}
+  try {
+    const savedAllowed = localStorage.getItem("magona_session_allowed_tours_v1");
+    activeAllowedTourIds = savedAllowed ? JSON.parse(savedAllowed) : null;
+  } catch (e) { activeAllowedTourIds = null; }
 await unlockApplication();
 return;
 }
@@ -6851,6 +7040,8 @@ localStorage.setItem(SESSION_TOKEN_KEY, activeManagerToken);
 localStorage.setItem(SESSION_MANAGER_ID_KEY, activeManagerId);
 localStorage.setItem(SESSION_MANAGER_NAME_KEY, activeManagerName);
 } catch (e) {}
+activeAllowedTourIds = null;
+try { localStorage.removeItem("magona_session_allowed_tours_v1"); } catch (e) {}
 await syncPartnerManagersFromCloud();
 await syncClientCodesFromWorker(false);
 await unlockApplication();
@@ -6869,6 +7060,11 @@ const pCoords = isValidLatLngPair(payload.baseCoords) ? payload.baseCoords : DEF
 const pLabel = payload.baseAddress ? `${activeManagerName} · ${payload.baseAddress}` : activeManagerName;
 setActiveBaseLocation(pCoords, pLabel);
 populateOwnPartnerBaseForm(payload);
+
+  await syncPartnerManagersFromCloud();
+  const _mePartner = partnerManagersList.find((p) => String(p.id).trim().toLowerCase() === String(activeManagerId).trim().toLowerCase());
+  activeAllowedTourIds = _mePartner ? (_mePartner.allowedTourIds ?? null) : null;
+  try { localStorage.setItem("magona_session_allowed_tours_v1", JSON.stringify(activeAllowedTourIds)); } catch (e) {}
 
 try {
 localStorage.setItem(SESSION_ROLE_KEY, "partner");
@@ -6894,6 +7090,26 @@ const resolvedBaseCoords = isValidLatLngPair(payload.baseCoords)
 const resolvedBaseLabel = payload.baseLabel || `${activeManagerName} · ${DEFAULT_BASE_ADDRESS_LABEL}`;
 setActiveBaseLocation(resolvedBaseCoords, resolvedBaseLabel);
 
+  let resolvedAllowedTourIds = null;
+  if (Array.isArray(payload.allowedTourIds)) {
+    resolvedAllowedTourIds = payload.allowedTourIds;
+  } else if (payload.allowedTourIds === null) {
+    resolvedAllowedTourIds = null;
+  } else if (isFirebaseConfigured() && navigator.onLine) {
+    try {
+      const lookup = await cloudReadJson(`code_lookup/${encodeURIComponent(val)}`);
+      if (lookup && (Array.isArray(lookup.allowedTourIds) || lookup.allowedTourIds === null || lookup.allowedTourIds === undefined)) {
+        resolvedAllowedTourIds = lookup.allowedTourIds ?? null;
+      } else {
+        const partnersRemote = await cloudReadJson("partners");
+        const p = Array.isArray(partnersRemote) ? partnersRemote.find((x) => String(x.id).trim().toLowerCase() === String(activeManagerId).trim().toLowerCase()) : null;
+        if (p) resolvedAllowedTourIds = p.allowedTourIds ?? null;
+      }
+    } catch (e) {}
+  }
+  activeAllowedTourIds = resolvedAllowedTourIds;
+  try { localStorage.setItem("magona_session_allowed_tours_v1", JSON.stringify(activeAllowedTourIds)); } catch (e) {}
+
 try {
 localStorage.setItem(SESSION_ROLE_KEY, "client");
 localStorage.setItem(SESSION_CLIENT_CODE_KEY, activeSessionClientCode);
@@ -6911,10 +7127,21 @@ if (loginBtn) loginBtn.disabled = false;
 }
 }
 
+function getVisibleRoutesForCurrentSession() {
+  if (isSuperManager === true || activeManagerId === SUPER_MANAGER_ID || !Array.isArray(activeAllowedTourIds)) {
+    return ROUTES_LIST;
+  }
+  if (Array.isArray(activeAllowedTourIds)) {
+    return ROUTES_LIST.filter((r) => activeAllowedTourIds.includes(r.id));
+  }
+  return ROUTES_LIST;
+}
+
 function getFilteredRoutesList() {
 const cat = document.getElementById("category-filter")?.value || "all";
 const diff = document.getElementById("difficulty-filter")?.value || "all";
-return ROUTES_LIST.filter((r) =>
+const visible = getVisibleRoutesForCurrentSession();
+return visible.filter((r) =>
 (cat === "all" || r.category === cat) &&
 (diff === "all" || r.difficulty === diff)
 );
@@ -7033,6 +7260,7 @@ activeManagerToken = "";
 activeManagerId = SUPER_MANAGER_ID;
 activeManagerName = SUPER_MANAGER_NAME;
 activeSessionClientCode = "";
+activeAllowedTourIds = null;
 sessionDepartureIso = "";
 activeRouteId = "";
 userCoords = null;
@@ -7078,6 +7306,7 @@ localStorage.removeItem(SESSION_MANAGER_NAME_KEY);
 localStorage.removeItem(SESSION_BASE_COORDS_KEY);
 localStorage.removeItem(SESSION_BASE_LABEL_KEY);
 localStorage.removeItem(SESSION_DEPARTURE_ISO_KEY);
+localStorage.removeItem("magona_session_allowed_tours_v1");
 localStorage.removeItem(ROUTES_STORAGE_KEY);
 localStorage.removeItem("magona_offline_routes_v2");
 localStorage.removeItem("magona_offline_ready");
@@ -8301,9 +8530,10 @@ await withStepTimeout(loadOsmDrinkingFountains(false), 6000);
 await withStepTimeout(Promise.allSettled(ROUTES_LIST.map((r) => ensureRouteElevationSeries(r))), 6000);
 await withStepTimeout(persistElevationCache(), 3000);
 
+const visibleRoutes = getVisibleRoutesForCurrentSession();
 const targetRoutes = activeRouteId && getRouteById(activeRouteId)
-? [getRouteById(activeRouteId), ...ROUTES_LIST.filter((r) => r.id !== activeRouteId)]
-: ROUTES_LIST;
+? [getRouteById(activeRouteId), ...visibleRoutes.filter((r) => r.id !== activeRouteId)]
+: visibleRoutes;
 
 const seedCoords = [activeBaseCoords, DEFAULT_BASE_COORDS];
 if (isValidLatLngPair(userCoords)) {
@@ -9501,7 +9731,8 @@ const isStale = ageMs > LOCALIZATION_STALE_THRESHOLD_MS;
 const statusText = isStale ? "Inattivo / Segnale datato" : "Online / Attivo";
 const relTime = formatRelativeMinutesLabel(tsNum);
 const exactTime = tsNum > 0 ? new Date(tsNum).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "--:--";
-const displayName = escapeHtml(u.userName || u.userId || "Utente");
+const rawLocCode = String(u.clientCode || u.userId || "").trim().toUpperCase();
+const displayName = escapeHtml(formatClientCodeWithAlias(rawLocCode) || u.userName || u.userId || "Utente");
 
 const pinIcon = L.divIcon({
 className: "",
@@ -9544,7 +9775,7 @@ const exactTime = tsNum > 0 ? new Date(tsNum).toLocaleTimeString([], { hour: "2-
 return `
 <div onclick="focusSingleLocalizationUser(${lat}, ${lng})" class="p-3 rounded-xl bg-stone-50 hover:bg-stone-100 border border-stone-200 text-xs space-y-1 cursor-pointer transition">
 <div class="flex items-center justify-between gap-2">
-<span class="font-extrabold text-stone-900 truncate">${escapeHtml(u.userName || u.userId)}</span>
+<span class="font-extrabold text-stone-900 truncate">${escapeHtml(formatClientCodeWithAlias(String(u.clientCode || u.userId || "").trim().toUpperCase()) || u.userName || u.userId)}</span>
 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isStale ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}">
 ${isStale ? "Inattivo" : "Attivo"}
 </span>
@@ -9599,6 +9830,7 @@ const mergedRevoked = pruneExpiredRevokedMap({
 ...remoteRevoked
 });
 await saveRevokedCodesMap(mergedRevoked, activeManagerId);
+cleanupClientCodeAliasesForRevoked(mergedRevoked);
 }
 if (!isSuperManager && !managerCodesLoadedMap[String(activeManagerId || "").trim().toLowerCase()]) {
 await syncClientCodesFromWorker(false);
@@ -9773,6 +10005,8 @@ activeManagerId = verifyRes.data.managerId || SUPER_MANAGER_ID;
 activeManagerName = verifyRes.data.managerName || SUPER_MANAGER_NAME;
 activeSessionClientCode = "SUPER-GESTORE";
 setActiveBaseLocation(DEFAULT_BASE_COORDS, `${SUPER_MANAGER_NAME} · ${DEFAULT_BASE_ADDRESS_LABEL}`);
+activeAllowedTourIds = null;
+try { localStorage.removeItem("magona_session_allowed_tours_v1"); } catch (e) {}
 await unlockApplication();
 return;
 } catch (e) {
@@ -9807,6 +10041,11 @@ const pCoords = isValidLatLngPair(payload.baseCoords) ? payload.baseCoords : DEF
 const pLabel = payload.baseAddress ? `${activeManagerName} · ${payload.baseAddress}` : activeManagerName;
 setActiveBaseLocation(pCoords, pLabel);
 populateOwnPartnerBaseForm(payload);
+
+await syncPartnerManagersFromCloud();
+const _mePartnerBoot = partnerManagersList.find((p) => String(p.id).trim().toLowerCase() === String(activeManagerId).trim().toLowerCase());
+activeAllowedTourIds = _mePartnerBoot ? (_mePartnerBoot.allowedTourIds ?? null) : null;
+try { localStorage.setItem("magona_session_allowed_tours_v1", JSON.stringify(activeAllowedTourIds)); } catch (e) {}
 
 await unlockApplication();
 return;
@@ -9843,6 +10082,10 @@ const savedCoords = JSON.parse(localStorage.getItem(SESSION_BASE_COORDS_KEY) || 
 const savedLabel = localStorage.getItem(SESSION_BASE_LABEL_KEY) || activeManagerName;
 setActiveBaseLocation(savedCoords, savedLabel);
 } catch (e) {}
+  try {
+    const savedAllowed = localStorage.getItem("magona_session_allowed_tours_v1");
+    activeAllowedTourIds = savedAllowed ? JSON.parse(savedAllowed) : null;
+  } catch (e) { activeAllowedTourIds = null; }
 
 await unlockApplication();
 return;
