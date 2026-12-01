@@ -514,6 +514,9 @@ Rientra alla Base
 <button id="btn-wake-lock" onclick="toggleScreenWakeLock()" class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-semibold cursor-pointer">
 Schermo Acceso: OFF
 </button>
+<button id="btn-audio-cue" onclick="toggleRiderAudioCueEnabled()" class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-semibold cursor-pointer">
+Avvisi Audio/Vibro: OFF
+</button>
 <button id="btn-fullscreen" data-i18n="fullscreenBtn" onclick="toggleMapFullscreen()" class="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold cursor-pointer">
 Schermo Intero
 </button>
@@ -616,6 +619,7 @@ class="absolute top-3 right-3 z-[450] bg-white/95 hover:bg-white text-stone-900 
 <span data-i18n="fsBannerLabel" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-stone-900 text-white">Navigazione</span>
 <span id="fs-route-name" class="text-xs sm:text-sm font-extrabold text-stone-900">Seleziona tour</span>
 <span class="text-xs text-stone-500">· <strong id="fs-progress-pct" class="text-stone-900">0%</strong></span>
+<span id="fs-slope-eta" class="text-xs text-stone-500"></span>
 </div>
 <div class="flex flex-wrap items-center gap-1.5">
 <button data-i18n="fsCenterBtn" onclick="recenterNavigator()" class="px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold cursor-pointer">
@@ -666,6 +670,7 @@ Schermo: OFF
 <div class="flex flex-wrap items-center gap-3 text-stone-600 font-medium">
 <span id="elev-min-max">Min: 0 m · Max: 0 m</span>
 <span id="elev-cursor-dist" class="font-bold text-stone-900">0.0 km (0%)</span>
+<span id="elev-slope-eta" class="font-bold text-stone-900">Pendenza: --% · ETA: --:--</span>
 </div>
 </div>
 <div class="bg-stone-50 border border-stone-200/80 rounded-xl p-2">
@@ -804,6 +809,13 @@ Invia Posizione GPS su WhatsApp
 Chat WhatsApp Diretta
 </a>
 </div>
+<div class="pt-3 border-t border-stone-100 space-y-2 text-xs">
+  <div class="font-bold text-stone-900">SOS — Dati posizione</div>
+  <div id="sos-location-summary" class="text-stone-700 space-y-1"></div>
+  <button onclick="copySosLocationSummary()" class="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold cursor-pointer">
+    Copia Dati SOS
+  </button>
+</div>
 <div id="troubleshooting-list" class="pt-3 border-t border-stone-100 space-y-2 text-xs text-stone-700"></div>
 </div>
 </section>
@@ -926,6 +938,24 @@ Ripristina Predefiniti
 
 <!-- Scheda Gestore & Cache -->
 <section id="tab-manager" class="tab-panel hidden flex-1 p-4 max-w-4xl w-full mx-auto space-y-4">
+<div id="manager-quick-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+  <div class="bg-white rounded-xl border border-stone-200 p-2.5 text-xs">
+    <div class="text-stone-500 font-medium">Codici attivi</div>
+    <div id="mgr-stat-active-codes" class="text-base font-extrabold text-stone-900">0</div>
+  </div>
+  <div class="bg-white rounded-xl border border-stone-200 p-2.5 text-xs">
+    <div class="text-stone-500 font-medium">Accessi disponibili</div>
+    <div id="mgr-stat-remaining-accesses" class="text-base font-extrabold text-stone-900">0</div>
+  </div>
+  <div class="bg-white rounded-xl border border-stone-200 p-2.5 text-xs">
+    <div class="text-stone-500 font-medium">Partenze registrate</div>
+    <div id="mgr-stat-departures" class="text-base font-extrabold text-stone-900">0</div>
+  </div>
+  <div class="bg-white rounded-xl border border-stone-200 p-2.5 text-xs">
+    <div class="text-stone-500 font-medium">Avvisi</div>
+    <div id="mgr-stat-alerts" class="text-base font-extrabold text-stone-900">0</div>
+  </div>
+</div>
 <div id="partner-base-settings-panel" class="hidden bg-white rounded-2xl border border-stone-200 p-4 space-y-3">
 <div>
 <h2 class="text-base font-bold text-stone-900">Punto di Rientro alla Base della Tua Struttura</h2>
@@ -4411,6 +4441,108 @@ const altM = Array.isArray(elevations) && elevations.length > 0
 return { index: bestIdx, ratio, distKm, altM };
 }
 
+function renderSosLocationSummary() {
+  const el = document.getElementById("sos-location-summary");
+  if (!el) return;
+  const coords = Array.isArray(userCoords) && userCoords.length >= 2 ? userCoords : (Array.isArray(activeBaseCoords) ? activeBaseCoords : DEFAULT_BASE_COORDS);
+  const lat = Number(coords[0]);
+  const lng = Number(coords[1]);
+  const route = activeRouteId ? getRouteById(activeRouteId) : null;
+  const routeName = route ? (getLocalizedRouteField(route, "name") || route.name || activeRouteId) : "Nessun tour attivo";
+  const riderId = getCurrentRiderIdentifier();
+  const mapsUrl = `https://www.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}`;
+  el.innerHTML = `
+    <div>Coordinate: <strong>${lat.toFixed(6)}, ${lng.toFixed(6)}</strong></div>
+    <div>Tour attivo: <strong>${escapeHtml(routeName)}</strong></div>
+    <div>Codice sessione: <strong>${escapeHtml(riderId)}</strong></div>
+    <div><a href="${mapsUrl}" target="_blank" rel="noopener" class="text-sky-700 underline">Apri su Google Maps</a></div>
+  `;
+}
+
+async function copySosLocationSummary() {
+  const coords = Array.isArray(userCoords) && userCoords.length >= 2 ? userCoords : (Array.isArray(activeBaseCoords) ? activeBaseCoords : DEFAULT_BASE_COORDS);
+  const lat = Number(coords[0]);
+  const lng = Number(coords[1]);
+  const route = activeRouteId ? getRouteById(activeRouteId) : null;
+  const routeName = route ? (getLocalizedRouteField(route, "name") || route.name || activeRouteId) : "Nessun tour attivo";
+  const riderId = getCurrentRiderIdentifier();
+  const mapsUrl = `https://www.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}`;
+  const text = `SOS Magona Bike Garage\nLat: ${lat.toFixed(6)}\nLng: ${lng.toFixed(6)}\nTour: ${routeName}\nCodice: ${riderId}\nMaps: ${mapsUrl}`;
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      await navigator.clipboard.writeText(text);
+      showToast("Dati SOS copiati");
+      return;
+    }
+  } catch (e) {}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    showToast("Dati SOS copiati");
+  } catch (e) {
+    showToast("Impossibile copiare i dati SOS");
+  }
+}
+
+function updateLiveSlopeAndEta(route, cursor) {
+  const slopeEl1 = document.getElementById("elev-slope-eta");
+  const slopeEl2 = document.getElementById("fs-slope-eta");
+  if (!route || !cursor) {
+    if (slopeEl1) slopeEl1.textContent = "Pendenza: --% · ETA: --:--";
+    if (slopeEl2) slopeEl2.textContent = "";
+    return;
+  }
+  const elevations = Array.isArray(activeRouteElevations) && activeRouteElevations.length > 0 ? activeRouteElevations : [];
+  let slope = 0;
+  if (elevations.length >= 2) {
+    const idx = Math.min(elevations.length - 2, Math.max(0, Math.floor((cursor.ratio || 0) * (elevations.length - 1))));
+    const e1 = Number(elevations[idx]);
+    const e2 = Number(elevations[Math.min(elevations.length - 1, idx + 1)]);
+    let distM = 0;
+    if (Array.isArray(route.coords) && route.coords.length >= 2) {
+      const ci = Math.min(route.coords.length - 2, idx);
+      if (isValidLatLngPair(route.coords[ci]) && isValidLatLngPair(route.coords[ci + 1])) {
+        distM = haversineMeters(route.coords[ci], route.coords[ci + 1]);
+      }
+    }
+    if (distM <= 0) {
+      const totalM = (Number(route.distanceKm) || 0) * 1000;
+      distM = totalM / Math.max(1, elevations.length - 1);
+    }
+    if (distM > 0 && Number.isFinite(e1) && Number.isFinite(e2)) {
+      slope = ((e2 - e1) / distM) * 100;
+    }
+  }
+  const totalKm = Number(route.distanceKm) || 0;
+  const remainingKm = Math.max(0, totalKm - (cursor.distKm || 0));
+  let speedKmh = String(route.category || "").toLowerCase() === "gravel" ? 19 : 14;
+  try {
+    if (sessionDepartureIso) {
+      const depTs = Date.parse(sessionDepartureIso);
+      if (!Number.isNaN(depTs)) {
+        const elapsedH = (Date.now() - depTs) / 3600000;
+        const coveredKm = Math.max(0.01, Number(cursor.distKm) || 0);
+        if (elapsedH > 0) {
+          const realSpeed = coveredKm / elapsedH;
+          if (Number.isFinite(realSpeed) && realSpeed > 2 && realSpeed < 40) speedKmh = realSpeed;
+        }
+      }
+    }
+  } catch (e) {}
+  const etaHours = remainingKm / Math.max(1, speedKmh);
+  const etaDate = new Date(Date.now() + etaHours * 3600000);
+  const etaStr = etaDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const text = "Pendenza: " + slope.toFixed(1) + "% · ETA: " + etaStr;
+  if (slopeEl1) slopeEl1.textContent = text;
+  if (slopeEl2) slopeEl2.textContent = "Pendenza " + slope.toFixed(1) + "% · ETA " + etaStr;
+}
+
 function renderElevationProfileCanvas(route, elevationsInput = null) {
 const canvas = document.getElementById("elevation-profile-canvas");
 if (!canvas) return;
@@ -4436,6 +4568,7 @@ const cursorDistEl = document.getElementById("elev-cursor-dist");
 if (liveBadge) liveBadge.textContent = `${t.elevQuotaLabel || "Quota"}: 0 m`;
 if (minMaxEl) minMaxEl.textContent = "Min: 0 m · Max: 0 m";
 if (cursorDistEl) cursorDistEl.textContent = "0.0 / 0.0 km (0%)";
+updateLiveSlopeAndEta(null, null);
 ctx.save();
 ctx.scale(dpr, dpr);
 ctx.clearRect(0, 0, cssW, cssH);
@@ -4465,6 +4598,7 @@ const cursorDistEl = document.getElementById("elev-cursor-dist");
 if (liveBadge) liveBadge.textContent = `${t.elevQuotaLabel || "Quota"}: ${cursor.altM} m`;
 if (minMaxEl) minMaxEl.textContent = `Min: ${minAlt} m · Max: ${maxAlt} m`;
 if (cursorDistEl) cursorDistEl.textContent = `${cursor.distKm.toFixed(1)} / ${totalKm.toFixed(1)} km (${pct}%)`;
+updateLiveSlopeAndEta(route, cursor);
 
 ctx.save();
 ctx.scale(dpr, dpr);
@@ -5138,6 +5272,7 @@ Tour: <strong>${escapeHtml(item.routeName || "-")}</strong>
 `;
 }).join("");
 }
+  renderManagerQuickStats();
 
 async function clearRiderDeparturesHistory() {
 if (!isManagerUser) return;
@@ -5256,6 +5391,7 @@ pendingAlertsQueue = pendingAlertsQueue.filter((item) => item.id !== alertKey);
 pendingAlertsQueue.unshift(entry);
 savePendingAlertsQueue();
 flushPendingRiderAlertsWithCurrentCoords();
+  if (alertType === "halfway" || alertType === "near_base_1500m") { try { triggerRiderAudioCue("alert"); } catch (e) {} }
 }
 
 async function flushPendingRiderAlertsWithCurrentCoords() {
@@ -5580,6 +5716,7 @@ Vedi su Maps ↗
 `;
 }).join("");
 }
+  renderManagerQuickStats();
 
 function startOwnerAlertsPolling() {
 if (ownerAlertsPollTimer) clearInterval(ownerAlertsPollTimer);
@@ -6007,14 +6144,15 @@ badge.className = "text-[11px] font-bold px-2.5 py-1 rounded-full bg-red-100 tex
 
 async function persistRoutesList(syncCloud = true) {
 if (syncCloud && !isSuperManager) return false;
-const serialized = JSON.stringify(ROUTES_LIST);
+const routesToPersist = getVisibleRoutesForCurrentSession();
+const serialized = JSON.stringify(routesToPersist);
 let lsOk = false;
 try {
 localStorage.setItem(ROUTES_STORAGE_KEY, serialized);
 lsOk = true;
 } catch (e) {
 try {
-const compactList = ROUTES_LIST.map((r) => ({
+const compactList = routesToPersist.map((r) => ({
 ...r,
 coords: simplifyCoords(r.coords, 250)
 }));
@@ -6025,13 +6163,13 @@ lsOk = false;
 }
 }
 
-const idbOk = await idbWrite(ROUTES_STORAGE_KEY, ROUTES_LIST);
+const idbOk = await idbWrite(ROUTES_STORAGE_KEY, routesToPersist);
 let cloudOk = false;
 if (syncCloud && navigator.onLine) {
 try {
 const res = await callWorkerApi("/api/routes/save", {
 method: "POST",
-body: { routes: ROUTES_LIST }
+body: { routes: routesToPersist }
 });
 cloudOk = Boolean(res.ok && res.data && res.data.ok);
 } catch (e) {
@@ -6457,6 +6595,7 @@ const t = getActiveDict();
 const newCoords = [pos.coords.latitude, pos.coords.longitude];
 updateHeadingFromPosition(pos, newCoords);
 userCoords = newCoords;
+  renderSosLocationSummary();
 
 if (gpsStatus) {
 gpsStatus.textContent = t.gpsGranted;
@@ -6713,6 +6852,30 @@ function removeClientCodeAliasAction(rawCode) {
   }
 }
 
+function renderManagerQuickStats() {
+  const activeCodesEl = document.getElementById("mgr-stat-active-codes");
+  const remainingEl = document.getElementById("mgr-stat-remaining-accesses");
+  const departuresEl = document.getElementById("mgr-stat-departures");
+  const alertsEl = document.getElementById("mgr-stat-alerts");
+
+  const pool = (typeof loadClientCodesPool === "function") ? loadClientCodesPool(activeManagerId) : [];
+  let activeCodes = 0;
+  let remainingAccesses = 0;
+  (Array.isArray(pool) ? pool : []).forEach((item) => {
+    const uses = Number(item.uses) || 0;
+    const maxUses = Number(item.maxUses) || MAX_USES_PER_CODE;
+    if (uses < maxUses) {
+      activeCodes += 1;
+      remainingAccesses += Math.max(0, maxUses - uses);
+    }
+  });
+
+  if (activeCodesEl) activeCodesEl.textContent = String(activeCodes);
+  if (remainingEl) remainingEl.textContent = String(remainingAccesses);
+  if (departuresEl) departuresEl.textContent = String(Array.isArray(riderDeparturesList) ? riderDeparturesList.length : 0);
+  if (alertsEl) alertsEl.textContent = String(Array.isArray(riderAlertsList) ? riderAlertsList.length : 0);
+}
+
 function renderClientCodesPoolUI() {
 const el = document.getElementById("active-client-password");
 if (el) el.textContent = getActiveClientPassword();
@@ -6762,6 +6925,7 @@ Revoca
 `;
 }).join("");
 }
+  renderManagerQuickStats();
 
 function collectReservedCodesAcrossManagers(globalLookup, partnersList, revokedMap) {
 const reserved = new Set(["MAGONABIKEGARAGE2025", "SUPER_GESTORE", "GESTORE", "ADMIN"]);
@@ -7237,6 +7401,8 @@ startWatchingUserLocation();
 }
 startFirebaseLocationTrackingServices();
 
+  updateRiderAudioCueButton();
+  renderSosLocationSummary();
 updateWakeLockUI();
 if (keepScreenAwakeEnabled) requestScreenWakeLock(false);
 
@@ -7675,6 +7841,7 @@ map.fitBounds(routePolyline.getBounds(), { padding: [24, 24] });
 }
 updateRouteProgressMetrics();
 }
+  renderSosLocationSummary();
 
 function applyRouteFilters() {
 const t = getActiveDict();
@@ -7733,6 +7900,58 @@ const d = distancePointToSegmentMeters(coords, routeCoords[i - 1], routeCoords[i
 if (d < minDist) minDist = d;
 }
 return minDist;
+}
+
+function isRiderAudioCueEnabled() {
+  try { return localStorage.getItem("magona_audio_cue_enabled_v1") === "1"; } catch (e) { return false; }
+}
+
+function setRiderAudioCueEnabled(enabled) {
+  try { localStorage.setItem("magona_audio_cue_enabled_v1", enabled ? "1" : "0"); } catch (e) {}
+  updateRiderAudioCueButton();
+}
+
+function toggleRiderAudioCueEnabled() {
+  setRiderAudioCueEnabled(!isRiderAudioCueEnabled());
+}
+
+function updateRiderAudioCueButton() {
+  const btn = document.getElementById("btn-audio-cue");
+  if (btn) btn.textContent = isRiderAudioCueEnabled() ? "Avvisi Audio/Vibro: ON" : "Avvisi Audio/Vibro: OFF";
+}
+
+function triggerRiderAudioCue(cueType) {
+  if (!isRiderAudioCueEnabled()) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx) {
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      const now = ctx.currentTime;
+      if (cueType === "offroute") {
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      } else {
+        osc.frequency.value = 660;
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      }
+    }
+  } catch (e) {}
+  try {
+    if (navigator.vibrate) {
+      if (cueType === "offroute") navigator.vibrate([200, 100, 200]);
+      else navigator.vibrate(150);
+    }
+  } catch (e) {}
 }
 
 function updateOffRouteBanner(offRoute, distMeters = 0) {
