@@ -618,9 +618,9 @@ class="absolute top-3 left-3 z-[450] bg-white/95 hover:bg-white text-stone-900 b
 class="absolute bottom-4 left-3 z-[450] bg-white/95 hover:bg-white text-sky-900 border border-sky-400 rounded-xl px-3 py-2 text-xs font-bold shadow cursor-pointer">
 💧 OSM <span id="osm-fountains-count">0</span>
 </button>
-<button id="overlay-toggle-chargers" onclick="toggleChargingStationsLayer()" title="Stazioni di ricarica e-bike" aria-pressed="false"
+<button id="overlay-toggle-chargers" onclick="toggleChargingStationsLayer()" data-i18n-title="chargingTitle" title="Stazioni di ricarica e-bike" aria-pressed="false"
 class="absolute bottom-14 left-3 z-[450] bg-white/95 hover:bg-white text-emerald-900 border border-emerald-500 rounded-xl px-3 py-2 text-xs font-bold shadow cursor-pointer opacity-60">
-⚡ Ricarica <span id="charging-count">0</span>
+<span data-i18n="chargingBtn">⚡ Ricarica</span> <span id="charging-count">0</span>
 </button>
 <button id="overlay-center-gps" data-i18n="overlayCenterGps" onclick="recenterNavigator()" title="Centra su GPS"
 class="absolute bottom-4 right-3 z-[450] bg-white/95 hover:bg-white text-stone-900 border border-stone-300 rounded-xl px-3 py-2 text-xs font-bold shadow cursor-pointer">
@@ -1420,6 +1420,10 @@ fsWakeOffLabel: "Schermo: OFF",
 fullscreenBtn: "Schermo Intero",
 overlayCenterGps: "◎ Centra GPS",
 overlayFullscreen: "⤢ Schermo Intero",
+chargingBtn: "⚡ Ricarica",
+chargingTitle: "Stazioni di ricarica e-bike",
+chargingShownToast: "Stazioni di ricarica visibili ({n})",
+chargingHiddenToast: "Stazioni di ricarica nascoste",
 fsCenterBtn: "Centra GPS",
 fsBannerLabel: "Navigazione",
 elevProfileTitle: "📈 Profilo Altimetrico Live",
@@ -1595,6 +1599,10 @@ fsWakeOffLabel: "Screen: OFF",
 fullscreenBtn: "Fullscreen",
 overlayCenterGps: "◎ Center GPS",
 overlayFullscreen: "⤢ Fullscreen",
+chargingBtn: "⚡ Charging",
+chargingTitle: "E-bike charging stations",
+chargingShownToast: "Charging stations shown ({n})",
+chargingHiddenToast: "Charging stations hidden",
 fsCenterBtn: "Center GPS",
 fsBannerLabel: "Navigation",
 elevProfileTitle: "📈 Live Elevation Profile",
@@ -1797,6 +1805,10 @@ fsWakeOffLabel: "Display: AUS",
 fullscreenBtn: "Vollbild",
 overlayCenterGps: "◎ GPS zentrieren",
 overlayFullscreen: "⤢ Vollbild",
+chargingBtn: "⚡ Laden",
+chargingTitle: "E-Bike-Ladestationen",
+chargingShownToast: "Ladestationen angezeigt ({n})",
+chargingHiddenToast: "Ladestationen ausgeblendet",
 fsCenterBtn: "GPS zentrieren",
 fsBannerLabel: "Navigation",
 elevProfileTitle: "📈 Live-Höhenprofil",
@@ -1983,6 +1995,10 @@ fsWakeOffLabel: "Scherm: UIT",
 fullscreenBtn: "Volledig scherm",
 overlayCenterGps: "◎ Centreer GPS",
 overlayFullscreen: "⤢ Volledig scherm",
+chargingBtn: "⚡ Laden",
+chargingTitle: "E-bike oplaadpunten",
+chargingShownToast: "Oplaadpunten zichtbaar ({n})",
+chargingHiddenToast: "Oplaadpunten verborgen",
 fsCenterBtn: "Centreer GPS",
 fsBannerLabel: "Navigatie",
 elevProfileTitle: "📈 Live hoogteprofiel",
@@ -2153,6 +2169,10 @@ fsWakeOffLabel: "Pantalla: OFF",
 fullscreenBtn: "Pantalla Completa",
 overlayCenterGps: "◎ Centrar GPS",
 overlayFullscreen: "⤢ Pantalla Completa",
+chargingBtn: "⚡ Recarga",
+chargingTitle: "Estaciones de carga e-bike",
+chargingShownToast: "Estaciones de carga visibles ({n})",
+chargingHiddenToast: "Estaciones de carga ocultas",
 fsCenterBtn: "Centrar GPS",
 fsBannerLabel: "Navegación",
 elevProfileTitle: "📈 Perfil Altimétrico en Vivo",
@@ -2323,6 +2343,10 @@ fsWakeOffLabel: "Écran : OFF",
 fullscreenBtn: "Plein Écran",
 overlayCenterGps: "◎ Centrer GPS",
 overlayFullscreen: "⤢ Plein Écran",
+chargingBtn: "⚡ Recharge",
+chargingTitle: "Bornes de recharge e-bike",
+chargingShownToast: "Bornes de recharge affichées ({n})",
+chargingHiddenToast: "Bornes de recharge masquées",
 fsCenterBtn: "Centrer GPS",
 fsBannerLabel: "Navigation",
 elevProfileTitle: "📈 Profil Altimétrique Live",
@@ -2493,6 +2517,10 @@ fsWakeOffLabel: "Tela: OFF",
 fullscreenBtn: "Tela Cheia",
 overlayCenterGps: "◎ Centralizar GPS",
 overlayFullscreen: "⤢ Tela Cheia",
+chargingBtn: "⚡ Recarga",
+chargingTitle: "Estações de carga e-bike",
+chargingShownToast: "Estações de carga visíveis ({n})",
+chargingHiddenToast: "Estações de carga ocultas",
 fsCenterBtn: "Centralizar GPS",
 fsBannerLabel: "Navegação",
 elevProfileTitle: "📈 Perfil Altimétrico ao Vivo",
@@ -2663,6 +2691,10 @@ fsWakeOffLabel: "常亮: 关",
 fullscreenBtn: "全屏",
 overlayCenterGps: "◎ 定位中心",
 overlayFullscreen: "⤢ 全屏",
+chargingBtn: "⚡ 充电",
+chargingTitle: "电动自行车充电站",
+chargingShownToast: "已显示充电站（{n}）",
+chargingHiddenToast: "已隐藏充电站",
 fsCenterBtn: "定位中心",
 fsBannerLabel: "导航中",
 elevProfileTitle: "📈 实时海拔剖面",
@@ -6469,6 +6501,13 @@ document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
 const key = el.getAttribute("data-i18n-placeholder");
 if (key && Object.prototype.hasOwnProperty.call(t, key)) {
 el.placeholder = t[key];
+}
+});
+
+document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+const key = el.getAttribute("data-i18n-title");
+if (key && Object.prototype.hasOwnProperty.call(t, key)) {
+el.title = t[key];
 }
 });
 
@@ -17977,9 +18016,10 @@ function toggleChargingStationsLayer() {
   chargingStationsVisible = !chargingStationsVisible;
   ensureChargingStationsLoaded();
   renderChargingStationsOnMap();
+  const t = getActiveDict();
   showToast(chargingStationsVisible
-    ? `Stazioni di ricarica visibili (${chargingStations.length})`
-    : "Stazioni di ricarica nascoste");
+    ? t.chargingShownToast.replace("{n}", String(chargingStations.length))
+    : t.chargingHiddenToast);
 }
 </script>
 </body>
