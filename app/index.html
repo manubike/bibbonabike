@@ -6910,7 +6910,7 @@ return `
 <span class="font-extrabold text-stone-900 tracking-wide">${escapeHtml(formatClientCodeWithAlias(rawCode))}</span>
 <span class="px-2 py-0.5 rounded font-bold text-[11px] ${badgeClass}">${statusLabel}</span>
 </div>
-<div class="flex items-center gap-1.5">
+<div class="flex flex-wrap items-center gap-1.5">
 <input id="client-alias-input-${rawCode.replace(/[^A-Z0-9]/g, "_")}" type="text" value="${escapeHtml(getClientCodeAlias(rawCode))}" placeholder="Nome persona" class="border border-stone-300 rounded-lg px-2 py-1 text-xs bg-stone-50 w-32" />
     <button onclick="saveClientCodeAliasAction(decodeURIComponent('${encodedCode.replace(/'/g, "%27")}'))" class="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold cursor-pointer">
       Salva
