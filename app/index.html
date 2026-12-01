@@ -4866,6 +4866,8 @@ try { localStorage.setItem(SESSION_SUPPORT_PHONE_KEY, activeSupportPhone); } cat
 updateSupportSectionUI();
 
 const pool = loadClientCodesPool(activeManagerId);
+const me = (Array.isArray(partnerManagersList) ? partnerManagersList : []).find((p) => String(p.id).trim().toLowerCase() === String(activeManagerId).trim().toLowerCase());
+const meAllowed = me ? (me.allowedTourIds ?? null) : null;
 if (isFirebaseConfigured() && navigator.onLine) {
 for (const item of pool) {
 if (item && item.code) {
@@ -4874,7 +4876,8 @@ managerId: activeManagerId,
 managerName: activeManagerName,
 baseCoords: [lat, lng],
 baseLabel: newLabel,
-phone: phone || activeSupportPhone || DEFAULT_SUPPORT_PHONE
+phone: phone || activeSupportPhone || DEFAULT_SUPPORT_PHONE,
+allowedTourIds: meAllowed
 });
 }
 }
@@ -5531,7 +5534,14 @@ persistSessionAlertFlags();
 }
 
 async function syncRiderAlertsFromCloud(notifyUser = false) {
-if (!isManagerUser || !isFirebaseConfigured() || !navigator.onLine) return;
+if (!isManagerUser) return;
+riderAlertsList = [];
+riderDeparturesList = [];
+if (!isFirebaseConfigured() || !navigator.onLine) {
+renderRiderAlertsUI(false);
+renderRiderDeparturesUI();
+return;
+}
 const prefix = getManagerCloudPrefix(activeManagerId);
 const normMgr = String(activeManagerId || "").trim().toLowerCase();
 const [remoteAlerts, remoteDepartures] = await Promise.all([
@@ -6227,6 +6237,7 @@ return null;
 
 async function syncAllCloudStateOnBoot() {
 if (!navigator.onLine) return;
+await flushPendingRevocations();
 await flushPendingRiderDepartures();
 await flushPendingRiderAlertsWithCurrentCoords();
 
@@ -7011,6 +7022,47 @@ if (genBtn) genBtn.disabled = false;
 }
 }
 
+async function flushPendingRevocations() {
+if (!isFirebaseConfigured() || !navigator.onLine) return;
+let pending = [];
+try {
+pending = JSON.parse(localStorage.getItem("magona_pending_revocations_v1") || "[]");
+if (!Array.isArray(pending)) pending = [];
+} catch (e) { pending = []; }
+if (pending.length === 0) return;
+const remaining = [];
+for (const item of pending) {
+const code = String(item?.code || "").trim().toUpperCase();
+if (!code) continue;
+const expiresAt = Number(item?.expiresAt) || (Date.now() + REVOKED_CODE_TTL_MS);
+try {
+await Promise.allSettled([
+cloudDeleteJson(`users_locations/${encodeURIComponent(code)}`),
+cloudDeleteJson(`code_lookup/${encodeURIComponent(code)}`),
+cloudWriteJson(`revoked_global/${encodeURIComponent(code)}`, expiresAt)
+]);
+try { await callWorkerApi("/api/codes/revoke", { method: "POST", body: { code, managerId: item?.managerId || activeManagerId } }); } catch (e) {}
+} catch (e) {
+remaining.push(item);
+}
+}
+try { localStorage.setItem("magona_pending_revocations_v1", JSON.stringify(remaining)); } catch (e) {}
+}
+
+function resetSessionStateForNewLogin() {
+isSuperManager = false;
+isManagerUser = false;
+activeManagerToken = "";
+activeManagerId = "";
+activeManagerName = "";
+activeSessionClientCode = "";
+activeAllowedTourIds = null;
+riderAlertsList = [];
+riderDeparturesList = [];
+locUsersCache = {};
+try { localStorage.removeItem("magona_session_allowed_tours_v1"); } catch (e) {}
+}
+
 async function revokeClientCode(code) {
 if (!isManagerUser || !activeManagerToken) return;
 const upper = String(code || "").trim().toUpperCase();
@@ -7049,13 +7101,22 @@ renderLocalizationUsersOnMapAndList(locUsersCache);
 }
 
 // Cancellazione immediata su Firebase RTDB (nodo posizione rider, lookup codice e blacklist globale)
+const revokeIntent = { code: upper, expiresAt, managerId: normMgr, ts: Date.now() };
+let pending = [];
+try {
+pending = JSON.parse(localStorage.getItem("magona_pending_revocations_v1") || "[]");
+if (!Array.isArray(pending)) pending = [];
+} catch (e) { pending = []; }
+if (!pending.some((x) => String(x.code).toUpperCase() === upper)) pending.push(revokeIntent);
+try { localStorage.setItem("magona_pending_revocations_v1", JSON.stringify(pending)); } catch (e) {}
 if (isFirebaseConfigured() && navigator.onLine) {
-await Promise.all([
+await Promise.allSettled([
 cloudDeleteJson(`users_locations/${encodeURIComponent(upper)}`),
 cloudDeleteJson(`code_lookup/${encodeURIComponent(upper)}`),
 cloudWriteJson(`revoked_global/${encodeURIComponent(upper)}`, expiresAt)
 ]);
 }
+flushPendingRevocations();
 
 try {
 const res = await callWorkerApi("/api/codes/revoke", {
@@ -7101,9 +7162,7 @@ return;
 }
 if (isOfflineReady && savedClientCode && val === savedClientCode) {
 errEl.classList.add("hidden");
-isSuperManager = false;
-isManagerUser = false;
-activeManagerToken = "";
+resetSessionStateForNewLogin();
 activeManagerId = localStorage.getItem(SESSION_MANAGER_ID_KEY) || SUPER_MANAGER_ID;
 activeManagerName = localStorage.getItem(SESSION_MANAGER_NAME_KEY) || SUPER_MANAGER_NAME;
 activeSessionClientCode = savedClientCode;
@@ -7145,6 +7204,7 @@ const payload = res.data;
 errEl.classList.add("hidden");
 
 if (payload.role === "super") {
+resetSessionStateForNewLogin();
 isSuperManager = true;
 isManagerUser = true;
 activeManagerToken = payload.token || val;
@@ -7170,11 +7230,12 @@ return;
 }
 
 if (payload.role === "partner") {
+resetSessionStateForNewLogin();
 isSuperManager = false;
 isManagerUser = true;
 activeManagerToken = payload.token || val;
-activeManagerId = String(payload.managerId || localStorage.getItem(SESSION_MANAGER_ID_KEY) || payload.id || "").trim().toLowerCase();
-activeManagerName = String(payload.managerName || localStorage.getItem(SESSION_MANAGER_NAME_KEY) || payload.name || "").trim();
+activeManagerId = String(payload.managerId || payload.id || "").trim().toLowerCase();
+activeManagerName = String(payload.managerName || payload.name || "").trim() || "Partner";
 activeSessionClientCode = "GESTORE";
 
 const pCoords = isValidLatLngPair(payload.baseCoords) ? payload.baseCoords : DEFAULT_BASE_COORDS;
@@ -7201,6 +7262,7 @@ await unlockApplication();
 return;
 }
 
+resetSessionStateForNewLogin();
 isSuperManager = false;
 isManagerUser = false;
 activeManagerToken = "";
@@ -9588,6 +9650,7 @@ window.addEventListener("online", () => {
 updateNetworkStatusUI();
 fetchTrailWeather(false);
 loadOsmDrinkingFountains(false);
+flushPendingRevocations();
 flushPendingRiderDepartures();
 flushPendingRiderAlertsWithCurrentCoords();
 syncAllCloudStateOnBoot();
@@ -9744,6 +9807,10 @@ const revokedMap = loadRevokedCodesMapSync(normMgr);
 const managerPool = !isSuperManager ? loadClientCodesPool(normMgr) : [];
 const hasLoadedManagerPool = Boolean(managerCodesLoadedMap[normMgr] || managerPool.length > 0);
 const activeCodesSet = new Set(managerPool.map((c) => String(c.code).trim().toUpperCase()));
+const suspendedManagerIds = new Set((Array.isArray(partnerManagersList) ? partnerManagersList : []).filter((p) => p && p.active === false).map((p) => String(p.id || "").trim().toLowerCase()));
+// also trust global cache
+const globalRevoked = (globalRevokedCodesCache && typeof globalRevokedCodesCache === "object") ? globalRevokedCodesCache : {};
+Object.keys(globalRevoked).forEach((k) => { revokedMap[String(k).trim().toUpperCase()] = globalRevoked[k]; });
 
 return Object.entries(source)
 .filter(([key, u]) => {
@@ -9753,12 +9820,14 @@ const uidUpper = String(u.userId || key || "").trim().toUpperCase();
 const codeUpper = String(u.clientCode || uidUpper).trim().toUpperCase();
 if (!uidUpper) return false;
 
-if (revokedMap[keyUpper] || revokedMap[uidUpper] || revokedMap[codeUpper]) {
+if (revokedMap[keyUpper] || revokedMap[uidUpper] || revokedMap[codeUpper] || globalRevoked[keyUpper] || globalRevoked[uidUpper] || globalRevoked[codeUpper]) {
 return false;
 }
 
-if (!isSuperManager) {
 const uMgr = String(u.managerId || "").trim().toLowerCase();
+if (suspendedManagerIds.has(uMgr)) return false;
+
+if (!isSuperManager) {
 if (!uMgr || uMgr !== normMgr) {
 return false;
 }
@@ -10044,9 +10113,10 @@ if (!navigator.onLine) {
 updateLocalizationFirebaseDiag("Offline", false);
 return;
 }
-const [data, remoteRevoked] = await Promise.all([
+const [data, remoteRevoked, remotePartners] = await Promise.all([
 cloudReadJson("users_locations"),
-cloudReadJson("revoked_global")
+cloudReadJson("revoked_global"),
+cloudReadJson("partners")
 ]);
 if (remoteRevoked && typeof remoteRevoked === "object") {
 const mergedRevoked = pruneExpiredRevokedMap({
@@ -10059,8 +10129,38 @@ cleanupClientCodeAliasesForRevoked(mergedRevoked);
 if (!isSuperManager && !managerCodesLoadedMap[String(activeManagerId || "").trim().toLowerCase()]) {
 await syncClientCodesFromWorker(false);
 }
+const normMgr = String(activeManagerId || SUPER_MANAGER_ID).trim().toLowerCase() || SUPER_MANAGER_ID;
+const revokedMap = loadRevokedCodesMapSync(normMgr);
+const suspendedManagerIds = new Set();
+if (Array.isArray(remotePartners)) {
+remotePartners.forEach((p) => {
+if (p && p.active === false) suspendedManagerIds.add(String(p.id || "").trim().toLowerCase());
+});
+}
+const managerPool = !isSuperManager ? loadClientCodesPool(normMgr) : [];
+const hasLoadedManagerPool = Boolean(managerCodesLoadedMap[normMgr] || managerPool.length > 0);
+const activeCodesSet = new Set(managerPool.map((c) => String(c.code || "").trim().toUpperCase()));
+
 if (data && typeof data === "object") {
-renderLocalizationUsersOnMapAndList(data);
+const cleaned = {};
+Object.entries(data).forEach(([key, u]) => {
+const keyUpper = String(key || "").trim().toUpperCase();
+const uidUpper = String(u?.userId || key || "").trim().toUpperCase();
+const codeUpper = String(u?.clientCode || uidUpper).trim().toUpperCase();
+const uMgr = String(u?.managerId || "").trim().toLowerCase();
+let drop = false;
+if (revokedMap[keyUpper] || revokedMap[uidUpper] || revokedMap[codeUpper]) drop = true;
+if (suspendedManagerIds.has(uMgr)) drop = true;
+if (!isSuperManager && hasLoadedManagerPool && !activeCodesSet.has(uidUpper) && !activeCodesSet.has(codeUpper)) drop = true;
+if (drop) {
+if (navigator.onLine) {
+cloudDeleteJson(`users_locations/${encodeURIComponent(key)}`).catch(() => {});
+}
+return;
+}
+cleaned[key] = u;
+});
+renderLocalizationUsersOnMapAndList(cleaned);
 } else {
 renderLocalizationUsersOnMapAndList({});
 }
@@ -10222,6 +10322,7 @@ if (!verifyRes.ok || !verifyRes.data || !verifyRes.data.ok || verifyRes.data.rol
 await lockApplication();
 return;
 }
+resetSessionStateForNewLogin();
 isSuperManager = true;
 isManagerUser = true;
 activeManagerToken = verifyRes.data.token || savedToken;
@@ -10257,11 +10358,12 @@ await lockApplication();
 return;
 }
 const payload = verifyRes.data;
+resetSessionStateForNewLogin();
 isSuperManager = false;
 isManagerUser = true;
 activeManagerToken = payload.token || savedToken;
-activeManagerId = payload.managerId || localStorage.getItem(SESSION_MANAGER_ID_KEY) || "partner";
-activeManagerName = payload.managerName || localStorage.getItem(SESSION_MANAGER_NAME_KEY) || "Partner";
+activeManagerId = payload.managerId || "partner";
+activeManagerName = payload.managerName || "Partner";
 activeSessionClientCode = "GESTORE";
 
 const pCoords = isValidLatLngPair(payload.baseCoords) ? payload.baseCoords : DEFAULT_BASE_COORDS;
@@ -10292,6 +10394,7 @@ if (localRevoked[savedClientCode.toUpperCase()]) {
 await lockApplication();
 return;
 }
+resetSessionStateForNewLogin();
 isSuperManager = false;
 isManagerUser = false;
 activeManagerToken = "";
