@@ -3000,6 +3000,8 @@ let followUserCenter = true;
 let followPauseTimer = null;
 let hasInitialNavZoomed = false;
 let userCoords = null;
+let lastWeatherFetchCoords = null;
+let lastWeatherFetchTs = 0;
 const ON_ROUTE_THRESHOLD_M = 20;
 const MIN_ON_ROUTE_RATIO = 0.8;
 let routeAdherenceHistory = [];
@@ -5666,7 +5668,7 @@ if (code >= 95) return "⛈️";
 return "🌤️";
 }
 
-function renderWeatherData(data) {
+function renderWeatherData(data, locationName) {
 if (!data) return;
 const t = getActiveDict();
 const iconEl = document.getElementById("weather-icon");
@@ -5674,6 +5676,7 @@ const tempEl = document.getElementById("weather-temp");
 const descEl = document.getElementById("weather-desc");
 const windEl = document.getElementById("weather-wind");
 const rainEl = document.getElementById("weather-rain");
+const locEl = document.getElementById("weather-location");
 
 if (iconEl) iconEl.textContent = getWeatherEmoji(data.weatherCode);
 if (tempEl) tempEl.textContent = `${Math.round(data.temp)}°C`;
@@ -5686,17 +5689,25 @@ windEl.textContent = `· ${t.weatherWindLabel}: ${Math.round(data.wind)} km/h`;
 if (rainEl && typeof data.rainProb === "number") {
 rainEl.textContent = `· ${t.weatherRainLabel}: ${data.rainProb}%`;
 }
+if (locEl && locationName) {
+locEl.textContent = locationName;
+}
 }
 
 async function fetchTrailWeather(forceRefresh = false) {
 const t = getActiveDict();
+let cachedLocationName = null;
 try {
 const cachedRaw = localStorage.getItem(WEATHER_CACHE_KEY);
 if (cachedRaw) {
 const cached = JSON.parse(cachedRaw);
 if (cached && cached.data) {
-renderWeatherData(cached.data);
-if (!forceRefresh && Date.now() - cached.ts < 15 * 60 * 1000) {
+cachedLocationName = cached.locationName || null;
+renderWeatherData(cached.data, cachedLocationName);
+const sameZone = (isValidLatLngPair(userCoords) && isValidLatLngPair([cached.lat, cached.lon]))
+? (haversineMeters([cached.lat, cached.lon], userCoords) < 2000)
+: true;
+if (!forceRefresh && sameZone && Date.now() - cached.ts < 15 * 60 * 1000) {
 return;
 }
 }
@@ -5716,29 +5727,69 @@ if (!isValidLatLngPair(userCoords)) {
 }
 const lat = userCoords[0];
 const lon = userCoords[1];
+
+// update throttling state to reflect this fetch
+lastWeatherFetchCoords = [lat, lon];
+lastWeatherFetchTs = Date.now();
+
 const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,weather_code,wind_speed_10m&hourly=precipitation_probability&forecast_days=1&timezone=Europe%2FRome`;
+const nominatimUrl = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=12&accept-language=${currentLang}`;
+const bigDataUrl = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=${currentLang}`;
+
+const controller = new AbortController();
+const timeoutId = setTimeout(() => controller.abort(), 8000);
 
 try {
-const resp = await fetch(url, { cache: "no-store" });
-if (!resp.ok) return;
-const json = await resp.json();
+const [weatherSettled, nomSettled, bdSettled] = await Promise.allSettled([
+fetch(url, { cache: "no-store", signal: controller.signal }),
+fetch(nominatimUrl, { cache: "no-store", signal: controller.signal }),
+fetch(bigDataUrl, { cache: "no-store", signal: controller.signal })
+]);
+clearTimeout(timeoutId);
+
+let weatherData = null;
+if (weatherSettled.status === "fulfilled" && weatherSettled.value.ok) {
+const json = await weatherSettled.value.json();
 const cur = json.current || {};
 const hourIdx = Math.min(new Date().getHours(), (json.hourly?.precipitation_probability?.length || 1) - 1);
 const rainProb = json.hourly?.precipitation_probability?.[hourIdx];
-
-const weatherData = {
+weatherData = {
 temp: Number(cur.temperature_2m ?? 18),
 weatherCode: Number(cur.weather_code ?? 1),
 wind: Number(cur.wind_speed_10m ?? 0),
 rainProb: typeof rainProb === "number" ? rainProb : 0
 };
+} else {
+return;
+}
+
+let locationName = null;
+if (nomSettled.status === "fulfilled" && nomSettled.value.ok) {
+try {
+const rjson = await nomSettled.value.json();
+const addr = (rjson && rjson.address) || {};
+locationName = addr.city || addr.town || addr.village || addr.municipality || addr.locality || addr.hamlet || addr.suburb || null;
+if (!locationName && rjson && rjson.name) locationName = rjson.name;
+} catch (e) {}
+}
+if (!locationName && bdSettled.status === "fulfilled" && bdSettled.value.ok) {
+try {
+const bjson = await bdSettled.value.json();
+locationName = bjson.city || bjson.locality || bjson.principalSubdivision || bjson.countryName || null;
+} catch (e) {}
+}
+if (!locationName) {
+locationName = cachedLocationName || "Bibbona";
+}
 
 try {
-localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: weatherData }));
+localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ ts: Date.now(), lat, lon, data: weatherData, locationName }));
 } catch (e) {}
 
-renderWeatherData(weatherData);
-} catch (e) {}
+renderWeatherData(weatherData, locationName);
+} catch (e) {
+clearTimeout(timeoutId);
+}
 }
 
 function resolveIsDarkMode(mode) {
@@ -7332,8 +7383,25 @@ requestOwnerNotificationPermissionIfNeeded(false);
 startOwnerAlertsPolling();
 } else {
 restoreSessionAlertFlags();
-startWatchingUserLocation();
 }
+
+if (!userCoords) {
+try {
+if (navigator.permissions && navigator.geolocation) {
+navigator.permissions.query({ name: "geolocation" }).then((perm) => {
+if (perm && perm.state === "granted") {
+navigator.geolocation.getCurrentPosition(
+(pos) => handleGpsSuccessPosition(pos, null, false),
+() => {},
+{ enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
+);
+}
+}).catch(() => {});
+}
+} catch (e) {}
+}
+
+startWatchingUserLocation();
 startFirebaseLocationTrackingServices();
 
 updateWakeLockUI();
@@ -8047,6 +8115,23 @@ if (liveNavActive && followUserCenter && map) {
 centerMapOnCoords(userCoords, NAV_ZOOM_LEVEL, false);
 applyMapHeadingRotation(currentHeadingDeg, true);
 }
+// Throttled weather refresh based on GPS position
+try {
+const now = Date.now();
+let shouldFetchWeather = false;
+if (!lastWeatherFetchCoords || !isValidLatLngPair(lastWeatherFetchCoords)) {
+shouldFetchWeather = true;
+} else if (haversineMeters(lastWeatherFetchCoords, userCoords) >= 1500) {
+shouldFetchWeather = true;
+} else if (now - lastWeatherFetchTs >= 15 * 60 * 1000) {
+shouldFetchWeather = true;
+}
+if (shouldFetchWeather) {
+lastWeatherFetchCoords = [userCoords[0], userCoords[1]];
+lastWeatherFetchTs = now;
+fetchTrailWeather(true);
+}
+} catch (e) {}
 };
 
 navigator.geolocation.getCurrentPosition(
