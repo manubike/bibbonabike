@@ -5061,9 +5061,33 @@ async function setPartnerTourMode(partnerId, mode) {
   renderPartnerManagersUI();
 }
 
+const PARTNER_TOUR_COLLAPSED_STORAGE_KEY = "magona_partner_tour_collapsed_v1";
+let collapsedPartnerTourLists = null;
+
+function partnerTourCollapsedSet() {
+  if (collapsedPartnerTourLists) return collapsedPartnerTourLists;
+  collapsedPartnerTourLists = new Set();
+  try {
+    const saved = JSON.parse(localStorage.getItem(PARTNER_TOUR_COLLAPSED_STORAGE_KEY) || "[]");
+    if (Array.isArray(saved)) saved.forEach((id) => collapsedPartnerTourLists.add(String(id)));
+  } catch (e) {}
+  return collapsedPartnerTourLists;
+}
+
+function savePartnerTourCollapsedSet() {
+  try {
+    localStorage.setItem(PARTNER_TOUR_COLLAPSED_STORAGE_KEY, JSON.stringify([...partnerTourCollapsedSet()]));
+  } catch (e) {}
+}
+
 function togglePartnerTourList(partnerId) {
+  const key = String(partnerId);
+  const collapsed = !partnerTourCollapsedSet().has(key);
+  if (collapsed) partnerTourCollapsedSet().add(key);
+  else partnerTourCollapsedSet().delete(key);
+  savePartnerTourCollapsedSet();
   const container = document.getElementById(`partner-tour-checkboxes-${partnerId}`);
-  if (container) container.classList.toggle("hidden");
+  if (container) container.classList.toggle("hidden", collapsed);
 }
 
 async function handlePartnerTourCheckboxChange(partnerId) {
@@ -5119,6 +5143,7 @@ const coordsInfo = isValidLatLngPair(p.baseCoords)
   const isAllTours = !Array.isArray(p.allowedTourIds);
   const selectedTourIds = Array.isArray(p.allowedTourIds) ? p.allowedTourIds : [];
   const tourBadge = isAllTours ? "Tour: Tutti" : `Tour: ${selectedTourIds.length} selezionati`;
+  const hiddenTourList = isAllTours || partnerTourCollapsedSet().has(String(p.id));
 return `
 <div class="flex flex-wrap items-center justify-between gap-2 bg-stone-50 px-3 py-2 rounded-xl border border-stone-200 text-xs">
 <div class="space-y-0.5">
@@ -5146,7 +5171,7 @@ class="border border-stone-300 rounded-lg px-2 py-1 text-[11px] focus:outline-no
     <label class="inline-flex items-center gap-1"><input type="radio" name="tourmode_${safeId}" value="selected" ${!isAllTours ? "checked" : ""} onchange="setPartnerTourMode('${safeId}', this.value)" /> Solo tour selezionati</label>
     ${!isAllTours ? `<button type="button" onclick="togglePartnerTourList('${safeId}')" class="px-2 py-0.5 rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-900 font-semibold cursor-pointer">▾ Comprimi / espandi</button>` : ""}
   </div>
-  <div id="partner-tour-checkboxes-${safeId}" class="${isAllTours ? "hidden" : ""} grid grid-cols-1 gap-1 text-[11px]">
+  <div id="partner-tour-checkboxes-${safeId}" class="${hiddenTourList ? "hidden" : ""} grid grid-cols-1 gap-1 text-[11px]">
     ${ROUTES_LIST.map((r) => { const checked = selectedTourIds.includes(r.id) ? "checked" : ""; const tag = r.category === "gravel" ? "Gravel" : "MTB"; return `<label class="inline-flex items-center gap-1.5"><input type="checkbox" value="${escapeHtml(r.id)}" ${checked} onchange="handlePartnerTourCheckboxChange('${safeId}')" /> <span>${escapeHtml(r.name)}</span> <span class="px-1.5 py-0.5 rounded bg-stone-200 text-stone-700 font-bold">${tag}</span></label>`; }).join("")}
   </div>
 </div>
