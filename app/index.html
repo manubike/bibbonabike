@@ -8,7 +8,7 @@
 <link rel="manifest" href="./manifest.json" />
 <meta name="theme-color" content="#141413" />
 <link rel="apple-touch-icon" href="./logo.png" />
-<title>Toscana Bike Tour</title>
+<title>Magona Bike Garage — Tour & Assistenza</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -406,7 +406,7 @@ Accedi alla Mappa
 </button>
 
 <div class="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between text-xs text-stone-500">
-<span><span data-i18n="supportShort">Assistenza</span>: +39 331 345 3207</span>
+<span><span data-i18n="supportShort">Assistenza</span>: <span id="auth-support-phone">+39 331 345 3207</span></span>
 <button id="btn-open-perms" data-i18n="openPerms" onclick="openStartupPermissionsModal()" class="underline hover:text-stone-800 cursor-pointer">Permessi GPS / Web</button>
 </div>
 </div>
@@ -791,16 +791,16 @@ class="poi-filter-btn px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 tex
 <!-- Scheda Assistenza -->
 <section id="tab-support" class="tab-panel hidden flex-1 p-4 max-w-4xl w-full mx-auto space-y-4">
 <div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3">
-<h2 data-i18n="supportTitle" class="text-base font-bold text-stone-900">Assistenza Officina — Magona Bike Garage</h2>
-<p class="text-sm text-stone-600"><span data-i18n="supportPhoneLabel">Numero diretto officina:</span> <strong>+39 331 345 3207</strong></p>
+<h2 id="support-title-h2" data-i18n="supportTitle" class="text-base font-bold text-stone-900">Assistenza Officina — Magona Bike Garage</h2>
+<p class="text-sm text-stone-600"><span data-i18n="supportPhoneLabel">Numero diretto officina:</span> <strong id="support-phone-number">+39 331 345 3207</strong></p>
 <div class="flex flex-wrap gap-2.5">
-<a data-i18n="callShop" href="tel:+393313453207" class="px-4 py-2.5 rounded-xl bg-stone-900 text-white text-xs font-bold">
+<a id="support-call-btn" data-i18n="callShop" href="tel:+393313453207" class="px-4 py-2.5 rounded-xl bg-stone-900 text-white text-xs font-bold">
 Chiama Officina
 </a>
 <button data-i18n="sendWaGps" onclick="sendWhatsAppLocation()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer">
 Invia Posizione GPS su WhatsApp
 </button>
-<a data-i18n="openWaChat" href="https://wa.me/393313453207" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold">
+<a id="support-wa-chat-btn" data-i18n="openWaChat" href="https://wa.me/393313453207" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold">
 Chat WhatsApp Diretta
 </a>
 </div>
@@ -938,6 +938,8 @@ class="border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none f
 class="border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-stone-900" />
 <input id="own-base-lng-input" type="number" step="0.000001" placeholder="Longitudine (es. 10.608200)"
 class="border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-stone-900" />
+<input id="own-base-phone-input" type="tel" placeholder="Telefono assistenza (es. +39 333 1234567)"
+class="border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-stone-900" />
 </div>
 <div class="flex flex-wrap gap-2">
 <button onclick="fillOwnBaseCoordsFromGps()" class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold cursor-pointer">
@@ -966,6 +968,7 @@ class="border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none f
 class="border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-stone-900" />
 <input id="partner-base-lng-input" type="number" step="0.000001" placeholder="Longitudine base (es. 10.608200)"
 class="border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-stone-900" />
+<input id="partner-phone-input" type="tel" placeholder="Telefono assistenza (es. +39 333 1234567)" class="border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-stone-900" />
 <div class="flex gap-1.5">
 <button type="button" onclick="fillNewPartnerBaseFromGps()" title="Usa GPS attuale" class="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold cursor-pointer">
 ◎ GPS
@@ -1100,6 +1103,8 @@ Genera Nuovo Codice
 const WORKER_API_BASE = "https://magona-api.vitiellomanuel1985.workers.dev";
 const SUPER_MANAGER_ID = "magona";
 const SUPER_MANAGER_NAME = "Magona Bike Garage";
+const DEFAULT_SUPPORT_PHONE = "+39 331 345 3207";
+const SESSION_SUPPORT_PHONE_KEY = "magona_session_support_phone_v1";
 const FIREBASE_RTDB_URL = "https://magonabikegarage-c61b2-default-rtdb.europe-west1.firebasedatabase.app/";
 const FIREBASE_ROOT_PATH = "magona_bike_garage_state";
 
@@ -2980,6 +2985,8 @@ let isManagerUser = false;
 let activeManagerToken = localStorage.getItem(SESSION_TOKEN_KEY) || "";
 let activeManagerId = SUPER_MANAGER_ID;
 let activeManagerName = SUPER_MANAGER_NAME;
+let activeSupportPhone = DEFAULT_SUPPORT_PHONE;
+let activeSupportName = SUPER_MANAGER_NAME;
 let activeAllowedTourIds = null;
 let activeSessionClientCode = localStorage.getItem(SESSION_CLIENT_CODE_KEY) || "";
 let sessionDepartureIso = localStorage.getItem(SESSION_DEPARTURE_ISO_KEY) || "";
@@ -4768,7 +4775,7 @@ await idbWrite(PARTNERS_STORAGE_KEY, list);
 partnerManagersList = list;
 if (isSuperManager) renderPartnerManagersUI();
 if (isManagerUser && !isSuperManager) {
-const me = partnerManagersList.find((p) => p.id === activeManagerId);
+const me = partnerManagersList.find((p) => String(p.id).trim().toLowerCase() === String(activeManagerId).trim().toLowerCase());
 if (me) {
 const coords = isValidLatLngPair(me.baseCoords) ? me.baseCoords : DEFAULT_BASE_COORDS;
 const label = me.baseAddress ? `${me.name} · ${me.baseAddress}` : me.name;
@@ -4776,6 +4783,28 @@ setActiveBaseLocation(coords, label);
 populateOwnPartnerBaseForm(me);
 }
 }
+// Aggiorna il contatto di assistenza attivo in base al ruolo/sessione
+if (isSuperManager) {
+activeSupportName = SUPER_MANAGER_NAME;
+activeSupportPhone = DEFAULT_SUPPORT_PHONE;
+} else if (isManagerUser) {
+activeSupportName = activeManagerName || SUPER_MANAGER_NAME;
+const me = partnerManagersList.find((p) => String(p.id).trim().toLowerCase() === String(activeManagerId).trim().toLowerCase());
+const phoneVal = (me && me.phone) ? String(me.phone).trim() : "";
+activeSupportPhone = phoneVal || DEFAULT_SUPPORT_PHONE;
+} else {
+if (!activeManagerId || String(activeManagerId).trim().toLowerCase() === SUPER_MANAGER_ID) {
+activeSupportName = SUPER_MANAGER_NAME;
+activeSupportPhone = DEFAULT_SUPPORT_PHONE;
+} else {
+const p = partnerManagersList.find((x) => String(x.id).trim().toLowerCase() === String(activeManagerId).trim().toLowerCase());
+activeSupportName = activeManagerName || (p ? p.name : SUPER_MANAGER_NAME);
+const phoneVal = (p && p.phone) ? String(p.phone).trim() : "";
+activeSupportPhone = phoneVal || DEFAULT_SUPPORT_PHONE;
+}
+}
+try { localStorage.setItem(SESSION_SUPPORT_PHONE_KEY, activeSupportPhone); } catch (e) {}
+updateSupportSectionUI();
 return partnerManagersList;
 }
 
@@ -4799,7 +4828,9 @@ function populateOwnPartnerBaseForm(partnerObj) {
 const addrEl = document.getElementById("own-base-address-input");
 const latEl = document.getElementById("own-base-lat-input");
 const lngEl = document.getElementById("own-base-lng-input");
+const phoneEl = document.getElementById("own-base-phone-input");
 if (addrEl) addrEl.value = partnerObj?.baseAddress || "";
+if (phoneEl) phoneEl.value = partnerObj?.phone || "";
 const coords = isValidLatLngPair(partnerObj?.baseCoords) ? partnerObj.baseCoords : activeBaseCoords;
 if (latEl && coords) latEl.value = Number(coords[0]).toFixed(6);
 if (lngEl && coords) lngEl.value = Number(coords[1]).toFixed(6);
@@ -4808,6 +4839,7 @@ if (lngEl && coords) lngEl.value = Number(coords[1]).toFixed(6);
 async function saveOwnPartnerBaseSettings() {
 if (!isManagerUser || isSuperManager) return;
 const addr = (document.getElementById("own-base-address-input")?.value || "").trim();
+const phone = (document.getElementById("own-base-phone-input")?.value || "").trim();
 const lat = parseFloat(document.getElementById("own-base-lat-input")?.value);
 const lng = parseFloat(document.getElementById("own-base-lng-input")?.value);
 
@@ -4819,13 +4851,17 @@ return;
 const partners = await syncPartnerManagersFromCloud();
 partnerManagersList = partners.map((p) =>
 p.id === activeManagerId
-? { ...p, baseAddress: addr, baseCoords: [lat, lng] }
+? { ...p, baseAddress: addr, baseCoords: [lat, lng], phone }
 : p
 );
 const ok = await persistPartnerManagers(true);
 
 const newLabel = addr ? `${activeManagerName} · ${addr}` : activeManagerName;
 setActiveBaseLocation([lat, lng], newLabel);
+activeSupportName = activeManagerName;
+activeSupportPhone = phone || DEFAULT_SUPPORT_PHONE;
+try { localStorage.setItem(SESSION_SUPPORT_PHONE_KEY, activeSupportPhone); } catch (e) {}
+updateSupportSectionUI();
 
 const pool = loadClientCodesPool(activeManagerId);
 if (isFirebaseConfigured() && navigator.onLine) {
@@ -4835,7 +4871,8 @@ await cloudWriteJson(`code_lookup/${encodeURIComponent(String(item.code).trim().
 managerId: activeManagerId,
 managerName: activeManagerName,
 baseCoords: [lat, lng],
-baseLabel: newLabel
+baseLabel: newLabel,
+phone: phone || activeSupportPhone || DEFAULT_SUPPORT_PHONE
 });
 }
 }
@@ -4852,10 +4889,12 @@ const passInput = document.getElementById("partner-pass-input");
 const addrInput = document.getElementById("partner-base-addr-input");
 const latInput = document.getElementById("partner-base-lat-input");
 const lngInput = document.getElementById("partner-base-lng-input");
+const phoneInput = document.getElementById("partner-phone-input");
 
 const name = (nameInput?.value || "").trim();
 const password = (passInput?.value || "").trim().toUpperCase().replace(/\s+/g, "");
 const baseAddress = (addrInput?.value || "").trim();
+const phoneVal = (phoneInput?.value || "").trim();
 const latVal = parseFloat(latInput?.value);
 const lngVal = parseFloat(lngInput?.value);
 const hasCoords = !Number.isNaN(latVal) && !Number.isNaN(lngVal) && latVal >= -90 && latVal <= 90 && lngVal >= -180 && lngVal <= 180;
@@ -4884,6 +4923,7 @@ id,
 name,
 password,
 baseAddress,
+phone: phoneVal,
 baseCoords: hasCoords ? [latVal, lngVal] : [...DEFAULT_BASE_COORDS],
 active: true,
     allowedTourIds: allowedTourIdsNew,
@@ -4896,6 +4936,7 @@ if (passInput) passInput.value = "";
 if (addrInput) addrInput.value = "";
 if (latInput) latInput.value = "";
 if (lngInput) lngInput.value = "";
+if (phoneInput) phoneInput.value = "";
 renderPartnerManagersUI();
 showToast(ok ? `✓ Gestore "${name}" creato` : "Salvato in locale (verifica rete)");
 } finally {
@@ -4945,6 +4986,22 @@ async function handlePartnerTourCheckboxChange(partnerId) {
 }
 
 
+async function savePartnerPhoneInline(partnerId) {
+const input = document.getElementById(`partner-phone-inline-${partnerId}`);
+const phone = (input?.value || "").trim();
+partnerManagersList = partnerManagersList.map((p) =>
+String(p.id) === String(partnerId) ? { ...p, phone } : p
+);
+const ok = await persistPartnerManagers(true);
+renderPartnerManagersUI();
+if (!isSuperManager && String(activeManagerId) === String(partnerId)) {
+activeSupportPhone = phone || DEFAULT_SUPPORT_PHONE;
+try { localStorage.setItem(SESSION_SUPPORT_PHONE_KEY, activeSupportPhone); } catch (e) {}
+updateSupportSectionUI();
+}
+showToast(ok ? "✓ Telefono aggiornato" : "Salvato in locale (verifica rete)");
+}
+
 function renderPartnerManagersUI() {
   const newContainer = document.getElementById("partner-tour-checkboxes-new");
   if (newContainer && newContainer.children.length === 0) {
@@ -4984,6 +5041,12 @@ ${isActive ? "Attivo" : "Sospeso"}
 </div>
 <div class="text-[11px] text-stone-500">
 Base: ${escapeHtml(p.baseAddress || "Predefinita")} ${coordsInfo ? `(${coordsInfo})` : ""}
+</div>
+<div class="text-[11px] text-stone-500 flex flex-wrap items-center gap-1.5">
+<span>Telefono: ${escapeHtml(p.phone || "—")}</span>
+<input id="partner-phone-inline-${safeId}" type="tel" value="${escapeHtml(p.phone || "")}" placeholder="Telefono assistenza"
+class="border border-stone-300 rounded-lg px-2 py-1 text-[11px] focus:outline-none focus:border-stone-900" />
+<button onclick="savePartnerPhoneInline('${safeId}')" class="px-2 py-1 rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-900 font-semibold cursor-pointer">Salva</button>
 </div>
 </div>
 <div class="mt-1.5 space-y-1 border-t border-stone-100 pt-1.5">
@@ -6401,6 +6464,7 @@ renderPoiList();
 renderPoiMarkersOnMap();
 renderOsmFountainsOnMap();
 renderTroubleshooting();
+updateSupportSectionUI();
 fetchTrailWeather(false);
 if (isSuperManager) {
 renderToursManagerList();
@@ -6878,6 +6942,7 @@ managerName: activeManagerName,
 baseCoords: [...activeBaseCoords],
 baseLabel: activeBaseLabel,
 allowedTourIds: _myAllowedTourIds,
+phone: activeSupportPhone || DEFAULT_SUPPORT_PHONE,
 createdAt: new Date().toISOString()
 });
 }
@@ -6991,6 +7056,8 @@ activeManagerToken = "";
 activeManagerId = localStorage.getItem(SESSION_MANAGER_ID_KEY) || SUPER_MANAGER_ID;
 activeManagerName = localStorage.getItem(SESSION_MANAGER_NAME_KEY) || SUPER_MANAGER_NAME;
 activeSessionClientCode = savedClientCode;
+activeSupportName = (activeManagerId && String(activeManagerId).trim().toLowerCase() !== SUPER_MANAGER_ID) ? activeManagerName : SUPER_MANAGER_NAME;
+activeSupportPhone = localStorage.getItem(SESSION_SUPPORT_PHONE_KEY) || DEFAULT_SUPPORT_PHONE;
 try {
 const savedCoords = JSON.parse(localStorage.getItem(SESSION_BASE_COORDS_KEY) || "null");
 const savedLabel = localStorage.getItem(SESSION_BASE_LABEL_KEY) || activeManagerName;
@@ -7034,6 +7101,9 @@ activeManagerId = payload.managerId || SUPER_MANAGER_ID;
 activeManagerName = payload.managerName || SUPER_MANAGER_NAME;
 activeSessionClientCode = "SUPER-GESTORE";
 setActiveBaseLocation(DEFAULT_BASE_COORDS, `${SUPER_MANAGER_NAME} · ${DEFAULT_BASE_ADDRESS_LABEL}`);
+activeSupportName = SUPER_MANAGER_NAME;
+activeSupportPhone = DEFAULT_SUPPORT_PHONE;
+try { localStorage.setItem(SESSION_SUPPORT_PHONE_KEY, activeSupportPhone); } catch (e) {}
 try {
 localStorage.setItem(SESSION_ROLE_KEY, "super");
 localStorage.setItem(SESSION_TOKEN_KEY, activeManagerToken);
@@ -7060,10 +7130,13 @@ const pCoords = isValidLatLngPair(payload.baseCoords) ? payload.baseCoords : DEF
 const pLabel = payload.baseAddress ? `${activeManagerName} · ${payload.baseAddress}` : activeManagerName;
 setActiveBaseLocation(pCoords, pLabel);
 populateOwnPartnerBaseForm(payload);
-
+ 
   await syncPartnerManagersFromCloud();
   const _mePartner = partnerManagersList.find((p) => String(p.id).trim().toLowerCase() === String(activeManagerId).trim().toLowerCase());
   activeAllowedTourIds = _mePartner ? (_mePartner.allowedTourIds ?? null) : null;
+  activeSupportName = activeManagerName;
+  activeSupportPhone = String(payload.phone || _mePartner?.phone || "").trim() || DEFAULT_SUPPORT_PHONE;
+  try { localStorage.setItem(SESSION_SUPPORT_PHONE_KEY, activeSupportPhone); } catch (e) {}
   try { localStorage.setItem("magona_session_allowed_tours_v1", JSON.stringify(activeAllowedTourIds)); } catch (e) {}
 
 try {
@@ -7109,6 +7182,31 @@ setActiveBaseLocation(resolvedBaseCoords, resolvedBaseLabel);
   }
   activeAllowedTourIds = resolvedAllowedTourIds;
   try { localStorage.setItem("magona_session_allowed_tours_v1", JSON.stringify(activeAllowedTourIds)); } catch (e) {}
+
+  if (!activeManagerId || String(activeManagerId).trim().toLowerCase() === SUPER_MANAGER_ID) {
+    activeSupportName = SUPER_MANAGER_NAME;
+    activeSupportPhone = DEFAULT_SUPPORT_PHONE;
+  } else {
+    let partnerPhone = (payload.supportPhone || payload.phone || "").trim();
+    if (!partnerPhone && isFirebaseConfigured() && navigator.onLine) {
+      try {
+        const lookup = await cloudReadJson(`code_lookup/${encodeURIComponent(val)}`);
+        if (lookup && (lookup.phone || lookup.supportPhone)) partnerPhone = String(lookup.phone || lookup.supportPhone).trim();
+        else {
+          const partnersRemote = await cloudReadJson("partners");
+          const pp = Array.isArray(partnersRemote) ? partnersRemote.find((x) => String(x.id).trim().toLowerCase() === String(activeManagerId).trim().toLowerCase()) : null;
+          if (pp && pp.phone) partnerPhone = String(pp.phone).trim();
+        }
+      } catch (e) {}
+    }
+    if (!partnerPhone) {
+      const ppLocal = partnerManagersList.find((x) => String(x.id).trim().toLowerCase() === String(activeManagerId).trim().toLowerCase());
+      if (ppLocal && ppLocal.phone) partnerPhone = String(ppLocal.phone).trim();
+    }
+    activeSupportName = activeManagerName || SUPER_MANAGER_NAME;
+    activeSupportPhone = partnerPhone || DEFAULT_SUPPORT_PHONE;
+  }
+  try { localStorage.setItem(SESSION_SUPPORT_PHONE_KEY, activeSupportPhone); } catch (e) {}
 
 try {
 localStorage.setItem(SESSION_ROLE_KEY, "client");
@@ -7217,6 +7315,7 @@ renderPoiList();
 renderPoiMarkersOnMap();
 loadOsmDrinkingFountains(false);
 renderTroubleshooting();
+updateSupportSectionUI();
 updatePoiOwnerVisibility();
 
 if (isSuperManager) {
@@ -7259,6 +7358,8 @@ isManagerUser = false;
 activeManagerToken = "";
 activeManagerId = SUPER_MANAGER_ID;
 activeManagerName = SUPER_MANAGER_NAME;
+activeSupportName = SUPER_MANAGER_NAME;
+activeSupportPhone = DEFAULT_SUPPORT_PHONE;
 activeSessionClientCode = "";
 activeAllowedTourIds = null;
 sessionDepartureIso = "";
@@ -7306,6 +7407,7 @@ localStorage.removeItem(SESSION_MANAGER_NAME_KEY);
 localStorage.removeItem(SESSION_BASE_COORDS_KEY);
 localStorage.removeItem(SESSION_BASE_LABEL_KEY);
 localStorage.removeItem(SESSION_DEPARTURE_ISO_KEY);
+localStorage.removeItem(SESSION_SUPPORT_PHONE_KEY);
 localStorage.removeItem("magona_session_allowed_tours_v1");
 localStorage.removeItem(ROUTES_STORAGE_KEY);
 localStorage.removeItem("magona_offline_routes_v2");
@@ -7327,6 +7429,7 @@ watchId = null;
 document.getElementById("app-shell").classList.add("hidden");
 document.getElementById("auth-screen").classList.remove("hidden");
 document.getElementById("access-password-input").value = "";
+updateSupportSectionUI();
 }
 
 async function switchTab(tabName) {
@@ -9350,14 +9453,50 @@ document.getElementById("troubleshooting-list").innerHTML = items
 .join("");
 }
 
+function normalizeSupportPhoneForTel(phone) {
+return String(phone || "").replace(/[\s\-()]/g, "");
+}
+function normalizeSupportPhoneForWhatsApp(phone) {
+let digits = String(phone || "").replace(/[^\d]/g, "");
+if (digits.startsWith("00")) digits = digits.slice(2);
+// Se numero italiano a 10 cifre senza prefisso internazionale, anteponi 39
+if (digits.length === 10 && !digits.startsWith("39")) digits = "39" + digits;
+if (phone && String(phone).trim().startsWith("+")) {
+// mantieni prefisso internazionale se presente
+const plusDigits = String(phone).replace(/[^\d]/g, "");
+if (plusDigits.length > 10) digits = plusDigits;
+}
+return digits;
+}
+function updateSupportSectionUI() {
+const t = getActiveDict();
+const word = (t && t.tabSupport) ? t.tabSupport : "Assistenza";
+const titleEl = document.querySelector("#tab-support h2");
+if (titleEl) titleEl.textContent = `${word} — ${activeSupportName}`;
+const phoneEl = document.getElementById("support-phone-number");
+if (phoneEl) phoneEl.textContent = activeSupportPhone;
+const cleanTel = normalizeSupportPhoneForTel(activeSupportPhone);
+const callBtn = document.getElementById("support-call-btn");
+if (callBtn) callBtn.href = `tel:${cleanTel}`;
+const waDigits = normalizeSupportPhoneForWhatsApp(activeSupportPhone);
+const waBtn = document.getElementById("support-wa-chat-btn");
+if (waBtn) waBtn.href = `https://wa.me/${waDigits}`;
+const authPhoneEl = document.getElementById("auth-support-phone");
+if (authPhoneEl) {
+const hasSavedSession = Boolean(localStorage.getItem(SESSION_ROLE_KEY) || localStorage.getItem(SESSION_CLIENT_CODE_KEY) || localStorage.getItem(SESSION_MANAGER_ID_KEY));
+authPhoneEl.textContent = hasSavedSession ? (activeSupportPhone || DEFAULT_SUPPORT_PHONE) : DEFAULT_SUPPORT_PHONE;
+}
+}
+
 function sendWhatsAppLocation() {
 const route = activeRouteId ? getRouteById(activeRouteId) : null;
 const routeName = route ? (getLocalizedRouteField(route, "name") || "Route") : "Route";
 const locText = userCoords
 ? `Lat ${userCoords[0].toFixed(5)}, Lng ${userCoords[1].toFixed(5)}`
 : "GPS N/A";
-const msg = encodeURIComponent(`Magona Bike Garage · ${routeName} · ${locText}`);
-window.open(`https://wa.me/393313453207?text=${msg}`, "_blank", "noopener");
+const waDigits = normalizeSupportPhoneForWhatsApp(activeSupportPhone);
+const msg = encodeURIComponent(`${activeSupportName} · ${routeName} · ${locText}`);
+window.open(`https://wa.me/${waDigits}?text=${msg}`, "_blank", "noopener");
 }
 
 window.addEventListener("online", () => {
@@ -10005,6 +10144,9 @@ activeManagerId = verifyRes.data.managerId || SUPER_MANAGER_ID;
 activeManagerName = verifyRes.data.managerName || SUPER_MANAGER_NAME;
 activeSessionClientCode = "SUPER-GESTORE";
 setActiveBaseLocation(DEFAULT_BASE_COORDS, `${SUPER_MANAGER_NAME} · ${DEFAULT_BASE_ADDRESS_LABEL}`);
+activeSupportName = SUPER_MANAGER_NAME;
+activeSupportPhone = DEFAULT_SUPPORT_PHONE;
+try { localStorage.setItem(SESSION_SUPPORT_PHONE_KEY, activeSupportPhone); } catch (e) {}
 activeAllowedTourIds = null;
 try { localStorage.removeItem("magona_session_allowed_tours_v1"); } catch (e) {}
 await unlockApplication();
@@ -10045,6 +10187,9 @@ populateOwnPartnerBaseForm(payload);
 await syncPartnerManagersFromCloud();
 const _mePartnerBoot = partnerManagersList.find((p) => String(p.id).trim().toLowerCase() === String(activeManagerId).trim().toLowerCase());
 activeAllowedTourIds = _mePartnerBoot ? (_mePartnerBoot.allowedTourIds ?? null) : null;
+activeSupportName = activeManagerName;
+activeSupportPhone = String(payload.phone || _mePartnerBoot?.phone || "").trim() || DEFAULT_SUPPORT_PHONE;
+try { localStorage.setItem(SESSION_SUPPORT_PHONE_KEY, activeSupportPhone); } catch (e) {}
 try { localStorage.setItem("magona_session_allowed_tours_v1", JSON.stringify(activeAllowedTourIds)); } catch (e) {}
 
 await unlockApplication();
@@ -10068,6 +10213,8 @@ activeManagerToken = "";
 activeManagerId = savedMgrId;
 activeManagerName = localStorage.getItem(SESSION_MANAGER_NAME_KEY) || SUPER_MANAGER_NAME;
 activeSessionClientCode = savedClientCode.toUpperCase();
+activeSupportName = (activeManagerId && String(activeManagerId).trim().toLowerCase() !== SUPER_MANAGER_ID) ? activeManagerName : SUPER_MANAGER_NAME;
+activeSupportPhone = localStorage.getItem(SESSION_SUPPORT_PHONE_KEY) || DEFAULT_SUPPORT_PHONE;
 
 if (navigator.onLine) {
 const stillValid = await verifyClientSessionNotRevoked(activeSessionClientCode);
