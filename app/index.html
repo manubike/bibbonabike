@@ -190,6 +190,9 @@ background-color: #242927 !important;
 border-color: #363d3b !important;
 color: #f3f4f3 !important;
 }
+html.dark-mode .hover\:bg-stone-300:hover {
+background-color: #2e3432 !important;
+}
 html.dark-mode #route-cat-badge {
 background-color: #2e3432 !important;
 color: #f5f5f4 !important;
@@ -330,8 +333,8 @@ background: #f59e0b;
 <div id="startup-permissions-modal" class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
 <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-stone-200">
 <div class="mb-2 flex items-center gap-2">
-<img src="logo.png" alt="Magona Bike Garage" class="brand-logo-img" onerror="this.style.display='none'; document.getElementById('perm-fallback-brand').classList.remove('hidden');" />
-<span id="perm-fallback-brand" class="hidden text-xs uppercase tracking-widest text-stone-500 font-semibold">Magona Bike Garage · Bibbona</span>
+<img src="logo.png" alt="Toscana Bike Tour" class="brand-logo-img" onerror="this.style.display='none'; document.getElementById('perm-fallback-brand').classList.remove('hidden');" />
+<span id="perm-fallback-brand" class="hidden text-xs uppercase tracking-widest text-stone-500 font-semibold">Toscana Bike Tour · Bibbona</span>
 </div>
 <h2 id="perm-title" data-i18n="permTitle" class="text-xl font-bold text-stone-900 mb-2">Autorizzazioni GPS e Rete Web</h2>
 <p id="perm-desc" data-i18n="permDesc" class="text-sm text-stone-600 mb-4">
@@ -365,8 +368,8 @@ Continua senza GPS per ora
 <div>
 <div class="text-[11px] uppercase tracking-widest text-stone-500 font-semibold">Bibbona · Val di Cecina</div>
 <div class="mt-0.5">
-<img src="logo.png" alt="Magona Bike Garage" class="brand-logo-auth" onerror="this.style.display='none'; document.getElementById('auth-fallback-title').classList.remove('hidden');" />
-<h1 id="auth-fallback-title" class="hidden text-2xl font-extrabold text-stone-900">Magona Bike Garage</h1>
+<img src="logo.png" alt="Toscana Bike Tour" class="brand-logo-auth" onerror="this.style.display='none'; document.getElementById('auth-fallback-title').classList.remove('hidden');" />
+<h1 id="auth-fallback-title" class="hidden text-2xl font-extrabold text-stone-900">Toscana Bike Tour</h1>
 </div>
 </div>
 <div class="flex items-center gap-1.5">
@@ -417,8 +420,8 @@ Accedi alla Mappa
 <!-- Intestazione -->
 <header id="app-header" class="bg-white border-b border-stone-200 px-4 py-3 flex items-center justify-between gap-2">
 <div class="flex items-center gap-2.5">
-<img src="logo.png" alt="Magona Bike Garage" class="brand-logo-img" onerror="this.style.display='none'; document.getElementById('app-fallback-title').classList.remove('hidden');" />
-<span id="app-fallback-title" class="hidden font-extrabold text-base tracking-tight text-stone-900">Magona Bike Garage</span>
+<img src="logo.png" alt="Toscana Bike Tour" class="brand-logo-img" onerror="this.style.display='none'; document.getElementById('app-fallback-title').classList.remove('hidden');" />
+<span id="app-fallback-title" class="hidden font-extrabold text-base tracking-tight text-stone-900">Toscana Bike Tour</span>
 <span id="role-badge" class="hidden text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-stone-900 text-white">GESTORE</span>
 <span id="offline-cache-badge" data-i18n="offlineBadge" class="hidden text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">OFFLINE PRONTO</span>
 </div>
@@ -791,7 +794,7 @@ class="poi-filter-btn px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 tex
 <!-- Scheda Assistenza -->
 <section id="tab-support" class="tab-panel hidden flex-1 p-4 max-w-4xl w-full mx-auto space-y-4">
 <div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3">
-<h2 id="support-title-h2" data-i18n="supportTitle" class="text-base font-bold text-stone-900">Assistenza Officina — Magona Bike Garage</h2>
+<h2 id="support-title-h2" data-i18n="supportTitle" class="text-base font-bold text-stone-900">Assistenza Officina — Toscana Bike Tour</h2>
 <p class="text-sm text-stone-600"><span data-i18n="supportPhoneLabel">Numero diretto officina:</span> <strong id="support-phone-number">+39 331 345 3207</strong></p>
 <div class="flex flex-wrap gap-2.5">
 <a id="support-call-btn" data-i18n="callShop" href="tel:+393313453207" class="px-4 py-2.5 rounded-xl bg-stone-900 text-white text-xs font-bold">
@@ -983,9 +986,10 @@ class="border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none f
   <div class="text-xs font-semibold text-stone-700">Tour visibili al nuovo partner</div>
   <div class="flex flex-wrap gap-3 text-xs">
     <label class="inline-flex items-center gap-1.5"><input type="radio" name="partner-tour-mode-new" value="all" checked /> Tutti i tour</label>
-    <label class="inline-flex items-center gap-1.5"><input type="radio" name="partner-tour-mode-new" value="selected" /> Solo tour selezionati</label>
+    <label class="inline-flex items-center gap-1.5"><input type="radio" name="partner-tour-mode-new" value="selected" onchange="if(this.checked)setPartnerToursExpanded('new', true)" /> Solo tour selezionati</label>
   </div>
-  <div id="partner-tour-checkboxes-new" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]"></div>
+  <button type="button" id="partner-tour-toggle-new" onclick="togglePartnerToursList('new')" aria-expanded="false" class="px-2.5 py-1 rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-900 font-semibold text-[11px] cursor-pointer">▶ Espandi lista trail</button>
+  <div id="partner-tour-checkboxes-new" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]"></div>
 </div>
 
 <div id="partners-list" class="space-y-2"></div>
@@ -1105,7 +1109,7 @@ Genera Nuovo Codice
 <script>
 const WORKER_API_BASE = "https://magona-api.vitiellomanuel1985.workers.dev";
 const SUPER_MANAGER_ID = "magona";
-const SUPER_MANAGER_NAME = "Magona Bike Garage";
+const SUPER_MANAGER_NAME = "Toscana Bike Tour";
 const DEFAULT_SUPPORT_PHONE = "+39 331 345 3207";
 const SESSION_SUPPORT_PHONE_KEY = "magona_session_support_phone_v1";
 const FIREBASE_RTDB_URL = "https://magonabikegarage-c61b2-default-rtdb.europe-west1.firebasedatabase.app/";
@@ -1452,7 +1456,7 @@ cancelEditBtn: "Annulla Modifica",
 editBtn: "Modifica",
 deleteBtn: "Elimina",
 guideOnMap: "Guida sulla Mappa",
-supportTitle: "Assistenza Officina — Magona Bike Garage",
+supportTitle: "Assistenza Officina — Toscana Bike Tour",
 supportPhoneLabel: "Numero diretto officina:",
 callShop: "Chiama Officina",
 sendWaGps: "Invia Posizione GPS su WhatsApp",
@@ -1627,7 +1631,7 @@ cancelEditBtn: "Cancel Edit",
 editBtn: "Edit",
 deleteBtn: "Delete",
 guideOnMap: "Guide on Map",
-supportTitle: "Workshop Support — Magona Bike Garage",
+supportTitle: "Workshop Support — Toscana Bike Tour",
 supportPhoneLabel: "Direct shop number:",
 callShop: "Call Shop",
 sendWaGps: "Send GPS Location on WhatsApp",
@@ -1829,7 +1833,7 @@ cancelEditBtn: "Abbrechen",
 editBtn: "Bearbeiten",
 deleteBtn: "Löschen",
 guideOnMap: "Auf Karte führen",
-supportTitle: "Werkstatt-Hilfe — Magona Bike Garage",
+supportTitle: "Werkstatt-Hilfe — Toscana Bike Tour",
 supportPhoneLabel: "Direktnummer Werkstatt:",
 callShop: "Werkstatt anrufen",
 sendWaGps: "GPS-Standort per WhatsApp senden",
@@ -1999,7 +2003,7 @@ poiBadgeFood: "Restaurant / Pauzeplek",
 poiBadgeService: "Werkplaatsservice",
 osmFountainLabel: "Drinkwaterpunt (OpenStreetMap)",
 guideOnMap: "Begeleid op kaart",
-supportTitle: "Werkplaatsondersteuning — Magona Bike Garage",
+supportTitle: "Werkplaatsondersteuning — Toscana Bike Tour",
 supportPhoneLabel: "Direct nummer werkplaats:",
 callShop: "Bel werkplaats",
 sendWaGps: "Stuur GPS-locatie via WhatsApp",
@@ -2169,7 +2173,7 @@ poiBadgeFood: "Restaurante / Parada",
 poiBadgeService: "Asistencia Taller",
 osmFountainLabel: "Fuente (OpenStreetMap)",
 guideOnMap: "Guiar en el Mapa",
-supportTitle: "Asistencia Taller — Magona Bike Garage",
+supportTitle: "Asistencia Taller — Toscana Bike Tour",
 supportPhoneLabel: "Teléfono directo del taller:",
 callShop: "Llamar al Taller",
 sendWaGps: "Enviar Ubicación GPS por WhatsApp",
@@ -2339,7 +2343,7 @@ poiBadgeFood: "Restaurant / Halte",
 poiBadgeService: "Assistance Atelier",
 osmFountainLabel: "Fontaine (OpenStreetMap)",
 guideOnMap: "Guider sur la Carte",
-supportTitle: "Assistance Atelier — Magona Bike Garage",
+supportTitle: "Assistance Atelier — Toscana Bike Tour",
 supportPhoneLabel: "Numéro direct atelier :",
 callShop: "Appeler l'Atelier",
 sendWaGps: "Envoyer Position GPS sur WhatsApp",
@@ -2509,7 +2513,7 @@ poiBadgeFood: "Restaurante / Parada",
 poiBadgeService: "Assistência Oficina",
 osmFountainLabel: "Fonte (OpenStreetMap)",
 guideOnMap: "Guiar no Mapa",
-supportTitle: "Assistência Oficina — Magona Bike Garage",
+supportTitle: "Assistência Oficina — Toscana Bike Tour",
 supportPhoneLabel: "Número direto da oficina:",
 callShop: "Ligar para Oficina",
 sendWaGps: "Enviar Localização GPS no WhatsApp",
@@ -2679,7 +2683,7 @@ poiBadgeFood: "餐厅 / 补给",
 poiBadgeService: "车店维修",
 osmFountainLabel: "饮水点 (OpenStreetMap)",
 guideOnMap: "在地图上导航",
-supportTitle: "车店救援支持 — Magona Bike Garage",
+supportTitle: "车店救援支持 — Toscana Bike Tour",
 supportPhoneLabel: "车店直拨电话：",
 callShop: "拨打电话",
 sendWaGps: "通过 WhatsApp 发送 GPS 位置",
@@ -4976,6 +4980,7 @@ async function setPartnerTourMode(partnerId, mode) {
     renderPartnerManagersUI();
     return;
   }
+  setPartnerToursExpanded(String(partnerId), true);
   const container = document.getElementById(`partner-tour-checkboxes-${partnerId}`);
   const selected = container ? Array.from(container.querySelectorAll('input[type="checkbox"]:checked')).map((cb) => cb.value) : [];
   partnerManagersList = partnerManagersList.map((p) => p.id === partnerId ? { ...p, allowedTourIds: selected } : p);
@@ -5010,14 +5015,46 @@ updateSupportSectionUI();
 showToast(ok ? "✓ Telefono aggiornato" : "Salvato in locale (verifica rete)");
 }
 
+window.__partnerToursExpandedState = window.__partnerToursExpandedState || {};
+
+function partnerToursToggleText(selectedCount, totalCount, expanded) {
+  const label = `${selectedCount}/${totalCount}`;
+  return expanded ? `▼ Comprimi lista trail (${label})` : `▶ Espandi lista trail (${label})`;
+}
+
+function syncPartnerToursToggle(key) {
+  const expanded = window.__partnerToursExpandedState[key] === true;
+  const isNew = key === "new";
+  const list = document.getElementById(isNew ? "partner-tour-checkboxes-new" : `partner-tour-checkboxes-${key}`);
+  const btn = document.getElementById(isNew ? "partner-tour-toggle-new" : `partner-tour-toggle-${key}`);
+  if (list) list.classList.toggle("hidden", !expanded);
+  if (btn) {
+    const total = list ? list.querySelectorAll('input[type="checkbox"]').length : 0;
+    const checked = list ? list.querySelectorAll('input[type="checkbox"]:checked').length : 0;
+    btn.textContent = partnerToursToggleText(checked, total, expanded);
+    btn.setAttribute("aria-expanded", String(expanded));
+  }
+}
+
+function togglePartnerToursList(key) {
+  window.__partnerToursExpandedState[key] = window.__partnerToursExpandedState[key] !== true;
+  syncPartnerToursToggle(key);
+}
+
+function setPartnerToursExpanded(key, expanded) {
+  window.__partnerToursExpandedState[key] = expanded === true;
+  syncPartnerToursToggle(key);
+}
+
 function renderPartnerManagersUI() {
   const newContainer = document.getElementById("partner-tour-checkboxes-new");
   if (newContainer && newContainer.children.length === 0) {
     newContainer.innerHTML = ROUTES_LIST.map((r) => {
       const tag = r.category === "gravel" ? "Gravel" : "MTB";
-      return `<label class="inline-flex items-center gap-1.5"><input type="checkbox" value="${escapeHtml(r.id)}" /> <span>${escapeHtml(r.name)}</span> <span class="px-1.5 py-0.5 rounded bg-stone-200 text-stone-700 font-bold">${tag}</span></label>`;
+      return `<label class="inline-flex items-center gap-1.5"><input type="checkbox" value="${escapeHtml(r.id)}" onchange="syncPartnerToursToggle('new')" /> <span>${escapeHtml(r.name)}</span> <span class="px-1.5 py-0.5 rounded bg-stone-200 text-stone-700 font-bold">${tag}</span></label>`;
     }).join("");
   }
+  syncPartnerToursToggle("new");
 if (!isSuperManager) return;
 const listEl = document.getElementById("partners-list");
 if (!listEl) return;
@@ -5036,6 +5073,7 @@ const coordsInfo = isValidLatLngPair(p.baseCoords)
   const isAllTours = !Array.isArray(p.allowedTourIds);
   const selectedTourIds = Array.isArray(p.allowedTourIds) ? p.allowedTourIds : [];
   const tourBadge = isAllTours ? "Tour: Tutti" : `Tour: ${selectedTourIds.length} selezionati`;
+  const toursExpanded = window.__partnerToursExpandedState[String(p.id)] === true;
 return `
 <div class="flex flex-wrap items-center justify-between gap-2 bg-stone-50 px-3 py-2 rounded-xl border border-stone-200 text-xs">
 <div class="space-y-0.5">
@@ -5061,8 +5099,9 @@ class="border border-stone-300 rounded-lg px-2 py-1 text-[11px] focus:outline-no
   <div class="flex flex-wrap items-center gap-2 text-[11px]">
     <label class="inline-flex items-center gap-1"><input type="radio" name="tourmode_${safeId}" value="all" ${isAllTours ? "checked" : ""} onchange="setPartnerTourMode('${safeId}', this.value)" /> Tutti i tour</label>
     <label class="inline-flex items-center gap-1"><input type="radio" name="tourmode_${safeId}" value="selected" ${!isAllTours ? "checked" : ""} onchange="setPartnerTourMode('${safeId}', this.value)" /> Solo tour selezionati</label>
+    ${isAllTours ? "" : `<button type="button" id="partner-tour-toggle-${safeId}" onclick="togglePartnerToursList('${safeId}')" aria-expanded="${toursExpanded}" class="px-2 py-1 rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-900 font-semibold text-[11px] cursor-pointer">${partnerToursToggleText(selectedTourIds.length, ROUTES_LIST.length, toursExpanded)}</button>`}
   </div>
-  <div id="partner-tour-checkboxes-${safeId}" class="${isAllTours ? "hidden" : ""} grid grid-cols-1 gap-1 text-[11px]">
+  <div id="partner-tour-checkboxes-${safeId}" class="${isAllTours || !toursExpanded ? "hidden" : ""} grid grid-cols-1 gap-1 text-[11px]">
     ${ROUTES_LIST.map((r) => { const checked = selectedTourIds.includes(r.id) ? "checked" : ""; const tag = r.category === "gravel" ? "Gravel" : "MTB"; return `<label class="inline-flex items-center gap-1.5"><input type="checkbox" value="${escapeHtml(r.id)}" ${checked} onchange="handlePartnerTourCheckboxChange('${safeId}')" /> <span>${escapeHtml(r.name)}</span> <span class="px-1.5 py-0.5 rounded bg-stone-200 text-stone-700 font-bold">${tag}</span></label>`; }).join("")}
   </div>
 </div>
@@ -5605,7 +5644,7 @@ const label = isNear
 ? `${formatClientCodeWithAlias(newest.clientCode)} a ${newest.distFromBaseKm ?? "≤ 1.5"} km dalla base (${newest.routeName})${timeSuffix}`
 : `${formatClientCodeWithAlias(newest.clientCode)} a metà percorso (${newest.routeName})${timeSuffix}`;
 showToast("🔔 " + label);
-showOpenBrowserNotification(activeManagerName || "Magona Bike Garage", label);
+showOpenBrowserNotification(activeManagerName || "Toscana Bike Tour", label);
 }
 }
 
