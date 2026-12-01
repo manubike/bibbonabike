@@ -486,7 +486,7 @@ Esci
 <div class="max-w-6xl mx-auto flex flex-nowrap items-center justify-between gap-1.5">
 <div class="flex flex-nowrap items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
 <span id="weather-icon" class="text-sm leading-none shrink-0">⛅</span>
-<span class="font-bold text-stone-900 shrink-0" id="weather-location">Bibbona</span>
+<span class="font-bold text-stone-900 shrink-0" id="weather-location">--</span>
 <span id="weather-temp" class="font-extrabold text-emerald-700 shrink-0">--°C</span>
 <span id="weather-desc" class="text-stone-600 truncate" data-i18n="weatherLoading">Caricamento meteo...</span>
 <span id="weather-wind" class="text-stone-600 font-medium shrink-0"></span>
@@ -5780,6 +5780,32 @@ rainEl.textContent = `· ${t.weatherRainLabel}: ${data.rainProb}%`;
 }
 }
 
+let lastWeatherCoords = null;
+
+const LAST_GPS_STORAGE_KEY = "magona_last_gps_v1";
+
+function saveLastGpsCoords(coords) {
+try {
+localStorage.setItem(LAST_GPS_STORAGE_KEY, JSON.stringify([Number(coords[0]), Number(coords[1])]));
+} catch (e) {}
+}
+
+function loadLastGpsCoords() {
+try {
+const v = JSON.parse(localStorage.getItem(LAST_GPS_STORAGE_KEY) || "null");
+return isValidLatLngPair(v) ? v : null;
+} catch (e) {
+return null;
+}
+}
+
+function refreshWeatherForGps() {
+if (!isValidLatLngPair(userCoords)) return;
+saveLastGpsCoords(userCoords);
+if (lastWeatherCoords && haversineMeters(lastWeatherCoords, userCoords) < 2000) return;
+fetchTrailWeather(true);
+}
+
 async function fetchTrailWeather(forceRefresh = false) {
 const t = getActiveDict();
 try {
@@ -5803,11 +5829,14 @@ descEl.textContent = t.weatherOffline;
 return;
 }
 
-if (!isValidLatLngPair(userCoords)) {
+const liveWeatherCoords = isValidLatLngPair(userCoords) ? userCoords : null;
+const weatherCoords = liveWeatherCoords || loadLastGpsCoords();
+if (!weatherCoords) {
     return;
 }
-const lat = userCoords[0];
-const lon = userCoords[1];
+const lat = weatherCoords[0];
+const lon = weatherCoords[1];
+lastWeatherCoords = [lat, lon];
 const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,weather_code,wind_speed_10m&hourly=precipitation_probability&forecast_days=1&timezone=Europe%2FRome`;
 
 try {
@@ -5830,6 +5859,8 @@ localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: w
 } catch (e) {}
 
 renderWeatherData(weatherData);
+const weatherLocEl = document.getElementById("weather-location");
+if (weatherLocEl) weatherLocEl.textContent = liveWeatherCoords ? "Posizione GPS" : "Ultima posizione GPS";
 } catch (e) {}
 }
 
@@ -6621,6 +6652,7 @@ const t = getActiveDict();
 const newCoords = [pos.coords.latitude, pos.coords.longitude];
 updateHeadingFromPosition(pos, newCoords);
 userCoords = newCoords;
+refreshWeatherForGps();
 
 if (gpsStatus) {
 gpsStatus.textContent = t.gpsGranted;
@@ -8142,6 +8174,7 @@ const onPos = (pos) => {
 const newCoords = [pos.coords.latitude, pos.coords.longitude];
 updateHeadingFromPosition(pos, newCoords);
 userCoords = newCoords;
+refreshWeatherForGps();
 renderUserPositionMarker(userCoords, pos.coords.accuracy);
 renderPoiList();
 updateRouteProgressMetrics();
