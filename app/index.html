@@ -5799,6 +5799,111 @@ return null;
 }
 }
 
+const WEATHER_LOCATION_CACHE_KEY = "magona_weather_location_v1";
+const WEATHER_LOCATION_MIN_INTERVAL_MS = 1100;
+let weatherLocationRequestSeq = 0;
+let weatherLocationAbortController = null;
+let weatherLocationLastAt = 0;
+
+function weatherLocationKey(lat, lon) {
+return `${Number(lat).toFixed(4)},${Number(lon).toFixed(4)}`;
+}
+
+function setWeatherLocationLabel(name) {
+const el = document.getElementById("weather-location");
+if (el) el.textContent = name || "--";
+}
+
+function readWeatherLocationCache(key) {
+try {
+const cached = JSON.parse(localStorage.getItem(WEATHER_LOCATION_CACHE_KEY) || "null");
+if (cached && cached.key === key && typeof cached.name === "string" && cached.name.trim()) return cached.name.trim();
+} catch (e) {}
+return null;
+}
+
+function writeWeatherLocationCache(key, name) {
+try {
+localStorage.setItem(WEATHER_LOCATION_CACHE_KEY, JSON.stringify({ key, name, ts: Date.now() }));
+} catch (e) {}
+}
+
+function pickWeatherLocationName(json) {
+const address = json && json.address && typeof json.address === "object" ? json.address : {};
+const candidates = [
+address.city,
+address.town,
+address.village,
+address.hamlet,
+address.municipality,
+address.locality,
+address.city_district,
+address.suburb,
+address.county,
+address.country,
+json && json.name
+];
+for (const candidate of candidates) {
+const value = String(candidate || "").trim();
+if (value) return value.slice(0, 120);
+}
+return null;
+}
+
+async function updateWeatherLocationName(lat, lon) {
+const key = weatherLocationKey(lat, lon);
+const requestId = ++weatherLocationRequestSeq;
+if (weatherLocationAbortController) {
+try { weatherLocationAbortController.abort(); } catch (e) {}
+weatherLocationAbortController = null;
+}
+
+const cachedName = readWeatherLocationCache(key);
+if (cachedName) {
+setWeatherLocationLabel(cachedName);
+return;
+}
+setWeatherLocationLabel(null);
+if (navigator.onLine === false) return;
+
+const waitMs = Math.max(0, WEATHER_LOCATION_MIN_INTERVAL_MS - (Date.now() - weatherLocationLastAt));
+if (waitMs > 0) {
+await new Promise((resolve) => setTimeout(resolve, waitMs));
+if (requestId !== weatherLocationRequestSeq) return;
+}
+if (navigator.onLine === false) return;
+
+const controller = new AbortController();
+weatherLocationAbortController = controller;
+weatherLocationLastAt = Date.now();
+const timeoutId = setTimeout(() => controller.abort(), 8000);
+const roundedLat = Number(lat).toFixed(4);
+const roundedLon = Number(lon).toFixed(4);
+const language = encodeURIComponent(currentLang || document.documentElement.lang || "it");
+const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${roundedLat}&lon=${roundedLon}&zoom=12&accept-language=${language}`;
+
+try {
+const resp = await fetch(url, {
+cache: "no-store",
+headers: { "Accept": "application/json", "Accept-Language": currentLang || document.documentElement.lang || "it" },
+signal: controller.signal
+});
+if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+const json = await resp.json();
+if (json && json.error) throw new Error(String(json.error));
+const name = pickWeatherLocationName(json);
+if (!name) throw new Error("Locality not found");
+if (requestId !== weatherLocationRequestSeq) return;
+writeWeatherLocationCache(key, name);
+setWeatherLocationLabel(name);
+} catch (e) {
+if (requestId === weatherLocationRequestSeq) setWeatherLocationLabel(null);
+} finally {
+clearTimeout(timeoutId);
+if (requestId === weatherLocationRequestSeq) weatherLocationAbortController = null;
+}
+}
+
 function refreshWeatherForGps() {
 if (!isValidLatLngPair(userCoords)) return;
 saveLastGpsCoords(userCoords);
@@ -5837,6 +5942,7 @@ if (!weatherCoords) {
 const lat = weatherCoords[0];
 const lon = weatherCoords[1];
 lastWeatherCoords = [lat, lon];
+void updateWeatherLocationName(lat, lon);
 const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,weather_code,wind_speed_10m&hourly=precipitation_probability&forecast_days=1&timezone=Europe%2FRome`;
 
 try {
@@ -5859,8 +5965,6 @@ localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: w
 } catch (e) {}
 
 renderWeatherData(weatherData);
-const weatherLocEl = document.getElementById("weather-location");
-if (weatherLocEl) weatherLocEl.textContent = liveWeatherCoords ? "Posizione GPS" : "Ultima posizione GPS";
 } catch (e) {}
 }
 
