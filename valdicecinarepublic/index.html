@@ -1,0 +1,2630 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Val di Cecina Republic — VCR Passport & Piazza</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Oswald:wght@600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        paper: '#FAF8F4',
+                        paperDark: '#EFECE4',
+                        ink: '#221811',
+                        boar: '#6A4322',
+                        boarDark: '#4D3018',
+                        crimson: '#B5192B',
+                        crimsonDark: '#8F1220',
+                        macchia: '#1B6A32',
+                        macchiaLight: '#268742',
+                        slate: '#5C5349',
+                    },
+                    fontFamily: {
+                        flag: ['Oswald', 'sans-serif'],
+                        display: ['"Space Grotesk"', 'sans-serif'],
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    boxShadow: {
+                        'hard': '3px 3px 0px #221811',
+                        'hard-sm': '2px 2px 0px #221811',
+                        'hard-lg': '5px 5px 0px #221811',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #E8E4DA;
+            color: #221811;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        @keyframes stampSlam {
+            0% { transform: scale(2.8) rotate(-18deg); opacity: 0; }
+            60% { transform: scale(0.92) rotate(-6deg); opacity: 1; }
+            80% { transform: scale(1.04) rotate(-8deg); }
+            100% { transform: scale(1) rotate(-7deg); opacity: 0.95; }
+        }
+
+        .stamp-animate {
+            animation: stampSlam 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .vcr-marker {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            border: 2.5px solid #221811;
+            box-shadow: 2px 2px 0px #221811;
+            transition: transform 0.15s ease;
+        }
+        .vcr-marker:hover {
+            transform: scale(1.15);
+            z-index: 1000 !important;
+        }
+
+        .leaflet-popup-content-wrapper {
+            background-color: #FAF8F4;
+            color: #221811;
+            border: 2px solid #221811;
+            border-radius: 12px;
+            box-shadow: 4px 4px 0px #221811;
+            padding: 0;
+        }
+        .leaflet-popup-content {
+            margin: 12px 14px;
+            font-family: 'Inter', sans-serif;
+            line-height: 1.4;
+        }
+        .leaflet-popup-tip {
+            background-color: #221811;
+        }
+        .leaflet-container a.leaflet-popup-close-button {
+            color: #221811;
+            font-weight: bold;
+            padding: 6px 8px 0 0;
+        }
+
+        @keyframes pulseRing {
+            0% { transform: scale(0.9); opacity: 0.9; }
+            70% { transform: scale(1.65); opacity: 0; }
+            100% { transform: scale(1.65); opacity: 0; }
+        }
+        .smoke-pulse {
+            position: relative;
+        }
+        .smoke-pulse::before {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 9999px;
+            background-color: #B5192B;
+            z-index: -1;
+            animation: pulseRing 2s infinite;
+        }
+    </style>
+</head>
+<body class="flex justify-center min-h-screen">
+
+    <!-- Contenitore App Mobile-First -->
+    <div id="app-shell" class="w-full max-w-md bg-paper min-h-screen flex flex-col relative border-x-2 border-ink shadow-2xl overflow-hidden">
+
+        <!-- TOP HEADER IDENTITARIO CON BANDIERA UFFICIALE -->
+        <header class="bg-paper text-ink px-3.5 py-2.5 border-b-2 border-ink flex items-center justify-between sticky top-0 z-30">
+            <button type="button" onclick="openModal('modal-flag')" class="flex items-center gap-2.5 text-left group active:scale-95 transition" title="Apri Vessillo Ufficiale e Manifesto">
+                <div id="header-flag-mini" class="w-14 h-10 rounded-md border-2 border-ink shadow-hard-sm overflow-hidden bg-white shrink-0 group-hover:border-crimson transition"></div>
+                <div>
+                    <h1 class="font-flag font-bold text-base tracking-wide uppercase leading-none text-boar group-hover:text-crimson transition">
+                        Val di Cecina Republic
+                    </h1>
+                    <p class="text-[9.5px] font-flag font-bold text-crimson tracking-wider uppercase mt-0.5">
+                        #BENVENUTINELFUTURO #BENTORNATIACASA
+                    </p>
+                </div>
+            </button>
+
+            <div class="flex items-center gap-1.5">
+                <button type="button" onclick="openModal('modal-superadmin')" id="btn-superadmin-header" class="bg-paperDark hover:bg-boar hover:text-white text-boar border-2 border-ink rounded-lg p-1.5 shadow-hard-sm transition active:scale-95 relative" title="Console Supergestore & Cariche">
+                    <i data-lucide="shield" class="w-4 h-4"></i>
+                    <span id="superadmin-active-dot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 bg-macchia border border-ink rounded-full"></span>
+                </button>
+                <button type="button" onclick="openModal('modal-flag')" class="bg-paperDark hover:bg-crimson hover:text-white text-boar border-2 border-ink rounded-lg p-1.5 shadow-hard-sm transition active:scale-95" title="Vessillo Ufficiale">
+                    <i data-lucide="flag" class="w-4 h-4"></i>
+                </button>
+                <button type="button" onclick="switchTab('passport')" class="bg-crimson hover:bg-crimsonDark text-white border-2 border-ink rounded-lg px-2.5 py-1.5 flex items-center gap-1 shadow-hard-sm transition active:scale-95">
+                    <i data-lucide="id-card" class="w-3.5 h-3.5"></i>
+                    <span id="header-matricola" class="font-mono text-xs font-bold">#0001</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- TOAST NOTIFICHE -->
+        <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm pointer-events-none flex flex-col gap-2"></div>
+
+        <!-- AREA CONTENUTO PRINCIPALE -->
+        <main class="flex-1 flex flex-col relative overflow-y-auto pb-20">
+
+            <!-- ========================================== -->
+            <!-- TAB 1: RADAR & MAPPA OPENMTBMAP            -->
+            <!-- ========================================== -->
+            <section id="view-map" class="flex-1 flex flex-col h-full">
+                <!-- Barra Filtri -->
+                <div class="bg-paper border-b-2 border-ink px-3 py-2.5 flex gap-2 overflow-x-auto no-scrollbar z-20 shrink-0">
+                    <button type="button" onclick="setMapFilter('all')" data-map-filter="all" class="map-filter-btn active px-3 py-1.5 rounded-full text-xs font-bold border-2 border-ink bg-boar text-white whitespace-nowrap shadow-hard-sm transition">
+                        Tutti (<span id="count-all">0</span>)
+                    </button>
+                    <button type="button" onclick="setMapFilter('alert')" data-map-filter="alert" class="map-filter-btn px-3 py-1.5 rounded-full text-xs font-bold border-2 border-ink bg-paper text-ink whitespace-nowrap transition">
+                        ⚠️ Alert Sentieri
+                    </button>
+                    <button type="button" onclick="setMapFilter('hunt')" data-map-filter="hunt" class="map-filter-btn px-3 py-1.5 rounded-full text-xs font-bold border-2 border-ink bg-paper text-ink whitespace-nowrap transition">
+                        📯 Caccia Attiva
+                    </button>
+                    <button type="button" onclick="setMapFilter('road')" data-map-filter="road" class="map-filter-btn px-3 py-1.5 rounded-full text-xs font-bold border-2 border-ink bg-paper text-ink whitespace-nowrap transition">
+                        🚧 Strade & Lavori
+                    </button>
+                    <button type="button" onclick="setMapFilter('crash')" data-map-filter="crash" class="map-filter-btn px-3 py-1.5 rounded-full text-xs font-bold border-2 border-ink bg-paper text-ink whitespace-nowrap transition">
+                        💥 Incidenti
+                    </button>
+                    <button type="button" onclick="setMapFilter('police')" data-map-filter="police" class="map-filter-btn px-3 py-1.5 rounded-full text-xs font-bold border-2 border-ink bg-paper text-ink whitespace-nowrap transition">
+                        🚓 Posti di Blocco
+                    </button>
+                    <button type="button" onclick="setMapFilter('velox')" data-map-filter="velox" class="map-filter-btn px-3 py-1.5 rounded-full text-xs font-bold border-2 border-ink bg-paper text-ink whitespace-nowrap transition">
+                        📸 Velox
+                    </button>
+                    <button type="button" onclick="setMapFilter('smoke')" data-map-filter="smoke" class="map-filter-btn px-3 py-1.5 rounded-full text-xs font-bold border-2 border-ink bg-paper text-ink whitespace-nowrap transition">
+                        🔥 Aperto Davvero
+                    </button>
+                    <button type="button" onclick="setMapFilter('bike')" data-map-filter="bike" class="map-filter-btn px-3 py-1.5 rounded-full text-xs font-bold border-2 border-ink bg-paper text-ink whitespace-nowrap transition">
+                        🔧 Bike & Ricarica
+                    </button>
+                    <button type="button" onclick="setMapFilter('checkpoint')" data-map-filter="checkpoint" class="map-filter-btn px-3 py-1.5 rounded-full text-xs font-bold border-2 border-ink bg-paper text-ink whitespace-nowrap transition">
+                        🐗 Checkpoint
+                    </button>
+                    <button type="button" onclick="setMapFilter('water')" data-map-filter="water" class="map-filter-btn px-3 py-1.5 rounded-full text-xs font-bold border-2 border-ink bg-paper text-ink whitespace-nowrap transition">
+                        💧 Acqua
+                    </button>
+                    <button type="button" onclick="setMapFilter('viewpoint')" data-map-filter="viewpoint" class="map-filter-btn px-3 py-1.5 rounded-full text-xs font-bold border-2 border-ink bg-paper text-ink whitespace-nowrap transition">
+                        🔭 Belvedere
+                    </button>
+                </div>
+
+                <!-- Contenitore Mappa -->
+                <div class="relative flex-1 min-h-[calc(100vh-185px)] w-full z-10">
+                    <div id="vcr-map" class="w-full h-full min-h-[calc(100vh-185px)]"></div>
+
+                    <!-- Banner modalità selezione punto su mappa -->
+                    <div id="map-pick-banner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-[450] bg-crimson text-white border-2 border-ink rounded-xl px-3.5 py-2 shadow-hard text-xs font-bold flex items-center gap-2 whitespace-nowrap">
+                        <span>📍 Tocca il punto esatto sulla mappa</span>
+                        <button type="button" onclick="cancelMapPickMode()" class="bg-ink text-white px-2 py-0.5 rounded text-[10px] font-mono">Annulla</button>
+                    </div>
+
+                    <!-- Legenda compatta -->
+                    <div class="absolute bottom-4 left-3 z-[400] bg-paper/95 backdrop-blur-sm border-2 border-ink rounded-xl px-2.5 py-1.5 shadow-hard-sm text-[10px] font-mono flex flex-col gap-1 pointer-events-none">
+                        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-crimson border border-ink inline-block"></span> Alert / Caccia / Incidenti</div>
+                        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-800 border border-ink inline-block"></span> Posti di Blocco / Velox</div>
+                        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-boar border border-ink inline-block"></span> Segnale di Fumo / Bike</div>
+                        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-macchia border border-ink inline-block"></span> Checkpoint / Belvedere</div>
+                        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 border border-ink inline-block"></span> Fontanella Potabile</div>
+                    </div>
+
+                    <!-- Bottone Flottante Segnala -->
+                    <button type="button" onclick="openNewPinModal()" class="absolute bottom-4 right-3 z-[400] bg-crimson hover:bg-crimsonDark text-white border-2 border-ink rounded-2xl px-4 py-3 shadow-hard font-display font-bold text-sm flex items-center gap-2 transition active:translate-y-0.5">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Segnala / Fumo</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- TAB 2: PIAZZA VCR (BACHECA COMMUNITY)      -->
+            <!-- ========================================== -->
+            <section id="view-piazza" class="hidden flex-1 flex flex-col">
+                <div class="bg-paperDark border-b-2 border-ink px-4 py-3 flex items-center justify-between">
+                    <div>
+                        <h2 class="font-flag font-bold text-xl uppercase tracking-wide leading-none text-boar">La Piazza della Repubblica</h2>
+                        <p class="text-xs text-slate mt-1">Bacheca civica a scadenza • Zero algoritmi</p>
+                    </div>
+                    <button type="button" onclick="openNewPostModal()" class="bg-crimson hover:bg-crimsonDark text-white border-2 border-ink rounded-xl px-3.5 py-2 text-xs font-bold shadow-hard-sm flex items-center gap-1.5 transition active:translate-y-0.5">
+                        <i data-lucide="square-pen" class="w-3.5 h-3.5"></i>
+                        <span>Pubblica</span>
+                    </button>
+                </div>
+
+                <!-- Filtri Zona & Categoria -->
+                <div class="bg-paper border-b-2 border-ink p-3 space-y-2.5">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="compass" class="w-4 h-4 text-macchia shrink-0"></i>
+                        <select id="piazza-zone-filter" onchange="renderPiazza()" class="w-full bg-paperDark border-2 border-ink rounded-lg px-2.5 py-1.5 text-xs font-bold text-ink focus:outline-none">
+                            <option value="all">🌍 Tutta la Valle (Cecina → Volterra)</option>
+                            <option value="Costa & Bibbona">🌊 Costa, Pineta & Bibbona</option>
+                            <option value="Colline & Borghi">🍷 Colline & Borghi (Montescudaio, Riparbella, Casale)</option>
+                            <option value="Alta Valle & Volterra">♨️ Alta Valle, Geotermia & Volterra</option>
+                        </select>
+                    </div>
+
+                    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                        <button type="button" onclick="setPiazzaCat('all')" data-piazza-cat="all" class="piazza-cat-btn px-2.5 py-1 rounded-lg text-xs font-bold border-2 border-ink bg-boar text-white whitespace-nowrap">
+                            Tutti
+                        </button>
+                        <button type="button" onclick="setPiazzaCat('event')" data-piazza-cat="event" class="piazza-cat-btn px-2.5 py-1 rounded-lg text-xs font-bold border-2 border-ink bg-paper text-ink whitespace-nowrap">
+                            📣 Eventi
+                        </button>
+                        <button type="button" onclick="setPiazzaCat('ride')" data-piazza-cat="ride" class="piazza-cat-btn px-2.5 py-1 rounded-lg text-xs font-bold border-2 border-ink bg-paper text-ink whitespace-nowrap">
+                            🚲 Uscite
+                        </button>
+                        <button type="button" onclick="setPiazzaCat('help')" data-piazza-cat="help" class="piazza-cat-btn px-2.5 py-1 rounded-lg text-xs font-bold border-2 border-ink bg-paper text-ink whitespace-nowrap">
+                            🤝 Aiuto & Passaggi
+                        </button>
+                        <button type="button" onclick="setPiazzaCat('civic')" data-piazza-cat="civic" class="piazza-cat-btn px-2.5 py-1 rounded-lg text-xs font-bold border-2 border-ink bg-paper text-ink whitespace-nowrap">
+                            ⚠️ Avvisi Civici
+                        </button>
+                        <button type="button" onclick="setPiazzaCat('maker')" data-piazza-cat="maker" class="piazza-cat-btn px-2.5 py-1 rounded-lg text-xs font-bold border-2 border-ink bg-paper text-ink whitespace-nowrap">
+                            🏪 Artigiani
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Lista Annunci -->
+                <div id="piazza-feed" class="p-3.5 space-y-3.5"></div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- TAB 3: PASSAPORTO VCR (IDENTITÀ & TIMBRI)  -->
+            <!-- ========================================== -->
+            <section id="view-passport" class="hidden flex-1 flex flex-col p-3.5 space-y-5">
+
+                <!-- TESSERA UFFICIALE CON BANDIERA -->
+                <div class="bg-white text-ink rounded-2xl border-2 border-ink shadow-hard-lg overflow-hidden relative">
+                    <div id="passport-flag-banner" class="w-full border-b-2 border-ink bg-white"></div>
+
+                    <div class="p-4 bg-paper space-y-3.5">
+                        <div class="flex justify-between items-center border-b-2 border-boar/20 pb-2.5">
+                            <div>
+                                <span class="text-[10px] font-mono uppercase tracking-widest text-crimson font-bold block">Documento Civico Ufficiale</span>
+                                <h2 class="font-flag font-bold text-xl tracking-wide uppercase text-boar">Passaporto del Cittadino</h2>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-[10px] font-mono text-slate block">MATRICOLA</span>
+                                <div class="flex items-center gap-1">
+                                    <span id="passport-id-display" class="font-mono font-bold text-base text-crimson">#0001</span>
+                                    <button type="button" onclick="openModal('modal-edit-profile')" class="text-boar hover:text-crimson p-1 rounded border border-ink/20 bg-white" title="Modifica profilo">
+                                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3 text-xs">
+                            <div>
+                                <span class="text-[10px] font-mono text-slate uppercase block">Cittadino</span>
+                                <span id="passport-name-display" class="font-bold text-sm text-ink">Marco_Gravel</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-mono text-slate uppercase block">Presidio Base</span>
+                                <span id="passport-home-display" class="font-bold text-sm text-ink">Cecina / Magona</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-mono text-slate uppercase block">Grado & Carica</span>
+                                <div class="flex flex-wrap items-center gap-1 mt-0.5">
+                                    <span id="passport-rank-display" class="font-bold text-boar">Esploratore di Valle</span>
+                                    <span id="passport-role-badge" class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-crimson text-white border border-ink">👑 Presidente</span>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-mono text-slate uppercase block">Stato Diritti</span>
+                                <span id="passport-verified-badge" class="inline-flex items-center gap-1 font-mono text-[11px] bg-macchia text-white px-2 py-0.5 rounded border border-ink font-bold">
+                                    <i data-lucide="shield-check" class="w-3 h-3"></i> Verificato
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Barra Progresso -->
+                        <div class="bg-paperDark rounded-xl p-2.5 border-2 border-ink/20">
+                            <div class="flex justify-between text-[11px] font-mono mb-1">
+                                <span>VISTI RACCOLTI: <strong id="stamps-count-text" class="text-crimson">2 / 6</strong></span>
+                                <span id="next-rank-hint" class="text-boar font-bold">Prossimo: Guardiano dei Sentieri</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-white rounded-full overflow-hidden border border-ink">
+                                <div id="passport-progress-bar" class="h-full bg-macchia transition-all duration-500" style="width: 33%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEZIONE VISTI TERRITORIALI -->
+                <div>
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h3 class="font-flag font-bold text-lg uppercase tracking-wide text-boar flex items-center gap-2">
+                            <i data-lucide="stamp" class="w-4 h-4 text-crimson"></i>
+                            <span>Visti del Territorio</span>
+                        </h3>
+                        <span class="text-[11px] font-mono text-slate">Tocca un luogo per timbrare</span>
+                    </div>
+
+                    <div id="stamps-grid" class="grid grid-cols-2 gap-3"></div>
+                </div>
+
+                <!-- SEZIONE RICOMPENSE -->
+                <div>
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h3 class="font-flag font-bold text-lg uppercase tracking-wide text-boar flex items-center gap-2">
+                            <i data-lucide="ticket" class="w-4 h-4 text-macchia"></i>
+                            <span>Vantaggi dei Partner</span>
+                        </h3>
+                        <span class="text-[11px] font-mono text-slate">Riscatto fisico</span>
+                    </div>
+
+                    <div id="rewards-list" class="space-y-2.5"></div>
+                </div>
+
+                <!-- ACCESSO SUPERGESTORE & RESET -->
+                <div class="pt-4 pb-2 border-t border-ink/15 flex items-center justify-between text-xs text-slate">
+                    <button type="button" onclick="openModal('modal-superadmin')" class="font-mono text-[11px] font-bold text-boar hover:text-crimson flex items-center gap-1 py-1">
+                        <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+                        <span>Console Supergestore</span>
+                    </button>
+                    <button type="button" onclick="openModal('modal-reset-confirm')" class="underline hover:text-crimson font-mono text-[11px] py-1 px-2">
+                        Reset Dati Demo
+                    </button>
+                </div>
+
+            </section>
+
+        </main>
+
+        <!-- BARRA DI NAVIGAZIONE INFERIORE -->
+        <nav class="bg-paper border-t-2 border-ink fixed bottom-0 w-full max-w-md z-30 grid grid-cols-3 h-16">
+            <button type="button" onclick="switchTab('map')" id="nav-map" class="nav-btn flex flex-col items-center justify-center gap-1 border-r border-ink/20 bg-crimson/15 text-crimson font-bold transition">
+                <i data-lucide="map-pinned" class="w-5 h-5"></i>
+                <span class="text-[11px] font-flag uppercase tracking-wider">Radar & Mappa</span>
+            </button>
+            <button type="button" onclick="switchTab('piazza')" id="nav-piazza" class="nav-btn flex flex-col items-center justify-center gap-1 border-r border-ink/20 text-slate hover:text-ink transition relative">
+                <i data-lucide="megaphone" class="w-5 h-5"></i>
+                <span class="text-[11px] font-flag uppercase tracking-wider">Piazza VCR</span>
+                <span id="piazza-badge-count" class="absolute top-1.5 right-6 bg-crimson text-white text-[10px] font-mono font-bold px-1.5 rounded-full border border-ink">5</span>
+            </button>
+            <button type="button" onclick="switchTab('passport')" id="nav-passport" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate hover:text-ink transition">
+                <i data-lucide="passport" class="w-5 h-5"></i>
+                <span class="text-[11px] font-flag uppercase tracking-wider">Passaporto</span>
+            </button>
+        </nav>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODALI INTERATTIVE                         -->
+    <!-- ========================================== -->
+
+    <!-- 0. MODALE BANDIERA UFFICIALE & MANIFESTO -->
+    <div id="modal-flag" class="hidden fixed inset-0 bg-ink/80 backdrop-blur-sm z-50 flex items-center justify-center p-3.5" role="dialog" aria-modal="true">
+        <div class="bg-paper border-2 border-ink rounded-2xl shadow-hard-lg w-full max-w-md overflow-hidden">
+            <div class="bg-boar text-white px-4 py-3 border-b-2 border-ink flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="flag" class="w-4 h-4 text-white"></i>
+                    <h3 class="font-flag font-bold text-base uppercase tracking-wider">Vessillo Ufficiale della Repubblica</h3>
+                </div>
+                <button type="button" onclick="closeModal('modal-flag')" class="w-7 h-7 rounded-lg border border-white/40 flex items-center justify-center hover:bg-crimson transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-4 space-y-3.5">
+                <div id="modal-flag-hd-container" class="w-full rounded-xl border-2 border-ink shadow-hard overflow-hidden bg-white"></div>
+
+                <div class="bg-white border-2 border-ink rounded-xl p-3 space-y-2 text-xs">
+                    <div class="flex items-center justify-between border-b border-ink/15 pb-1.5">
+                        <span class="font-flag font-bold uppercase text-crimson text-sm tracking-wide">#BENVENUTINELFUTURO</span>
+                        <span class="font-flag font-bold uppercase text-boar text-sm tracking-wide">#BENTORNATIACASA</span>
+                    </div>
+                    <p class="text-ink/85 leading-relaxed">
+                        La <strong>Val di Cecina Republic</strong> unisce costa, pineta, colline vitivinicole, macchia mediterranea e terre geotermiche in un'unica comunità indipendente dal turismo mordi-e-fuggi.
+                    </p>
+                    <div class="grid grid-cols-3 gap-1.5 pt-1 text-center font-mono text-[10px]">
+                        <div class="bg-crimson/10 border border-crimson/30 rounded-lg p-1.5">
+                            <strong class="text-crimson block">STELLA ROSSA</strong>
+                            <span>Orgoglio & Identità</span>
+                        </div>
+                        <div class="bg-boar/10 border border-boar/30 rounded-lg p-1.5">
+                            <strong class="text-boar block">CINGHIALE</strong>
+                            <span>Spirito Libero</span>
+                        </div>
+                        <div class="bg-macchia/10 border border-macchia/30 rounded-lg p-1.5">
+                            <strong class="text-macchia block">MACCHIA</strong>
+                            <span>Natura & Sentieri</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" onclick="closeModal('modal-flag')" class="w-full py-2.5 rounded-xl border-2 border-ink bg-crimson hover:bg-crimsonDark text-white font-flag font-bold uppercase tracking-wider text-sm shadow-hard-sm transition">
+                    Torna al Territorio
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. MODALE NUOVO PIN SU MAPPA -->
+    <div id="modal-new-pin" class="hidden fixed inset-0 bg-ink/75 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3" role="dialog" aria-modal="true">
+        <div class="bg-paper border-2 border-ink rounded-2xl shadow-hard-lg w-full max-w-md p-4 space-y-3.5">
+            <div class="flex justify-between items-center border-b-2 border-ink pb-2.5">
+                <h3 class="font-flag font-bold text-lg uppercase text-boar">Segnala sul Territorio</h3>
+                <button type="button" onclick="cancelNewPinModal()" class="w-8 h-8 rounded-lg border-2 border-ink flex items-center justify-center hover:bg-paperDark">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="form-new-pin" onsubmit="handleCreatePin(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold uppercase mb-1 text-boar">Tipo di Segnalazione</label>
+                    <select id="pin-type" class="w-full bg-paperDark border-2 border-ink rounded-xl p-2.5 text-xs font-bold">
+                        <option value="hunt">📯 Battuta di Caccia in Corso</option>
+                        <option value="alert">⚠️ Ostacolo Sentiero / Albero Caduto / Fango</option>
+                        <option value="road">🚧 Lavori Stradali / Frana / Strada Chiusa</option>
+                        <option value="crash">💥 Incidente Stradale / Veicolo Fermo</option>
+                        <option value="police">🚓 Posto di Blocco / Pattuglia</option>
+                        <option value="velox">📸 Autovelox / Controllo Velocità</option>
+                        <option value="smoke">🔥 Segnale di Fumo ("Siamo Aperti Ora!")</option>
+                        <option value="bike">🔧 Punto Bike / Pompa / Ricarica E-Bike</option>
+                        <option value="water">💧 Fontanella Attiva / Punto Acqua</option>
+                        <option value="viewpoint">🔭 Belvedere / Punto Panoramico / Sosta</option>
+                    </select>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-xs font-bold uppercase text-boar">Zona o Punto Mappa</label>
+                        <button type="button" onclick="startMapPickMode()" class="text-[11px] font-mono font-bold text-crimson underline">
+                            📍 Scegli toccando la mappa
+                        </button>
+                    </div>
+                    <select id="pin-location-preset" class="w-full bg-paperDark border-2 border-ink rounded-xl p-2.5 text-xs font-bold">
+                        <option value="43.312,10.575|Macchia della Magona (Bibbona)">Macchia della Magona (Bibbona)</option>
+                        <option value="43.305,10.525|Cecina Mare / Pineta Tomboli">Cecina Mare / Pineta Tomboli</option>
+                        <option value="43.332,10.630|Montescudaio / Guardistallo">Montescudaio / Guardistallo</option>
+                        <option value="43.368,10.602|Riparbella / Strade Bianche">Riparbella / Strade Bianche</option>
+                        <option value="43.232,10.625|Bolgheri / Castagneto">Bolgheri / Castagneto</option>
+                        <option value="43.401,10.865|Volterra / Balze">Volterra / Balze</option>
+                        <option value="43.235,10.885|Larderello / Sasso Pisano">Larderello / Sasso Pisano</option>
+                    </select>
+                    <p id="pin-custom-coords-label" class="hidden text-[11px] font-mono text-macchia font-bold mt-1"></p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase mb-1 text-boar">Titolo Breve</label>
+                    <input type="text" id="pin-title" required maxlength="48" placeholder="Es. Battuta cinghiale sentiero 4 / Bar aperto con stufa" class="w-full bg-white border-2 border-ink rounded-xl p-2.5 text-xs">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase mb-1 text-boar">Dettagli utili (max 140 caratteri)</label>
+                    <textarea id="pin-desc" required maxlength="140" rows="2" placeholder="Indicazioni precise per chi passa di qui..." class="w-full bg-white border-2 border-ink rounded-xl p-2.5 text-xs"></textarea>
+                </div>
+
+                <div class="flex gap-2 pt-1">
+                    <button type="button" onclick="cancelNewPinModal()" class="flex-1 py-2.5 rounded-xl border-2 border-ink font-bold text-xs bg-paperDark">Annulla</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl border-2 border-ink font-bold text-xs bg-crimson text-white shadow-hard-sm">Pubblica su Mappa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. MODALE NUOVO ANNUNCIO IN PIAZZA VCR -->
+    <div id="modal-new-post" class="hidden fixed inset-0 bg-ink/75 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3" role="dialog" aria-modal="true">
+        <div class="bg-paper border-2 border-ink rounded-2xl shadow-hard-lg w-full max-w-md p-4 space-y-3.5">
+            <div class="flex justify-between items-center border-b-2 border-ink pb-2.5">
+                <h3 class="font-flag font-bold text-lg uppercase text-boar">Nuovo Avviso in Piazza</h3>
+                <button type="button" onclick="closeModal('modal-new-post')" class="w-8 h-8 rounded-lg border-2 border-ink flex items-center justify-center hover:bg-paperDark">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="bg-macchia/15 border border-macchia rounded-xl p-2.5 text-xs flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-4 h-4 text-macchia shrink-0"></i>
+                <span>Pubblichi come <strong id="modal-post-citizen">Cittadino #0001</strong>.</span>
+            </div>
+
+            <form id="form-new-post" onsubmit="handleCreatePost(event)" class="space-y-3">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold uppercase mb-1 text-boar">Categoria</label>
+                        <select id="post-cat" class="w-full bg-paperDark border-2 border-ink rounded-xl p-2 text-xs font-bold">
+                            <option value="event">📣 Eventi & Ritrovi</option>
+                            <option value="ride">🚲 Uscite & Compagni</option>
+                            <option value="help">🤝 Aiuto & Passaggi</option>
+                            <option value="civic">⚠️ Avvisi Civici</option>
+                            <option value="maker">🏪 Artigiani & Produttori</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase mb-1 text-boar">Zona</label>
+                        <select id="post-zone" class="w-full bg-paperDark border-2 border-ink rounded-xl p-2 text-xs font-bold">
+                            <option value="Costa & Bibbona">Costa & Bibbona</option>
+                            <option value="Colline & Borghi">Colline & Borghi</option>
+                            <option value="Alta Valle & Volterra">Alta Valle & Volterra</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase mb-1 text-boar">Titolo Annuncio</label>
+                    <input type="text" id="post-title" required maxlength="60" placeholder="Es. Uscita Gravel domenica ore 8:30 da Cecina" class="w-full bg-white border-2 border-ink rounded-xl p-2.5 text-xs">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase mb-1 text-boar">Messaggio & Orari</label>
+                    <textarea id="post-body" required rows="3" maxlength="240" placeholder="Scrivi i dettagli concreti: punto di ritrovo, orario, cosa serve..." class="w-full bg-white border-2 border-ink rounded-xl p-2.5 text-xs"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase mb-1 text-boar">Durata in Bacheca (Auto-scadenza)</label>
+                    <select id="post-expiry" class="w-full bg-paperDark border-2 border-ink rounded-xl p-2 text-xs font-bold">
+                        <option value="Scade tra 12h">12 Ore (Lampo / Oggi)</option>
+                        <option value="Scade tra 24h" selected>24 Ore (Domani)</option>
+                        <option value="Scade tra 3 giorni">3 Giorni (Weekend)</option>
+                    </select>
+                </div>
+
+                <div class="flex gap-2 pt-1">
+                    <button type="button" onclick="closeModal('modal-new-post')" class="flex-1 py-2.5 rounded-xl border-2 border-ink font-bold text-xs bg-paperDark">Annulla</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl border-2 border-ink font-bold text-xs bg-macchia text-white shadow-hard-sm">Affiggi in Piazza</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. MODALE CHECK-IN GPS & TIMBRO PASSAPORTO -->
+    <div id="modal-stamp" class="hidden fixed inset-0 bg-ink/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+        <div class="bg-paper border-2 border-ink rounded-2xl shadow-hard-lg w-full max-w-sm p-5 text-center space-y-4 relative overflow-hidden">
+            <button type="button" onclick="closeModal('modal-stamp')" class="absolute top-3 right-3 w-8 h-8 rounded-lg border-2 border-ink flex items-center justify-center hover:bg-paperDark">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <div class="space-y-1 pt-1">
+                <span class="text-[10px] font-mono uppercase tracking-widest text-crimson font-bold">Ufficio Doganale VCR</span>
+                <h3 id="stamp-modal-title" class="font-flag font-bold text-2xl uppercase leading-tight text-boar">Passo Golazze Aperte</h3>
+                <p id="stamp-modal-meta" class="text-xs font-mono text-slate">Macchia della Magona • Quota 345m</p>
+            </div>
+
+            <div class="h-40 bg-white border-2 border-dashed border-boar/50 rounded-xl flex items-center justify-center relative overflow-hidden">
+                <div id="stamp-watermark-bg" class="absolute inset-0 opacity-10 pointer-events-none flex items-center justify-center"></div>
+
+                <div id="stamp-visual-box" class="hidden flex-col items-center justify-center border-4 border-crimson text-crimson rounded-full w-32 h-32 p-2 transform -rotate-6 select-none bg-white/90 shadow-sm">
+                    <span class="text-[8px] font-flag font-bold uppercase tracking-wider">VAL DI CECINA REP.</span>
+                    <div id="stamp-boar-icon" class="w-14 h-9 my-0.5"></div>
+                    <span id="stamp-date-label" class="text-[9px] font-mono font-bold text-boar">02 DIC 2026</span>
+                    <span class="text-[8px] font-mono uppercase font-bold text-macchia">★ VISTO UFFICIALE ★</span>
+                </div>
+                <div id="stamp-placeholder-text" class="text-xs text-slate font-mono px-4 relative z-10">
+                    Posizione GPS verificata nel raggio di 100m.<br>Pronto per l'apposizione del visto ufficiale.
+                </div>
+            </div>
+
+            <p id="stamp-modal-desc" class="text-xs text-ink/85">Crocevia storico per biker ed escursionisti nel cuore della Macchia della Magona.</p>
+
+            <button type="button" id="btn-execute-stamp" onclick="executeStamp()" class="w-full py-3 rounded-xl border-2 border-ink bg-crimson hover:bg-crimsonDark text-white font-flag font-bold uppercase tracking-wider text-sm shadow-hard transition active:translate-y-0.5 flex items-center justify-center gap-2">
+                <i data-lucide="stamp" class="w-4 h-4"></i>
+                <span>TIMBRA PASSAPORTO ORA</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 4. MODALE QR CODE RISCATTO RICOMPENSA -->
+    <div id="modal-qr" class="hidden fixed inset-0 bg-ink/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+        <div class="bg-paper border-2 border-ink rounded-2xl shadow-hard-lg w-full max-w-xs p-5 text-center space-y-3.5 relative">
+            <button type="button" onclick="closeModal('modal-qr')" class="absolute top-3 right-3 w-8 h-8 rounded-lg border-2 border-ink flex items-center justify-center hover:bg-paperDark">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <span class="inline-block bg-crimson text-white border border-ink px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase">Voucher Cittadino VCR</span>
+            <h3 id="qr-reward-title" class="font-flag font-bold text-xl uppercase leading-tight text-boar">1 Calice Montescudaio DOC</h3>
+            <p id="qr-reward-partner" class="text-xs text-slate font-medium">Valido presso: Frantoio & Enoteca Montescudaio</p>
+
+            <div class="bg-white border-2 border-ink rounded-xl p-4 inline-block shadow-hard-sm">
+                <svg class="w-36 h-36 mx-auto" viewBox="0 0 100 100" fill="#221811">
+                    <rect x="10" y="10" width="25" height="25" fill="none" stroke="#221811" stroke-width="5"/>
+                    <rect x="17" y="17" width="11" height="11" fill="#B5192B"/>
+                    <rect x="65" y="10" width="25" height="25" fill="none" stroke="#221811" stroke-width="5"/>
+                    <rect x="72" y="17" width="11" height="11"/>
+                    <rect x="10" y="65" width="25" height="25" fill="none" stroke="#221811" stroke-width="5"/>
+                    <rect x="17" y="72" width="11" height="11"/>
+                    <rect x="45" y="12" width="8" height="8"/>
+                    <rect x="45" y="28" width="12" height="8"/>
+                    <rect x="12" y="45" width="14" height="8"/>
+                    <rect x="35" y="45" width="10" height="15"/>
+                    <rect x="55" y="45" width="18" height="8"/>
+                    <rect x="80" y="45" width="10" height="18"/>
+                    <rect x="48" y="68" width="12" height="12" fill="#1B6A32"/>
+                    <rect x="68" y="72" width="20" height="8"/>
+                    <rect x="48" y="85" width="25" height="6"/>
+                </svg>
+                <div id="qr-code-string" class="font-mono font-bold text-xs mt-2 tracking-widest text-crimson">VCR-0001-DOC</div>
+            </div>
+
+            <button type="button" id="btn-mark-redeemed" onclick="markRewardRedeemed()" class="w-full py-2 rounded-xl border-2 border-ink bg-macchia hover:bg-macchiaLight text-white font-bold text-xs shadow-hard-sm">
+                ✓ Segna come Riscattato al Banco
+            </button>
+        </div>
+    </div>
+
+    <!-- 5. MODALE MODIFICA PROFILO CITTADINO -->
+    <div id="modal-edit-profile" class="hidden fixed inset-0 bg-ink/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+        <div class="bg-paper border-2 border-ink rounded-2xl shadow-hard-lg w-full max-w-sm p-4 space-y-3.5">
+            <div class="flex justify-between items-center border-b-2 border-ink pb-2">
+                <h3 class="font-flag font-bold text-lg uppercase text-boar">Dati Tessera Cittadino</h3>
+                <button type="button" onclick="closeModal('modal-edit-profile')" class="w-8 h-8 rounded-lg border-2 border-ink flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <form onsubmit="handleSaveProfile(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold uppercase mb-1 text-boar">Nickname Cittadino</label>
+                    <input type="text" id="edit-name" required maxlength="20" class="w-full bg-white border-2 border-ink rounded-xl p-2.5 text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase mb-1 text-boar">Numero Matricola (4 cifre)</label>
+                    <input type="text" id="edit-matricola" required pattern="[0-9]{4}" maxlength="4" class="w-full bg-white border-2 border-ink rounded-xl p-2.5 text-xs font-mono font-bold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase mb-1 text-boar">Comune / Presidio Base</label>
+                    <input type="text" id="edit-home" required maxlength="28" class="w-full bg-white border-2 border-ink rounded-xl p-2.5 text-xs">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl border-2 border-ink bg-boar text-white font-bold text-xs shadow-hard-sm">Salva Modifiche</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 6. MODALE CONFERMA RESET DEMO -->
+    <div id="modal-reset-confirm" class="hidden fixed inset-0 bg-ink/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+        <div class="bg-paper border-2 border-ink rounded-2xl shadow-hard-lg w-full max-w-xs p-4 text-center space-y-3">
+            <i data-lucide="rotate-ccw" class="w-7 h-7 text-crimson mx-auto"></i>
+            <h3 class="font-flag font-bold text-lg uppercase text-boar">Ripristinare i dati demo?</h3>
+            <p class="text-xs text-slate">Verranno ripristinati i pin iniziali della mappa, gli annunci in Piazza, gli account e i timbri base.</p>
+            <div class="flex gap-2 pt-1">
+                <button type="button" onclick="closeModal('modal-reset-confirm')" class="flex-1 py-2 rounded-xl border-2 border-ink font-bold text-xs bg-paperDark">Annulla</button>
+                <button type="button" onclick="resetDemoData()" class="flex-1 py-2 rounded-xl border-2 border-ink font-bold text-xs bg-crimson text-white">Ripristina</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. MODALE CONSOLE SUPERGESTORE (CREAZIONE USER & CARICHE REPUBBLICA) -->
+    <div id="modal-superadmin" class="hidden fixed inset-0 bg-ink/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3" role="dialog" aria-modal="true">
+        <div class="bg-paper border-2 border-ink rounded-2xl shadow-hard-lg w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="bg-ink text-white px-4 py-3 border-b-2 border-ink flex justify-between items-center shrink-0">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="shield" class="w-4 h-4 text-crimson"></i>
+                    <div>
+                        <h3 class="font-flag font-bold text-base uppercase tracking-wider leading-none">Console Supergestore VCR</h3>
+                        <span class="text-[10px] font-mono text-paperDark/80">Gestione Cittadini, Cariche & Permessi</span>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('modal-superadmin')" class="w-7 h-7 rounded-lg border border-white/40 flex items-center justify-center hover:bg-crimson transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-4 overflow-y-auto space-y-4">
+                <!-- Sezione Autenticazione Supergestore -->
+                <div id="superadmin-lock-box" class="bg-white border-2 border-ink rounded-xl p-3.5 space-y-2.5 shadow-hard-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-flag font-bold uppercase text-crimson">Accesso Riservato Supergestore</span>
+                        <span class="text-[10px] font-mono bg-paperDark px-2 py-0.5 rounded border border-ink/20">PIN Demo: 1970</span>
+                    </div>
+                    <p class="text-[11px] text-slate">Inserisci il PIN del Consiglio della Repubblica per creare nuovi account e assegnare le cariche (Presidente, Governatore, Ministri, Cittadini).</p>
+                    <form onsubmit="unlockSuperAdmin(event)" class="flex gap-2">
+                        <input type="password" id="superadmin-pin-input" maxlength="6" placeholder="PIN (es. 1970)" class="flex-1 bg-paper border-2 border-ink rounded-xl px-3 py-2 text-xs font-mono font-bold">
+                        <button type="submit" class="bg-crimson hover:bg-crimsonDark text-white border-2 border-ink rounded-xl px-4 py-2 text-xs font-bold shadow-hard-sm">Sblocca</button>
+                    </form>
+                </div>
+
+                <!-- Pannello Operativo Supergestore -->
+                <div id="superadmin-panel" class="hidden space-y-4">
+                    <div class="bg-macchia/15 border border-macchia rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+                        <span class="font-bold text-macchia flex items-center gap-1.5">
+                            <i data-lucide="shield-check" class="w-4 h-4"></i> Modalità Supergestore Attiva
+                        </span>
+                        <button type="button" onclick="lockSuperAdmin()" class="text-[11px] font-mono underline text-ink hover:text-crimson">Blocca</button>
+                    </div>
+
+                    <!-- Gestione Vessillo Ufficiale (Riservata al Supergestore) -->
+                    <div class="bg-white border-2 border-ink rounded-xl p-3.5 space-y-2 shadow-hard-sm">
+                        <h4 class="font-flag font-bold text-sm uppercase text-boar border-b border-ink/15 pb-1.5 flex items-center gap-1.5">
+                            <i data-lucide="flag" class="w-3.5 h-3.5 text-crimson"></i>
+                            <span>Gestione Vessillo Ufficiale</span>
+                        </h4>
+                        <div class="flex items-center justify-between gap-2 text-xs pt-0.5">
+                            <span class="text-ink/80 font-medium">File bandiera (.jpg/.png):</span>
+                            <div class="flex items-center gap-1.5">
+                                <label class="cursor-pointer bg-paperDark hover:bg-boar hover:text-white text-boar border border-ink rounded-lg px-2.5 py-1 font-bold text-[11px] shadow-hard-sm transition">
+                                    Carica file
+                                    <input type="file" id="upload-flag-input" accept="image/*" onchange="handleUploadCustomFlag(event)" class="hidden">
+                                </label>
+                                <button type="button" id="btn-reset-flag" onclick="resetCustomFlag()" class="hidden bg-crimson text-white border border-ink rounded-lg px-2 py-1 font-bold text-[11px]" title="Ripristina vettoriale">
+                                    Reset
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Form Creazione Nuovo Account User -->
+                    <form onsubmit="handleCreateUserAccount(event)" class="bg-white border-2 border-ink rounded-xl p-3.5 space-y-2.5 shadow-hard-sm">
+                        <h4 class="font-flag font-bold text-sm uppercase text-boar border-b border-ink/15 pb-1.5">
+                            + Crea Nuovo Account Cittadino
+                        </h4>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div class="col-span-2">
+                                <label class="block text-[10px] font-mono font-bold uppercase mb-1 text-slate">Nickname</label>
+                                <input type="text" id="new-user-name" required maxlength="20" placeholder="Es. Lorenzo_Gravel" class="w-full bg-paper border-2 border-ink rounded-lg p-2 text-xs font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-mono font-bold uppercase mb-1 text-slate">Matricola</label>
+                                <input type="text" id="new-user-matricola" required pattern="[0-9]{4}" maxlength="4" placeholder="0510" class="w-full bg-paper border-2 border-ink rounded-lg p-2 text-xs font-mono font-bold">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-mono font-bold uppercase mb-1 text-slate">Presidio Base</label>
+                                <input type="text" id="new-user-home" required maxlength="25" placeholder="Es. Riparbella" class="w-full bg-paper border-2 border-ink rounded-lg p-2 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-mono font-bold uppercase mb-1 text-slate">Carica della Repubblica</label>
+                                <select id="new-user-role" class="w-full bg-paperDark border-2 border-ink rounded-lg p-2 text-xs font-bold">
+                                    <option value="president">👑 Presidente della Repubblica</option>
+                                    <option value="governor">🏛️ Governatore di Valle</option>
+                                    <option value="minister_territory">🧭 Ministro del Territorio</option>
+                                    <option value="minister_trails">🚵 Ministro dei Sentieri</option>
+                                    <option value="minister_food">🍷 Ministro Enogastronomia</option>
+                                    <option value="citizen" selected>🐗 Cittadino della Repubblica</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-1">
+                            <label class="flex items-center gap-1.5 text-[11px] font-medium cursor-pointer">
+                                <input type="checkbox" id="new-user-verified" checked class="accent-macchia w-3.5 h-3.5">
+                                <span>Diritti Piazza subito attivi</span>
+                            </label>
+                            <button type="submit" class="bg-boar hover:bg-boarDark text-white border-2 border-ink rounded-xl px-3.5 py-2 text-xs font-bold shadow-hard-sm transition">
+                                Crea Account
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Lista Account Registrati -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-flag font-bold text-sm uppercase text-boar">Anagrafe Account (<span id="accounts-total-count">0</span>)</h4>
+                            <span class="text-[10px] font-mono text-slate">Cambia carica o attiva profilo</span>
+                        </div>
+                        <div id="superadmin-accounts-list" class="space-y-2"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- LOGICA APPLICATIVA CHIRURGICA E COMPLETA   -->
+    <!-- ========================================== -->
+    <script>
+        // ==========================================
+        // 0. UTILITY SICUREZZA & SANIFICAZIONE XSS
+        // ==========================================
+        function escapeHTML(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // ==========================================
+        // 1. BANDIERA ORIGINALE VAL DI CECINA REPUBLIC
+        // ==========================================
+        const CUSTOM_FLAG_STORAGE_KEY = 'vcr_custom_flag_image_v1';
+
+        function getOfficialFlagSVG(mode = 'full') {
+            let customImg = null;
+            try {
+                customImg = localStorage.getItem(CUSTOM_FLAG_STORAGE_KEY);
+            } catch (e) {
+                customImg = null;
+            }
+            if (customImg && mode !== 'boar-only') {
+                const imgClass = mode === 'mini' ? 'w-full h-full object-cover block' : 'w-full h-auto block';
+                return `<img src="${escapeHTML(customImg)}" alt="Val di Cecina Republic Bandiera Ufficiale" class="${imgClass}" />`;
+            }
+
+            if (mode === 'boar-only') {
+                return `
+                    <svg viewBox="230 140 590 365" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M 355 248 C 368 212, 386 190, 405 178 L 395 215 C 414 185, 434 166, 456 155 L 444 192 C 464 168, 484 156, 504 152 L 490 184 C 514 166, 536 158, 558 158 L 538 186 C 562 174, 584 170, 604 174 L 580 198 C 618 196, 654 202, 678 216 C 708 234, 726 266, 726 306 C 726 346, 696 382, 650 398 L 626 426 L 584 446 L 604 416 L 632 396 L 630 374 L 598 408 L 570 434 L 588 406 L 614 374 C 594 376, 574 374, 558 368 C 546 376, 532 378, 520 376 L 532 362 C 516 356, 502 346, 492 336 L 520 426 L 536 444 L 516 436 L 516 454 L 506 432 L 446 358 C 424 366, 396 364, 370 356 C 350 350, 332 352, 314 358 L 284 372 C 266 378, 256 368, 268 354 L 296 336 L 266 342 C 254 344, 248 334, 254 322 L 266 306 L 252 308 C 244 306, 244 294, 252 292 L 268 296 L 274 282 L 284 292 L 298 286 C 312 268, 330 256, 355 248 Z" fill="#6A4322" stroke="#4D3018" stroke-width="4" stroke-linejoin="round"/>
+                        <path d="M 288 326 C 272 310, 266 292, 272 276 C 278 294, 286 308, 300 320 Z" fill="#FFFFFF" stroke="#4D3018" stroke-width="2.5"/>
+                        <path d="M 304 334 C 318 324, 336 320, 354 322 L 352 340 C 334 338, 316 340, 302 344 Z" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+                        <path d="M 338 272 C 344 264, 354 262, 360 266 C 358 274, 348 278, 338 272 Z" fill="#FFFFFF"/>
+                        <circle cx="347" cy="268" r="2.8" fill="#4D3018"/>
+                        <path d="M 408 242 C 424 224, 444 214, 462 210 C 464 232, 452 252, 428 268 L 414 256 C 430 246, 442 234, 446 222 C 432 226, 420 234, 412 246 Z" fill="#FFFFFF"/>
+                        <path d="M 504 212 C 546 196, 594 214, 646 234" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M 476 286 C 482 308, 482 328, 476 348" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M 536 270 C 550 296, 554 326, 548 354" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+                        <path d="M 616 280 C 600 302, 594 326, 598 348" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M 728 262 C 756 274, 782 288, 808 282 C 798 298, 780 306, 758 302 C 744 298, 734 286, 728 274 Z" fill="#6A4322" stroke="#4D3018" stroke-width="3.5" stroke-linejoin="round"/>
+                    </svg>
+                `;
+            }
+
+            const wrapperClass = mode === 'mini' ? 'w-full h-full block' : 'w-full h-auto block';
+            return `
+                <svg viewBox="0 0 1000 710" class="${wrapperClass}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bandiera Val di Cecina Republic">
+                    <rect x="0" y="0" width="1000" height="578" fill="#FFFFFF"/>
+                    <rect x="0" y="578" width="1000" height="132" fill="#B5192B"/>
+                    <text x="500" y="72" text-anchor="middle" fill="#B5192B" font-family="'Oswald', Impact, sans-serif" font-weight="700" font-size="54" letter-spacing="1.5" textLength="902" lengthAdjust="spacingAndGlyphs">#BENVENUTINELFUTURO #BENTORNATIACASA</text>
+                    <polygon points="145,98 158,136 198,136 165,159 178,197 145,174 112,197 125,159 92,136 132,136" fill="#B5192B"/>
+                    <path d="M 176 446 C 245 438, 305 426, 365 415 C 425 404, 488 402, 558 408 C 632 414, 710 422, 795 432 C 814 435, 824 441, 826 446 C 720 448, 610 448, 500 448 C 385 448, 275 448, 176 446 Z" fill="#1B6A32" stroke="#6A4322" stroke-width="4.5" stroke-linejoin="round"/>
+                    <path d="M 358 416 L 362 406 L 366 415 M 418 408 L 422 398 L 426 408 M 482 405 L 486 396 L 490 405 M 618 413 L 622 404 L 626 414 M 738 424 L 742 414 L 746 425" fill="none" stroke="#6A4322" stroke-width="3" stroke-linecap="round"/>
+                    <ellipse cx="295" cy="436" rx="14" ry="4" fill="#6A4322"/>
+                    <ellipse cx="385" cy="431" rx="18" ry="4.5" fill="#6A4322"/>
+                    <ellipse cx="470" cy="422" rx="16" ry="4" fill="#6A4322"/>
+                    <ellipse cx="575" cy="425" rx="19" ry="4.5" fill="#6A4322"/>
+                    <ellipse cx="670" cy="432" rx="15" ry="4" fill="#6A4322"/>
+                    <ellipse cx="755" cy="438" rx="14" ry="3.5" fill="#6A4322"/>
+                    <g>
+                        <path d="M 702 234 C 730 246, 756 260, 782 254 C 772 270, 754 278, 732 274 C 718 270, 708 258, 702 246 Z" fill="#6A4322" stroke="#4D3018" stroke-width="3.5" stroke-linejoin="round"/>
+                        <path d="M 368 220 C 378 184, 392 164, 408 152 L 398 188 C 414 160, 432 142, 452 132 L 440 168 C 458 146, 476 134, 494 130 L 480 162 C 502 144, 522 136, 542 136 L 522 164 C 544 152, 564 148, 582 152 L 558 174 C 594 172, 628 178, 652 192 C 682 210, 700 242, 700 282 C 700 322, 670 358, 624 374 L 600 402 L 558 422 L 578 392 L 606 372 L 604 350 L 572 384 L 544 410 L 562 382 L 588 350 C 568 352, 548 350, 532 344 C 520 352, 506 354, 494 352 L 506 338 C 490 332, 476 322, 466 312 L 494 402 L 510 420 L 490 412 L 490 430 L 480 408 L 420 334 C 398 342, 370 340, 344 332 C 324 326, 306 328, 288 334 L 258 348 C 240 354, 230 344, 242 330 L 270 312 L 240 318 C 228 320, 222 310, 228 298 L 240 282 L 226 284 C 218 282, 218 270, 226 268 L 242 272 L 248 258 L 258 268 L 272 262 C 286 244, 304 232, 329 224 C 342 220, 355 219, 368 220 Z" fill="#6A4322" stroke="#4D3018" stroke-width="4" stroke-linejoin="round"/>
+                        <path d="M 262 302 C 246 286, 240 268, 246 252 C 252 270, 260 284, 274 296 Z" fill="#FFFFFF" stroke="#4D3018" stroke-width="2.5"/>
+                        <path d="M 278 310 C 292 300, 310 296, 328 298 L 326 316 C 308 314, 290 316, 276 320 Z" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+                        <path d="M 312 248 C 318 240, 328 238, 334 242 C 332 250, 322 254, 312 248 Z" fill="#FFFFFF"/>
+                        <circle cx="321" cy="244" r="2.8" fill="#4D3018"/>
+                        <path d="M 382 218 C 398 200, 418 190, 436 186 C 438 208, 426 228, 402 244 L 388 232 C 404 222, 416 210, 420 198 C 406 202, 394 210, 386 222 Z" fill="#FFFFFF"/>
+                        <path d="M 478 188 C 520 172, 568 190, 620 210" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M 450 262 C 456 284, 456 304, 450 324" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M 510 246 C 524 272, 528 302, 522 330" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+                        <path d="M 590 256 C 574 278, 568 302, 572 324" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M 366 266 C 376 268, 384 274, 382 280 C 378 284, 388 290, 392 298 C 394 304, 390 312, 384 316" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+                        <path d="M 384 326 C 396 322, 410 314, 422 302" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+                    </g>
+                    <text x="500" y="548" text-anchor="middle" fill="#6A4322" font-family="'Oswald', Impact, sans-serif" font-weight="700" font-size="68" letter-spacing="3.5">VAL DI CECINA REPUBLIC</text>
+                </svg>
+            `;
+        }
+
+        function mountOfficialFlags() {
+            const miniEl = document.getElementById('header-flag-mini');
+            const passportEl = document.getElementById('passport-flag-banner');
+            const modalHdEl = document.getElementById('modal-flag-hd-container');
+            const stampBgEl = document.getElementById('stamp-watermark-bg');
+            const stampBoarEl = document.getElementById('stamp-boar-icon');
+            const btnResetFlag = document.getElementById('btn-reset-flag');
+
+            if (miniEl) miniEl.innerHTML = getOfficialFlagSVG('mini');
+            if (passportEl) passportEl.innerHTML = getOfficialFlagSVG('full');
+            if (modalHdEl) modalHdEl.innerHTML = getOfficialFlagSVG('full');
+            if (stampBgEl) stampBgEl.innerHTML = getOfficialFlagSVG('full');
+            if (stampBoarEl) stampBoarEl.innerHTML = getOfficialFlagSVG('boar-only');
+
+            let hasCustomFlag = false;
+            try {
+                hasCustomFlag = Boolean(localStorage.getItem(CUSTOM_FLAG_STORAGE_KEY));
+            } catch (e) {
+                hasCustomFlag = false;
+            }
+            if (btnResetFlag) {
+                if (hasCustomFlag) btnResetFlag.classList.remove('hidden');
+                else btnResetFlag.classList.add('hidden');
+            }
+        }
+
+        function handleUploadCustomFlag(event) {
+            if (!appState.isSuperAdminUnlocked) {
+                showToast('Azione riservata esclusivamente al Supergestore!', 'alert');
+                event.target.value = '';
+                return;
+            }
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    localStorage.setItem(CUSTOM_FLAG_STORAGE_KEY, e.target.result);
+                    mountOfficialFlags();
+                    showToast('File della bandiera originale caricato dal Supergestore!', 'success');
+                } catch (err) {
+                    showToast('Immagine troppo pesante per la memoria locale.', 'alert');
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetCustomFlag() {
+            if (!appState.isSuperAdminUnlocked) {
+                showToast('Azione riservata esclusivamente al Supergestore!', 'alert');
+                return;
+            }
+            try {
+                localStorage.removeItem(CUSTOM_FLAG_STORAGE_KEY);
+            } catch (e) {}
+            const input = document.getElementById('upload-flag-input');
+            if (input) input.value = '';
+            mountOfficialFlags();
+            showToast('Ripristinata la bandiera vettoriale ufficiale.', 'info');
+        }
+
+        // ==========================================
+        // 2. NAVIGAZIONE & TOAST
+        // ==========================================
+        function switchTab(tabName) {
+            const views = {
+                map: document.getElementById('view-map'),
+                piazza: document.getElementById('view-piazza'),
+                passport: document.getElementById('view-passport')
+            };
+            const navs = {
+                map: document.getElementById('nav-map'),
+                piazza: document.getElementById('nav-piazza'),
+                passport: document.getElementById('nav-passport')
+            };
+
+            Object.keys(views).forEach(key => {
+                if (views[key]) views[key].classList.add('hidden');
+                if (navs[key]) {
+                    navs[key].classList.remove('bg-crimson/15', 'text-crimson', 'font-bold');
+                    navs[key].classList.add('text-slate');
+                }
+            });
+
+            if (views[tabName]) views[tabName].classList.remove('hidden');
+            if (navs[tabName]) {
+                navs[tabName].classList.remove('text-slate');
+                navs[tabName].classList.add('bg-crimson/15', 'text-crimson', 'font-bold');
+            }
+
+            if (tabName === 'map' && map) {
+                setTimeout(() => map.invalidateSize(), 120);
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-macchia text-white' : (type === 'alert' ? 'bg-crimson text-white' : 'bg-boar text-white');
+            toast.className = `${bgClass} border-2 border-ink rounded-xl px-3.5 py-2.5 shadow-hard text-xs font-bold flex items-center justify-between gap-2 transition-all duration-300 pointer-events-auto`;
+            const span = document.createElement('span');
+            span.textContent = message;
+            toast.appendChild(span);
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-6px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ==========================================
+        // 3. STATO APPLICATIVO & CARICHE REPUBBLICA
+        // ==========================================
+        const STORAGE_KEY = 'vcr_republic_state_v5';
+        const SUPERADMIN_PIN = '1970';
+
+        const ROLE_DEFINITIONS = {
+            president: {
+                label: '👑 Presidente',
+                fullTitle: 'Presidente della Repubblica',
+                badgeClass: 'bg-crimson text-white',
+                canModerate: true
+            },
+            governor: {
+                label: '🏛️ Governatore',
+                fullTitle: 'Governatore di Valle',
+                badgeClass: 'bg-boar text-white',
+                canModerate: true
+            },
+            minister_territory: {
+                label: '🧭 Min. Territorio',
+                fullTitle: 'Ministro del Territorio',
+                badgeClass: 'bg-macchia text-white',
+                canModerate: true
+            },
+            minister_trails: {
+                label: '🚵 Min. Sentieri',
+                fullTitle: 'Ministro dei Sentieri',
+                badgeClass: 'bg-macchiaLight text-white',
+                canModerate: true
+            },
+            minister_food: {
+                label: '🍷 Min. Enogastronomia',
+                fullTitle: 'Ministro Enogastronomia',
+                badgeClass: 'bg-boarDark text-white',
+                canModerate: false
+            },
+            citizen: {
+                label: '🐗 Cittadino',
+                fullTitle: 'Cittadino della Repubblica',
+                badgeClass: 'bg-paperDark text-ink',
+                canModerate: false
+            }
+        };
+
+        const defaultState = {
+            isSuperAdminUnlocked: false,
+            user: {
+                id: 'acc-1',
+                name: 'Marco_Gravel',
+                matricola: '0001',
+                home: 'Cecina / Magona',
+                role: 'president',
+                verified: true
+            },
+            accounts: [
+                {
+                    id: 'acc-1',
+                    name: 'Marco_Gravel',
+                    matricola: '0001',
+                    home: 'Cecina / Magona',
+                    role: 'president',
+                    verified: true,
+                    stamps: {
+                        'cp-magona': '18 NOV 2026',
+                        'cp-cecina': '24 NOV 2026'
+                    },
+                    redeemedRewards: []
+                },
+                {
+                    id: 'acc-2',
+                    name: 'Giulia_Bibbona',
+                    matricola: '0002',
+                    home: 'Bibbona / Costa',
+                    role: 'governor',
+                    verified: true,
+                    stamps: {
+                        'cp-cecina': '20 NOV 2026',
+                        'cp-montescudaio': '25 NOV 2026'
+                    },
+                    redeemedRewards: []
+                },
+                {
+                    id: 'acc-3',
+                    name: 'Matteo_Sentieri',
+                    matricola: '0003',
+                    home: 'Riparbella',
+                    role: 'minister_trails',
+                    verified: true,
+                    stamps: {
+                        'cp-riparbella': '22 NOV 2026'
+                    },
+                    redeemedRewards: []
+                },
+                {
+                    id: 'acc-4',
+                    name: 'Oste_Montescudaio',
+                    matricola: '0004',
+                    home: 'Montescudaio',
+                    role: 'minister_food',
+                    verified: true,
+                    stamps: {
+                        'cp-montescudaio': '15 NOV 2026'
+                    },
+                    redeemedRewards: []
+                },
+                {
+                    id: 'acc-5',
+                    name: 'Elena_Volterra',
+                    matricola: '0005',
+                    home: 'Volterra',
+                    role: 'citizen',
+                    verified: true,
+                    stamps: {
+                        'cp-volterra': '28 NOV 2026'
+                    },
+                    redeemedRewards: []
+                }
+            ],
+            pins: [
+                {
+                    id: 'pin-1',
+                    type: 'hunt',
+                    lat: 43.3145,
+                    lng: 10.5780,
+                    title: 'Battuta Cinghiale Zona Campo di Sasso',
+                    zone: 'Macchia della Magona',
+                    desc: 'Squadra attiva fino alle 14:30 sul versante nord. Evitare single-track del Botro.',
+                    author: 'Matteo_Sentieri (#0003)',
+                    time: '35 min fa',
+                    confirmations: 6
+                },
+                {
+                    id: 'pin-2',
+                    type: 'smoke',
+                    lat: 43.3328,
+                    lng: 10.6295,
+                    title: 'Aperto Ora: Enoteca & Taglieri del Borgo',
+                    zone: 'Montescudaio',
+                    desc: 'Stufa accesa, ribollita calda, panini col prosciutto tagliato a mano e vino DOC.',
+                    author: 'Oste_Montescudaio (#0004)',
+                    time: '1 ora fa',
+                    confirmations: 11
+                },
+                {
+                    id: 'pin-3',
+                    type: 'alert',
+                    lat: 43.3685,
+                    lng: 10.6010,
+                    title: 'Albero caduto su strada bianca',
+                    zone: 'Riparbella',
+                    desc: 'Quercia di traverso dopo il guado. Si passa solo scendendo dalla bici a piedi.',
+                    author: 'Marco_Gravel (#0001)',
+                    time: '2 ore fa',
+                    confirmations: 4
+                },
+                {
+                    id: 'pin-4',
+                    type: 'water',
+                    lat: 43.3065,
+                    lng: 10.5260,
+                    title: 'Fontanella Pineta dei Tomboli',
+                    zone: 'Cecina Mare',
+                    desc: 'Acqua fresca e pressione regolare all’ingresso nord della riserva.',
+                    author: 'Giulia_Bibbona (#0002)',
+                    time: 'Oggi',
+                    confirmations: 9
+                },
+                {
+                    id: 'pin-5',
+                    type: 'smoke',
+                    lat: 43.2355,
+                    lng: 10.8840,
+                    title: 'Birrificio Geotermico Aperto',
+                    zone: 'Sasso Pisano',
+                    desc: 'Spina attiva fino a stasera dopo i giri in alta valle.',
+                    author: 'Elena_Volterra (#0005)',
+                    time: '45 min fa',
+                    confirmations: 8
+                },
+                {
+                    id: 'pin-6',
+                    type: 'road',
+                    lat: 43.3490,
+                    lng: 10.6620,
+                    title: 'Senso unico alternato per frana',
+                    zone: 'Casino di Terra / Guardistallo',
+                    desc: 'Semaforo provvisorio sulla provinciale per lavori al muro di sostegno.',
+                    author: 'Marco_Gravel (#0001)',
+                    time: 'Oggi',
+                    confirmations: 5
+                },
+                {
+                    id: 'pin-7',
+                    type: 'bike',
+                    lat: 43.3115,
+                    lng: 10.5315,
+                    title: 'Colonnina E-Bike & Pompa Pubblica',
+                    zone: 'Cecina Centro / Stazione',
+                    desc: 'Attrezzi base, pompa a colonna e prese ricarica funzionanti.',
+                    author: 'Giulia_Bibbona (#0002)',
+                    time: 'Oggi',
+                    confirmations: 7
+                },
+                {
+                    id: 'pin-8',
+                    type: 'viewpoint',
+                    lat: 43.3168,
+                    lng: 10.6185,
+                    title: 'Belvedere delle Tre Colline',
+                    zone: 'Guardistallo',
+                    desc: 'Vista limpida fino all’Elba e alla Capraia. Ottima sosta panino.',
+                    author: 'Elena_Volterra (#0005)',
+                    time: 'Oggi',
+                    confirmations: 12
+                },
+                {
+                    id: 'pin-9',
+                    type: 'police',
+                    lat: 43.3140,
+                    lng: 10.5510,
+                    title: 'Posto di Blocco Rotonda SR68',
+                    zone: 'Cecina / San Pietro in Palazzi',
+                    desc: 'Pattuglia con controllo documenti direzione Volterra.',
+                    author: 'Marco_Gravel (#0001)',
+                    time: '20 min fa',
+                    confirmations: 9
+                },
+                {
+                    id: 'pin-10',
+                    type: 'velox',
+                    lat: 43.3560,
+                    lng: 10.7420,
+                    title: 'Autovelox Mobile su SR68',
+                    zone: 'Ponteginori / Saline di Volterra',
+                    desc: 'Postazione mobile su rettilineo limite 70 km/h.',
+                    author: 'Matteo_Sentieri (#0003)',
+                    time: '50 min fa',
+                    confirmations: 14
+                },
+                {
+                    id: 'pin-11',
+                    type: 'crash',
+                    lat: 43.2850,
+                    lng: 10.5580,
+                    title: 'Veicolo fermo / Tamponamento lieve',
+                    zone: 'La California / Bibbona',
+                    desc: 'Rallentamenti sull’Aurelia Vecchia, carro attrezzi in arrivo.',
+                    author: 'Giulia_Bibbona (#0002)',
+                    time: '15 min fa',
+                    confirmations: 4
+                }
+            ],
+            checkpoints: [
+                {
+                    id: 'cp-magona',
+                    name: 'Passo Golazze Aperte',
+                    area: 'Macchia della Magona',
+                    alt: '345m',
+                    lat: 43.3095,
+                    lng: 10.5860,
+                    desc: 'Crocevia storico di sterrati e sentieri nel cuore verde della Repubblica.'
+                },
+                {
+                    id: 'cp-cecina',
+                    name: 'Foce & Pineta dei Tomboli',
+                    area: 'Cecina Mare',
+                    alt: '2m',
+                    lat: 43.3020,
+                    lng: 10.5180,
+                    desc: 'Il confine occidentale della Repubblica dove il fiume Cecina incontra il Tirreno.'
+                },
+                {
+                    id: 'cp-montescudaio',
+                    name: 'Piazzale del Castello',
+                    area: 'Montescudaio',
+                    alt: '242m',
+                    lat: 43.3320,
+                    lng: 10.6285,
+                    desc: 'Terrazza panoramica sulle vigne DOC e sulla costa degli Etruschi.'
+                },
+                {
+                    id: 'cp-riparbella',
+                    name: 'Panchina Gigante & Poggi',
+                    area: 'Riparbella',
+                    alt: '216m',
+                    lat: 43.3665,
+                    lng: 10.5985,
+                    desc: 'Balcone naturale tra boschi di sughere e cantine biodinamiche.'
+                },
+                {
+                    id: 'cp-volterra',
+                    name: 'Le Balze & San Giusto',
+                    area: 'Volterra',
+                    alt: '531m',
+                    lat: 43.4025,
+                    lng: 10.8580,
+                    desc: 'Bastione etrusco dell’Alta Val di Cecina affacciato sui calanchi.'
+                },
+                {
+                    id: 'cp-larderello',
+                    name: 'Fumarole & Soffioni',
+                    area: 'Sasso Pisano / Larderello',
+                    alt: '480m',
+                    lat: 43.2370,
+                    lng: 10.8810,
+                    desc: 'Il cuore geotermico fumante della Repubblica: terra viva sotto i piedi.'
+                }
+            ],
+            posts: [
+                {
+                    id: 'post-1',
+                    cat: 'ride',
+                    zone: 'Costa & Bibbona',
+                    author: 'Marco_Gravel',
+                    matricola: '#0001',
+                    title: 'Domenica ore 8:30 Gravel Magona → Guardistallo (52 km)',
+                    body: 'Partenza dal parcheggio delle Cinque Strade a Cecina. Ritmo chiacchiera, niente gare, sosta caffè a Montescudaio.',
+                    expiry: 'Scade tra 18h',
+                    lat: 43.312,
+                    lng: 10.575,
+                    participants: ['Marco_Gravel', 'Matteo_Sentieri'],
+                    comments: [
+                        { author: 'Matteo_Sentieri', text: 'Presente! Porto la pompa per le tubeless.' }
+                    ]
+                },
+                {
+                    id: 'post-2',
+                    cat: 'event',
+                    zone: 'Colline & Borghi',
+                    author: 'Oste_Montescudaio',
+                    matricola: '#0004',
+                    title: 'Sabato sera Castagnata & Vino Novo al Circolo',
+                    body: 'Dalle 19:00 caldarroste, vino novello delle colline e musica acustica al coperto. Ingresso libero per tutti i cittadini VCR.',
+                    expiry: 'Scade tra 2 giorni',
+                    lat: 43.3328,
+                    lng: 10.6295,
+                    participants: ['Oste_Montescudaio', 'Giulia_Bibbona', 'Elena_Volterra'],
+                    comments: []
+                },
+                {
+                    id: 'post-3',
+                    cat: 'help',
+                    zone: 'Alta Valle & Volterra',
+                    author: 'Elena_Volterra',
+                    matricola: '#0005',
+                    title: 'Passaggio auto Pomarance → Cecina Stazione domani 7:15',
+                    body: 'Ho 2 posti liberi in macchina, parto da Pomarance alle 7:15 e passo da Saline/Casino di Terra.',
+                    expiry: 'Scade tra 14h',
+                    lat: null,
+                    lng: null,
+                    participants: [],
+                    comments: []
+                },
+                {
+                    id: 'post-4',
+                    cat: 'civic',
+                    zone: 'Colline & Borghi',
+                    author: 'Matteo_Sentieri',
+                    matricola: '#0003',
+                    title: 'Pulizia volontaria sentiero CAI 12 domenica mattina',
+                    body: 'Ci troviamo alle 8:45 al bivio di Riparbella con cesoie e guanti per liberare il tratto dai rovi dopo le piogge.',
+                    expiry: 'Scade tra 3 giorni',
+                    lat: 43.3685,
+                    lng: 10.6010,
+                    participants: ['Matteo_Sentieri', 'Marco_Gravel'],
+                    comments: []
+                },
+                {
+                    id: 'post-5',
+                    cat: 'maker',
+                    zone: 'Costa & Bibbona',
+                    author: 'Giulia_Bibbona',
+                    matricola: '#0002',
+                    title: 'Frantoio di Bibbona: frangitura olio nuovo aperta al pubblico',
+                    body: 'Oggi pomeriggio dalle 16:00 alle 19:00 pane abbrustolito e assaggio dell’olio appena uscito dal frantoio.',
+                    expiry: 'Scade tra 9h',
+                    lat: 43.271,
+                    lng: 10.594,
+                    participants: ['Giulia_Bibbona'],
+                    comments: []
+                }
+            ],
+            rewards: [
+                {
+                    id: 'rew-1',
+                    reqStamps: 2,
+                    title: '1 Calice di Montescudaio DOC / Analcolico',
+                    partner: 'Frantoio & Enoteca del Borgo (Montescudaio)',
+                    code: 'VCR-DOC-2026'
+                },
+                {
+                    id: 'rew-2',
+                    reqStamps: 4,
+                    title: 'Patch Ricamata "Val di Cecina Republic"',
+                    partner: 'Ciclofficina & Presidio Magona (Cecina)',
+                    code: 'VCR-PATCH-04'
+                },
+                {
+                    id: 'rew-3',
+                    reqStamps: 6,
+                    title: 'Degustazione Birra Geotermica + Tagliere',
+                    partner: 'Birrificio Vapori (Sasso Pisano)',
+                    code: 'VCR-STEAM-06'
+                }
+            ]
+        };
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return JSON.parse(JSON.stringify(defaultState));
+                const parsed = JSON.parse(raw);
+
+                if (!parsed.accounts || !Array.isArray(parsed.accounts) || parsed.accounts.length === 0) {
+                    parsed.accounts = JSON.parse(JSON.stringify(defaultState.accounts));
+                }
+                if (!parsed.user) {
+                    parsed.user = JSON.parse(JSON.stringify(defaultState.user));
+                }
+
+                const roleAliasMap = {
+                    superadmin: 'president',
+                    sentinel: 'minister_trails',
+                    partner: 'minister_food'
+                };
+
+                parsed.accounts.forEach((acc, idx) => {
+                    if (!acc.id) acc.id = 'acc-' + (idx + 1);
+                    if (roleAliasMap[acc.role]) acc.role = roleAliasMap[acc.role];
+                    if (!ROLE_DEFINITIONS[acc.role]) acc.role = 'citizen';
+                    if (!acc.stamps || typeof acc.stamps !== 'object') acc.stamps = {};
+                    if (!Array.isArray(acc.redeemedRewards)) acc.redeemedRewards = [];
+                });
+
+                if (roleAliasMap[parsed.user.role]) parsed.user.role = roleAliasMap[parsed.user.role];
+                if (!ROLE_DEFINITIONS[parsed.user.role]) parsed.user.role = 'citizen';
+
+                return parsed;
+            } catch (e) {
+                return JSON.parse(JSON.stringify(defaultState));
+            }
+        }
+
+        let appState = loadState();
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {}
+        }
+
+        function getActiveAccount() {
+            let acc = appState.accounts.find(a => a.id === appState.user.id || a.matricola === appState.user.matricola);
+            if (!acc) {
+                acc = {
+                    id: appState.user.id || 'acc-active',
+                    name: appState.user.name,
+                    matricola: appState.user.matricola,
+                    home: appState.user.home,
+                    role: appState.user.role || 'citizen',
+                    verified: Boolean(appState.user.verified),
+                    stamps: {},
+                    redeemedRewards: []
+                };
+                appState.accounts.unshift(acc);
+            }
+            if (!acc.stamps || typeof acc.stamps !== 'object') acc.stamps = {};
+            if (!Array.isArray(acc.redeemedRewards)) acc.redeemedRewards = [];
+            return acc;
+        }
+
+        function canActiveUserModerate() {
+            const acc = getActiveAccount();
+            const roleMeta = ROLE_DEFINITIONS[acc.role] || ROLE_DEFINITIONS.citizen;
+            return Boolean(roleMeta.canModerate || appState.isSuperAdminUnlocked);
+        }
+
+        // ==========================================
+        // 4. LOGICA MAPPA INTERATTIVA OPENMTBMAP
+        // ==========================================
+        let map;
+        let markersLayer;
+        let currentMapFilter = 'all';
+        let currentStampTargetId = null;
+        let currentQrRewardId = null;
+        let isMapPickMode = false;
+        let customPickedLatLng = null;
+
+        const VAL_DI_CECINA_BOUNDS = [
+            [43.205, 10.485],
+            [43.428, 10.920]
+        ];
+
+        function initMap() {
+            map = L.map('vcr-map', {
+                zoomControl: false
+            });
+
+            map.fitBounds(VAL_DI_CECINA_BOUNDS, { padding: [18, 18] });
+
+            const openMtbLayer = L.tileLayer('https://tile.openmtbmap.org/mtb_europe/{z}/{x}/{y}.png', {
+                maxZoom: 18,
+                attribution: '&copy; OpenMTBMap &amp; OpenStreetMap contributors'
+            });
+
+            const openTopoLayer = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+                maxZoom: 17,
+                attribution: '&copy; OpenTopoMap (CC-BY-SA)'
+            });
+
+            const osmStandardLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors'
+            });
+
+            const mtbTrailsOverlay = L.tileLayer('https://tile.waymarkedtrails.org/mtb/{z}/{x}/{y}.png', {
+                maxZoom: 18,
+                opacity: 0.85,
+                attribution: '&copy; Waymarked Trails MTB'
+            });
+
+            let mtbTileErrorShown = false;
+            openMtbLayer.on('tileerror', () => {
+                if (!mtbTileErrorShown) {
+                    mtbTileErrorShown = true;
+                    if (!map.hasLayer(openTopoLayer)) {
+                        openTopoLayer.addTo(map);
+                    }
+                    if (!map.hasLayer(mtbTrailsOverlay)) {
+                        mtbTrailsOverlay.addTo(map);
+                    }
+                }
+            });
+
+            openMtbLayer.addTo(map);
+            mtbTrailsOverlay.addTo(map);
+
+            L.control.layers(
+                {
+                    '🚵 OpenMTBMap': openMtbLayer,
+                    '⛰️ Topo + Tracce MTB': openTopoLayer,
+                    '🗺️ Mappa Stradale': osmStandardLayer
+                },
+                {
+                    '🛤️ Percorsi MTB / Gravel': mtbTrailsOverlay
+                },
+                { position: 'topleft', collapsed: true }
+            ).addTo(map);
+
+            const ResetValleyControl = L.Control.extend({
+                options: { position: 'topright' },
+                onAdd: function() {
+                    const btn = L.DomUtil.create('button', 'bg-paper hover:bg-boar hover:text-white text-boar border-2 border-ink rounded-xl px-2.5 py-1.5 shadow-hard-sm text-[11px] font-flag font-bold uppercase tracking-wide cursor-pointer');
+                    btn.type = 'button';
+                    btn.innerHTML = '🐗 Tutta la Valle';
+                    btn.title = 'Inquadra tutta la Val di Cecina';
+                    L.DomEvent.disableClickPropagation(btn);
+                    btn.onclick = function() {
+                        map.fitBounds(VAL_DI_CECINA_BOUNDS, { padding: [18, 18] });
+                    };
+                    return btn;
+                }
+            });
+            map.addControl(new ResetValleyControl());
+
+            L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+            markersLayer = L.layerGroup().addTo(map);
+
+            map.on('click', (e) => {
+                if (!isMapPickMode) return;
+                customPickedLatLng = {
+                    lat: Number(e.latlng.lat.toFixed(5)),
+                    lng: Number(e.latlng.lng.toFixed(5))
+                };
+                isMapPickMode = false;
+                document.getElementById('map-pick-banner').classList.add('hidden');
+                const label = document.getElementById('pin-custom-coords-label');
+                label.textContent = `✓ Punto selezionato: ${customPickedLatLng.lat}, ${customPickedLatLng.lng}`;
+                label.classList.remove('hidden');
+                openModal('modal-new-pin');
+                showToast('Coordinate acquisite dalla mappa!', 'success');
+            });
+
+            renderMapMarkers();
+        }
+
+        function startMapPickMode() {
+            closeModal('modal-new-pin');
+            switchTab('map');
+            isMapPickMode = true;
+            document.getElementById('map-pick-banner').classList.remove('hidden');
+            showToast('Tocca sulla mappa il punto esatto della segnalazione', 'info');
+        }
+
+        function cancelMapPickMode() {
+            isMapPickMode = false;
+            customPickedLatLng = null;
+            document.getElementById('map-pick-banner').classList.add('hidden');
+            const label = document.getElementById('pin-custom-coords-label');
+            if (label) label.classList.add('hidden');
+        }
+
+        function openNewPinModal() {
+            customPickedLatLng = null;
+            isMapPickMode = false;
+            const banner = document.getElementById('map-pick-banner');
+            if (banner) banner.classList.add('hidden');
+            const label = document.getElementById('pin-custom-coords-label');
+            if (label) label.classList.add('hidden');
+            openModal('modal-new-pin');
+        }
+
+        function cancelNewPinModal() {
+            customPickedLatLng = null;
+            isMapPickMode = false;
+            const banner = document.getElementById('map-pick-banner');
+            if (banner) banner.classList.add('hidden');
+            const label = document.getElementById('pin-custom-coords-label');
+            if (label) label.classList.add('hidden');
+            closeModal('modal-new-pin');
+        }
+
+        function createCustomMarkerIcon(type, stamped = false) {
+            const config = {
+                hunt:       { bg: '#B5192B', emoji: '📯', pulse: false },
+                alert:      { bg: '#C2410C', emoji: '⚠️', pulse: false },
+                road:       { bg: '#D97706', emoji: '🚧', pulse: false },
+                crash:      { bg: '#991B1B', emoji: '💥', pulse: true },
+                police:     { bg: '#1E3A8A', emoji: '🚓', pulse: false },
+                velox:      { bg: '#1D4ED8', emoji: '📸', pulse: false },
+                smoke:      { bg: '#6A4322', emoji: '🔥', pulse: true },
+                bike:       { bg: '#4D3018', emoji: '🔧', pulse: false },
+                water:      { bg: '#0284C7', emoji: '💧', pulse: false },
+                viewpoint:  { bg: '#15803D', emoji: '🔭', pulse: false },
+                checkpoint: { bg: stamped ? '#1B6A32' : '#FAF8F4', emoji: '🐗', pulse: false }
+            };
+            const c = config[type] || config.alert;
+            return L.divIcon({
+                className: '',
+                html: `<div class="vcr-marker ${c.pulse ? 'smoke-pulse' : ''}" style="background:${c.bg}; width:34px; height:34px; font-size:16px;">${c.emoji}</div>`,
+                iconSize: [34, 34],
+                iconAnchor: [17, 17],
+                popupAnchor: [0, -16]
+            });
+        }
+
+        function getPinTypeMeta(type) {
+            const mapMeta = {
+                hunt:      { label: '📯 CACCIA ATTIVA', badgeBg: 'bg-crimson text-white', resolvable: true },
+                alert:     { label: '⚠️ ALERT SENTIERO', badgeBg: 'bg-orange-700 text-white', resolvable: true },
+                road:      { label: '🚧 LAVORI / STRADA', badgeBg: 'bg-amber-600 text-white', resolvable: true },
+                crash:     { label: '💥 INCIDENTE', badgeBg: 'bg-red-800 text-white', resolvable: true },
+                police:    { label: '🚓 POSTO DI BLOCCO', badgeBg: 'bg-blue-900 text-white', resolvable: true },
+                velox:     { label: '📸 AUTOVELOX', badgeBg: 'bg-blue-700 text-white', resolvable: true },
+                smoke:     { label: '🔥 APERTO ORA', badgeBg: 'bg-boar text-white', resolvable: false },
+                bike:      { label: '🔧 BIKE & RICARICA', badgeBg: 'bg-boarDark text-white', resolvable: false },
+                water:     { label: '💧 ACQUA', badgeBg: 'bg-sky-700 text-white', resolvable: false },
+                viewpoint: { label: '🔭 BELVEDERE', badgeBg: 'bg-macchia text-white', resolvable: false }
+            };
+            return mapMeta[type] || mapMeta.alert;
+        }
+
+        function renderMapMarkers() {
+            if (!markersLayer) return;
+            markersLayer.clearLayers();
+            const activeAcc = getActiveAccount();
+
+            const totalItems = appState.pins.length + appState.checkpoints.length;
+            const countAllEl = document.getElementById('count-all');
+            if (countAllEl) countAllEl.textContent = totalItems;
+
+            appState.pins.forEach(pin => {
+                if (currentMapFilter !== 'all' && currentMapFilter !== pin.type) return;
+
+                const marker = L.marker([pin.lat, pin.lng], {
+                    icon: createCustomMarkerIcon(pin.type)
+                });
+
+                const typeMeta = getPinTypeMeta(pin.type);
+
+                const popupHtml = `
+                    <div class="min-w-[215px] space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-ink ${typeMeta.badgeBg}">${escapeHTML(typeMeta.label)}</span>
+                            <span class="text-[10px] font-mono text-slate">${escapeHTML(pin.time)}</span>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-sm text-ink leading-snug">${escapeHTML(pin.title)}</h4>
+                            <p class="text-[11px] font-mono text-boar">${escapeHTML(pin.zone)} • ${escapeHTML(pin.author)}</p>
+                        </div>
+                        <p class="text-xs text-ink/85">${escapeHTML(pin.desc)}</p>
+                        <div class="pt-1.5 border-t border-ink/15 flex items-center justify-between gap-2">
+                            <button type="button" onclick="confirmPin('${escapeHTML(pin.id)}')" class="flex-1 bg-paperDark hover:bg-macchia hover:text-white border border-ink rounded-lg py-1 px-2 text-[11px] font-bold transition">
+                                👍 Conferma (${Number(pin.confirmations) || 0})
+                            </button>
+                            ${typeMeta.resolvable ? `<button type="button" onclick="resolvePin('${escapeHTML(pin.id)}')" class="bg-white hover:bg-crimson hover:text-white border border-ink rounded-lg py-1 px-2 text-[11px] font-bold transition" title="Segnala come risolto">✓ Libero</button>` : ''}
+                        </div>
+                    </div>
+                `;
+                marker.bindPopup(popupHtml);
+                markersLayer.addLayer(marker);
+            });
+
+            if (currentMapFilter === 'all' || currentMapFilter === 'checkpoint') {
+                appState.checkpoints.forEach(cp => {
+                    const isStamped = Boolean(activeAcc.stamps[cp.id]);
+                    const marker = L.marker([cp.lat, cp.lng], {
+                        icon: createCustomMarkerIcon('checkpoint', isStamped)
+                    });
+
+                    const popupHtml = `
+                        <div class="min-w-[210px] space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-ink ${isStamped ? 'bg-macchia text-white' : 'bg-paperDark text-ink'}">
+                                    ${isStamped ? 'VISTO OTTENUTO' : 'CHECKPOINT VCR'}
+                                </span>
+                                <span class="text-[10px] font-mono text-slate">${escapeHTML(cp.alt)}</span>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-sm text-boar">${escapeHTML(cp.name)}</h4>
+                                <p class="text-[11px] font-mono text-slate">${escapeHTML(cp.area)}</p>
+                            </div>
+                            <p class="text-xs text-ink/85">${escapeHTML(cp.desc)}</p>
+                            <button type="button" onclick="openStampModal('${escapeHTML(cp.id)}')" class="w-full py-1.5 px-3 rounded-lg border-2 border-ink font-bold text-xs ${isStamped ? 'bg-paperDark text-ink' : 'bg-crimson text-white shadow-hard-sm'}">
+                                ${isStamped ? 'Visualizza Visto sul Passaporto' : '🐗 Timbra Passaporto Qui'}
+                            </button>
+                        </div>
+                    `;
+                    marker.bindPopup(popupHtml);
+                    markersLayer.addLayer(marker);
+                });
+            }
+        }
+
+        function setMapFilter(filter) {
+            currentMapFilter = filter;
+            document.querySelectorAll('.map-filter-btn').forEach(btn => {
+                if (btn.dataset.mapFilter === filter) {
+                    btn.classList.add('bg-boar', 'text-white', 'shadow-hard-sm');
+                    btn.classList.remove('bg-paper', 'text-ink');
+                } else {
+                    btn.classList.remove('bg-boar', 'text-white', 'shadow-hard-sm');
+                    btn.classList.add('bg-paper', 'text-ink');
+                }
+            });
+            renderMapMarkers();
+        }
+
+        function confirmPin(pinId) {
+            const pin = appState.pins.find(p => p.id === pinId);
+            if (!pin) return;
+            pin.confirmations += 1;
+            saveState();
+            renderMapMarkers();
+            showToast('Segnalazione confermata sul campo!', 'success');
+        }
+
+        function resolvePin(pinId) {
+            appState.pins = appState.pins.filter(p => p.id !== pinId);
+            saveState();
+            renderMapMarkers();
+            showToast('Segnalazione chiusa e rimossa dalla mappa.', 'info');
+        }
+
+        function handleCreatePin(e) {
+            e.preventDefault();
+            const type = document.getElementById('pin-type').value;
+            const locRaw = document.getElementById('pin-location-preset').value;
+            const title = document.getElementById('pin-title').value.trim();
+            const desc = document.getElementById('pin-desc').value.trim();
+
+            const [coordsPart, zoneName] = locRaw.split('|');
+            const [presetLat, presetLng] = coordsPart.split(',').map(Number);
+
+            let lat, lng, finalZone;
+            if (customPickedLatLng) {
+                lat = customPickedLatLng.lat;
+                lng = customPickedLatLng.lng;
+                finalZone = `Punto Mappa (${lat.toFixed(3)}, ${lng.toFixed(3)})`;
+            } else {
+                lat = presetLat + (Math.random() - 0.5) * 0.008;
+                lng = presetLng + (Math.random() - 0.5) * 0.008;
+                finalZone = zoneName;
+            }
+
+            const newPin = {
+                id: 'pin-' + Date.now(),
+                type,
+                lat,
+                lng,
+                title,
+                zone: finalZone,
+                desc,
+                author: `${appState.user.name} (#${appState.user.matricola})`,
+                time: 'Adesso',
+                confirmations: 1
+            };
+
+            appState.pins.unshift(newPin);
+            customPickedLatLng = null;
+            document.getElementById('pin-custom-coords-label').classList.add('hidden');
+            saveState();
+            setMapFilter('all');
+            closeModal('modal-new-pin');
+            document.getElementById('form-new-pin').reset();
+
+            if (map) {
+                map.setView([lat, lng], 14);
+            }
+            showToast('Segnalazione pubblicata sulla mappa VCR!', 'success');
+        }
+
+        function focusPinOnMap(lat, lng) {
+            switchTab('map');
+            setMapFilter('all');
+            if (map) {
+                setTimeout(() => {
+                    map.invalidateSize();
+                    map.setView([lat, lng], 14);
+                }, 150);
+            }
+        }
+
+        // ==========================================
+        // 5. LOGICA PIAZZA VCR (BACHECA COMMUNITY)
+        // ==========================================
+        let currentPiazzaCat = 'all';
+
+        const categoryMeta = {
+            event: { label: '📣 Eventi & Ritrovi', badgeClass: 'bg-crimson text-white', joinText: '🙌 Ci sono' },
+            ride:  { label: '🚲 Uscite & Compagni', badgeClass: 'bg-macchia text-white', joinText: '🚲 Pedalo anch’io' },
+            help:  { label: '🤝 Aiuto & Passaggi', badgeClass: 'bg-boar text-white', joinText: '🤝 Posso aiutare' },
+            civic: { label: '⚠️ Avvisi Civici', badgeClass: 'bg-amber-600 text-white', joinText: '📌 Utile / Confermo' },
+            maker: { label: '🏪 Artigiani & Produttori', badgeClass: 'bg-boarDark text-white', joinText: '❤️ Passo a trovarvi' }
+        };
+
+        function setPiazzaCat(cat) {
+            currentPiazzaCat = cat;
+            document.querySelectorAll('.piazza-cat-btn').forEach(btn => {
+                if (btn.dataset.piazzaCat === cat) {
+                    btn.classList.add('bg-boar', 'text-white');
+                    btn.classList.remove('bg-paper', 'text-ink');
+                } else {
+                    btn.classList.remove('bg-boar', 'text-white');
+                    btn.classList.add('bg-paper', 'text-ink');
+                }
+            });
+            renderPiazza();
+        }
+
+        function renderPiazza() {
+            const zoneFilter = document.getElementById('piazza-zone-filter').value;
+            const feedEl = document.getElementById('piazza-feed');
+            const badgeCountEl = document.getElementById('piazza-badge-count');
+            const canModerate = canActiveUserModerate();
+
+            const filtered = appState.posts.filter(post => {
+                const matchZone = (zoneFilter === 'all') || (post.zone === zoneFilter);
+                const matchCat = (currentPiazzaCat === 'all') || (post.cat === currentPiazzaCat);
+                return matchZone && matchCat;
+            });
+
+            if (badgeCountEl) badgeCountEl.textContent = appState.posts.length;
+
+            if (filtered.length === 0) {
+                feedEl.innerHTML = `
+                    <div class="bg-white border-2 border-dashed border-boar/40 rounded-2xl p-6 text-center space-y-2">
+                        <p class="font-flag font-bold uppercase text-base text-boar">Nessun avviso in questa sezione</p>
+                        <p class="text-xs text-slate">Sii il primo cittadino della Repubblica a pubblicare un avviso utile per questa zona.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            feedEl.innerHTML = filtered.map(post => {
+                const meta = categoryMeta[post.cat] || categoryMeta.civic;
+                const isJoined = post.participants.includes(appState.user.name);
+                const actionLabel = isJoined ? '✓ Adesione confermata' : meta.joinText;
+
+                const commentsHtml = post.comments.map(c => `
+                    <div class="bg-paperDark/80 rounded-lg px-2.5 py-1.5 text-xs border border-ink/10">
+                        <span class="font-bold text-boar">${escapeHTML(c.author)}:</span>
+                        <span class="text-ink/90">${escapeHTML(c.text)}</span>
+                    </div>
+                `).join('');
+
+                return `
+                    <article class="bg-white border-2 border-ink rounded-2xl p-3.5 shadow-hard-sm space-y-2.5">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md border border-ink ${meta.badgeClass}">
+                                ${escapeHTML(meta.label)}
+                            </span>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] font-mono text-crimson font-bold flex items-center gap-1">
+                                    <i data-lucide="clock" class="w-3 h-3"></i> ${escapeHTML(post.expiry)}
+                                </span>
+                                ${canModerate ? `
+                                    <button type="button" onclick="deletePost('${escapeHTML(post.id)}')" class="text-slate hover:text-crimson p-0.5" title="Rimuovi annuncio (Carica Repubblica)">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center gap-1.5 text-[11px] font-mono text-slate mb-0.5">
+                                <span>📍 ${escapeHTML(post.zone)}</span>
+                                <span>•</span>
+                                <span>da <strong class="text-boar">${escapeHTML(post.author)}</strong> (${escapeHTML(post.matricola)})</span>
+                            </div>
+                            <h3 class="font-bold text-base leading-snug text-ink">${escapeHTML(post.title)}</h3>
+                            <p class="text-xs text-ink/85 mt-1 leading-relaxed">${escapeHTML(post.body)}</p>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2 pt-2 border-t border-ink/15">
+                            <button type="button" onclick="togglePostJoin('${escapeHTML(post.id)}')" class="px-3 py-1.5 rounded-xl border-2 border-ink text-xs font-bold flex items-center gap-1.5 transition active:scale-95 ${isJoined ? 'bg-macchia text-white shadow-hard-sm' : 'bg-paper hover:bg-paperDark text-ink'}">
+                                <span>${escapeHTML(actionLabel)}</span>
+                                <span class="font-mono bg-black/15 px-1.5 py-0.2 rounded text-[11px]">${post.participants.length}</span>
+                            </button>
+
+                            <div class="flex items-center gap-1.5">
+                                ${post.lat ? `
+                                    <button type="button" onclick="focusPinOnMap(${Number(post.lat)}, ${Number(post.lng)})" class="px-2.5 py-1.5 rounded-xl border border-ink bg-paperDark hover:bg-boar hover:text-white text-[11px] font-bold flex items-center gap-1 transition">
+                                        <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                                        <span>Mappa</span>
+                                    </button>
+                                ` : ''}
+                                <button type="button" onclick="toggleCommentBox('${escapeHTML(post.id)}')" class="px-2.5 py-1.5 rounded-xl border border-ink bg-paperDark hover:bg-paper text-[11px] font-bold flex items-center gap-1">
+                                    <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                                    <span>${post.comments.length}</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        ${post.participants.length > 0 ? `
+                            <div class="text-[11px] text-slate font-mono">
+                                Adesioni: <span class="text-ink font-medium">${post.participants.map(escapeHTML).join(', ')}</span>
+                            </div>
+                        ` : ''}
+
+                        <div id="comments-area-${escapeHTML(post.id)}" class="${post.comments.length > 0 ? 'space-y-1.5 pt-1' : 'hidden space-y-1.5 pt-1'}">
+                            ${commentsHtml}
+                            <form onsubmit="handleAddComment(event, '${escapeHTML(post.id)}')" class="flex gap-1.5 pt-1">
+                                <input type="text" id="comment-input-${escapeHTML(post.id)}" placeholder="Coordinati nei commenti..." maxlength="120" class="flex-1 bg-paper border border-ink rounded-lg px-2.5 py-1.5 text-xs focus:outline-none">
+                                <button type="submit" class="bg-boar text-white px-3 py-1.5 rounded-lg text-xs font-bold border border-ink">Invia</button>
+                            </form>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function deletePost(postId) {
+            appState.posts = appState.posts.filter(p => p.id !== postId);
+            saveState();
+            renderPiazza();
+            showToast('Annuncio rimosso dalla bacheca.', 'info');
+        }
+
+        function openNewPostModal() {
+            const activeAcc = getActiveAccount();
+            const stampsCount = Object.keys(activeAcc.stamps).length;
+            const roleMeta = ROLE_DEFINITIONS[activeAcc.role] || ROLE_DEFINITIONS.citizen;
+
+            if (!activeAcc.verified && stampsCount === 0 && !roleMeta.canModerate) {
+                showToast('Serve almeno 1 Timbro sul Passaporto per pubblicare in Piazza!', 'alert');
+                switchTab('passport');
+                return;
+            }
+            document.getElementById('modal-post-citizen').textContent = `${activeAcc.name} (#${activeAcc.matricola}) • ${roleMeta.fullTitle}`;
+            openModal('modal-new-post');
+        }
+
+        function handleCreatePost(e) {
+            e.preventDefault();
+            const cat = document.getElementById('post-cat').value;
+            const zone = document.getElementById('post-zone').value;
+            const title = document.getElementById('post-title').value.trim();
+            const body = document.getElementById('post-body').value.trim();
+            const expiry = document.getElementById('post-expiry').value;
+
+            const zoneCoords = {
+                'Costa & Bibbona': [43.305, 10.530],
+                'Colline & Borghi': [43.332, 10.630],
+                'Alta Valle & Volterra': [43.401, 10.865]
+            };
+            const coords = zoneCoords[zone] || [null, null];
+
+            const newPost = {
+                id: 'post-' + Date.now(),
+                cat,
+                zone,
+                author: appState.user.name,
+                matricola: '#' + appState.user.matricola,
+                title,
+                body,
+                expiry,
+                lat: coords[0],
+                lng: coords[1],
+                participants: [appState.user.name],
+                comments: []
+            };
+
+            appState.posts.unshift(newPost);
+            saveState();
+            renderPiazza();
+            closeModal('modal-new-post');
+            document.getElementById('form-new-post').reset();
+            showToast('Annuncio affisso nella Piazza della Repubblica!', 'success');
+        }
+
+        function togglePostJoin(postId) {
+            const post = appState.posts.find(p => p.id === postId);
+            if (!post) return;
+            const userName = appState.user.name;
+            const idx = post.participants.indexOf(userName);
+            if (idx === -1) {
+                post.participants.push(userName);
+                showToast('Adesione registrata!', 'success');
+            } else {
+                post.participants.splice(idx, 1);
+                showToast('Adesione rimossa.', 'info');
+            }
+            saveState();
+            renderPiazza();
+        }
+
+        function toggleCommentBox(postId) {
+            const box = document.getElementById(`comments-area-${postId}`);
+            if (box) {
+                box.classList.toggle('hidden');
+                const input = document.getElementById(`comment-input-${postId}`);
+                if (input && !box.classList.contains('hidden')) input.focus();
+            }
+        }
+
+        function handleAddComment(e, postId) {
+            e.preventDefault();
+            const input = document.getElementById(`comment-input-${postId}`);
+            if (!input) return;
+            const text = input.value.trim();
+            if (!text) return;
+
+            const post = appState.posts.find(p => p.id === postId);
+            if (!post) return;
+
+            post.comments.push({
+                author: appState.user.name,
+                text
+            });
+            saveState();
+            renderPiazza();
+        }
+
+        // ==========================================
+        // 6. LOGICA PASSAPORTO VCR, VISTI & VOUCHER
+        // ==========================================
+        function getRankFromStamps(count) {
+            if (count >= 6) return { rank: 'Console della Repubblica', next: 'Grado Massimo Raggiunto!' };
+            if (count >= 4) return { rank: 'Guardiano dei Sentieri', next: 'Prossimo: Console (6 visti)' };
+            if (count >= 2) return { rank: 'Esploratore di Valle', next: 'Prossimo: Guardiano (4 visti)' };
+            return { rank: 'Viaggiatore Ospite', next: 'Prossimo: Esploratore (2 visti)' };
+        }
+
+        function renderPassport() {
+            const activeAcc = getActiveAccount();
+            const stampedCount = Object.keys(activeAcc.stamps).length;
+            const totalCheckpoints = appState.checkpoints.length;
+            const rankInfo = getRankFromStamps(stampedCount);
+            const roleMeta = ROLE_DEFINITIONS[activeAcc.role] || ROLE_DEFINITIONS.citizen;
+
+            document.getElementById('header-matricola').textContent = '#' + activeAcc.matricola;
+            document.getElementById('passport-id-display').textContent = '#' + activeAcc.matricola;
+            document.getElementById('passport-name-display').textContent = activeAcc.name;
+            document.getElementById('passport-home-display').textContent = activeAcc.home;
+            document.getElementById('passport-rank-display').textContent = rankInfo.rank;
+
+            const roleBadgeEl = document.getElementById('passport-role-badge');
+            if (roleBadgeEl) {
+                roleBadgeEl.textContent = roleMeta.label;
+                roleBadgeEl.className = `text-[10px] font-mono uppercase px-1.5 py-0.5 rounded border border-ink ${roleMeta.badgeClass}`;
+            }
+
+            const verifiedBadgeEl = document.getElementById('passport-verified-badge');
+            if (verifiedBadgeEl) {
+                if (activeAcc.verified || stampedCount > 0 || roleMeta.canModerate) {
+                    verifiedBadgeEl.className = 'inline-flex items-center gap-1 font-mono text-[11px] bg-macchia text-white px-2 py-0.5 rounded border border-ink font-bold';
+                    verifiedBadgeEl.innerHTML = '<i data-lucide="shield-check" class="w-3 h-3"></i> Verificato';
+                } else {
+                    verifiedBadgeEl.className = 'inline-flex items-center gap-1 font-mono text-[11px] bg-paperDark text-slate px-2 py-0.5 rounded border border-ink font-bold';
+                    verifiedBadgeEl.innerHTML = '<i data-lucide="clock" class="w-3 h-3"></i> Da Timbrare';
+                }
+            }
+
+            document.getElementById('stamps-count-text').textContent = `${stampedCount} / ${totalCheckpoints}`;
+            document.getElementById('next-rank-hint').textContent = rankInfo.next;
+
+            const pct = Math.min(100, Math.round((stampedCount / totalCheckpoints) * 100));
+            document.getElementById('passport-progress-bar').style.width = pct + '%';
+
+            const gridEl = document.getElementById('stamps-grid');
+            gridEl.innerHTML = appState.checkpoints.map(cp => {
+                const stampedDate = activeAcc.stamps[cp.id];
+                if (stampedDate) {
+                    return `
+                        <button type="button" onclick="openStampModal('${escapeHTML(cp.id)}')" class="bg-white border-2 border-ink rounded-2xl p-3 text-left shadow-hard-sm relative overflow-hidden flex flex-col justify-between min-h-[124px] active:scale-95 transition">
+                            <div>
+                                <span class="text-[10px] font-mono text-macchia font-bold uppercase block">${escapeHTML(cp.area)}</span>
+                                <h4 class="font-bold text-xs text-ink leading-snug mt-0.5">${escapeHTML(cp.name)}</h4>
+                            </div>
+                            <div class="mt-3 flex items-center justify-between">
+                                <span class="inline-block border-2 border-crimson text-crimson font-flag font-bold text-[10px] uppercase px-2 py-0.5 rounded-md transform -rotate-3 bg-crimson/5">
+                                    ★ VISTO ${escapeHTML(stampedDate)}
+                                </span>
+                                <span class="text-[10px] font-mono text-slate">${escapeHTML(cp.alt)}</span>
+                            </div>
+                        </button>
+                    `;
+                } else {
+                    return `
+                        <button type="button" onclick="openStampModal('${escapeHTML(cp.id)}')" class="bg-paperDark/70 hover:bg-white border-2 border-dashed border-boar/50 rounded-2xl p-3 text-left flex flex-col justify-between min-h-[124px] active:scale-95 transition">
+                            <div>
+                                <span class="text-[10px] font-mono text-slate uppercase block">${escapeHTML(cp.area)}</span>
+                                <h4 class="font-bold text-xs text-boar leading-snug mt-0.5">${escapeHTML(cp.name)}</h4>
+                            </div>
+                            <div class="mt-3 flex items-center justify-between text-crimson font-bold text-[11px]">
+                                <span class="flex items-center gap-1"><i data-lucide="stamp" class="w-3.5 h-3.5"></i> Timbra GPS</span>
+                                <span class="text-[10px] font-mono text-slate">${escapeHTML(cp.alt)}</span>
+                            </div>
+                        </button>
+                    `;
+                }
+            }).join('');
+
+            const rewardsEl = document.getElementById('rewards-list');
+            rewardsEl.innerHTML = appState.rewards.map(rew => {
+                const unlocked = stampedCount >= rew.reqStamps;
+                const isRedeemed = activeAcc.redeemedRewards.includes(rew.id);
+
+                return `
+                    <div class="bg-white border-2 border-ink rounded-2xl p-3.5 flex items-center justify-between gap-3 ${unlocked ? 'shadow-hard-sm' : 'opacity-70'}">
+                        <div class="space-y-0.5">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-ink ${isRedeemed ? 'bg-boar text-white' : (unlocked ? 'bg-macchia text-white' : 'bg-paperDark text-slate')}">
+                                    ${isRedeemed ? 'RISCATTATO' : (unlocked ? 'SBLOCCATO' : `RICHIEDE ${Number(rew.reqStamps)} VISTI`)}
+                                </span>
+                            </div>
+                            <h4 class="font-bold text-sm text-ink leading-tight pt-1">${escapeHTML(rew.title)}</h4>
+                            <p class="text-[11px] text-slate">${escapeHTML(rew.partner)}</p>
+                        </div>
+
+                        ${unlocked ? `
+                            <button type="button" onclick="openQrModal('${escapeHTML(rew.id)}')" class="${isRedeemed ? 'bg-paperDark text-ink' : 'bg-crimson hover:bg-crimsonDark text-white'} border-2 border-ink rounded-xl px-3 py-2 text-xs font-bold shadow-hard-sm shrink-0 flex items-center gap-1.5 active:translate-y-0.5 transition">
+                                <i data-lucide="qr-code" class="w-4 h-4"></i>
+                                <span>${isRedeemed ? 'Mostra QR' : 'Riscatta'}</span>
+                            </button>
+                        ` : `
+                            <div class="w-10 h-10 rounded-xl border-2 border-ink/30 bg-paperDark flex items-center justify-center shrink-0 text-slate">
+                                <i data-lucide="lock" class="w-4 h-4"></i>
+                            </div>
+                        `}
+                    </div>
+                `;
+            }).join('');
+
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function openStampModal(cpId) {
+            const cp = appState.checkpoints.find(c => c.id === cpId);
+            if (!cp) return;
+            currentStampTargetId = cpId;
+
+            const activeAcc = getActiveAccount();
+
+            document.getElementById('stamp-modal-title').textContent = cp.name;
+            document.getElementById('stamp-modal-meta').textContent = `${cp.area} • Quota ${cp.alt}`;
+            document.getElementById('stamp-modal-desc').textContent = cp.desc;
+
+            const existingDate = activeAcc.stamps[cpId];
+            const stampBox = document.getElementById('stamp-visual-box');
+            const placeholder = document.getElementById('stamp-placeholder-text');
+            const btn = document.getElementById('btn-execute-stamp');
+
+            if (existingDate) {
+                document.getElementById('stamp-date-label').textContent = existingDate;
+                stampBox.classList.remove('hidden', 'stamp-animate');
+                stampBox.classList.add('flex');
+                placeholder.classList.add('hidden');
+                btn.disabled = true;
+                btn.classList.add('opacity-50', 'cursor-not-allowed');
+                btn.innerHTML = '<span>✓ VISTO GIÀ REGISTRATO SUL PASSAPORTO</span>';
+            } else {
+                stampBox.classList.add('hidden');
+                stampBox.classList.remove('flex', 'stamp-animate');
+                placeholder.classList.remove('hidden');
+                btn.disabled = false;
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                btn.innerHTML = '<i data-lucide="stamp" class="w-4 h-4"></i><span>TIMBRA PASSAPORTO ORA</span>';
+            }
+
+            openModal('modal-stamp');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function executeStamp() {
+            if (!currentStampTargetId) return;
+            const activeAcc = getActiveAccount();
+            const months = ['GEN', 'FEB', 'MAR', 'APR', 'MAG', 'GIU', 'LUG', 'AGO', 'SET', 'OTT', 'NOV', 'DIC'];
+            const now = new Date();
+            const formattedDate = `${String(now.getDate()).padStart(2, '0')} ${months[now.getMonth()]} ${now.getFullYear()}`;
+
+            activeAcc.stamps[currentStampTargetId] = formattedDate;
+            activeAcc.verified = true;
+            appState.user.verified = true;
+            saveState();
+
+            document.getElementById('stamp-date-label').textContent = formattedDate;
+            document.getElementById('stamp-placeholder-text').classList.add('hidden');
+            const stampBox = document.getElementById('stamp-visual-box');
+            stampBox.classList.remove('hidden');
+            stampBox.classList.add('flex', 'stamp-animate');
+
+            const btn = document.getElementById('btn-execute-stamp');
+            btn.disabled = true;
+            btn.classList.add('opacity-50', 'cursor-not-allowed');
+            btn.innerHTML = '<span>★ VISTO APPOSTO CON SUCCESSO!</span>';
+
+            renderPassport();
+            renderMapMarkers();
+            showToast('Nuovo Visto aggiunto al tuo Passaporto VCR!', 'success');
+        }
+
+        function openQrModal(rewardId) {
+            const rew = appState.rewards.find(r => r.id === rewardId);
+            if (!rew) return;
+            currentQrRewardId = rewardId;
+            const activeAcc = getActiveAccount();
+            const isRedeemed = activeAcc.redeemedRewards.includes(rewardId);
+
+            document.getElementById('qr-reward-title').textContent = rew.title;
+            document.getElementById('qr-reward-partner').textContent = `Valido presso: ${rew.partner}`;
+            document.getElementById('qr-code-string').textContent = `${rew.code}-${activeAcc.matricola}`;
+
+            const btn = document.getElementById('btn-mark-redeemed');
+            if (btn) {
+                if (isRedeemed) {
+                    btn.textContent = '✓ Voucher già riscattato';
+                    btn.classList.remove('bg-macchia', 'hover:bg-macchiaLight', 'text-white');
+                    btn.classList.add('bg-paperDark', 'text-slate');
+                } else {
+                    btn.textContent = '✓ Segna come Riscattato al Banco';
+                    btn.classList.add('bg-macchia', 'hover:bg-macchiaLight', 'text-white');
+                    btn.classList.remove('bg-paperDark', 'text-slate');
+                }
+            }
+
+            openModal('modal-qr');
+        }
+
+        function markRewardRedeemed() {
+            if (!currentQrRewardId) return;
+            const activeAcc = getActiveAccount();
+            if (!activeAcc.redeemedRewards.includes(currentQrRewardId)) {
+                activeAcc.redeemedRewards.push(currentQrRewardId);
+                saveState();
+                renderPassport();
+                showToast('Voucher registrato come riscattato!', 'success');
+            }
+            closeModal('modal-qr');
+        }
+
+        function handleSaveProfile(e) {
+            e.preventDefault();
+            const newName = document.getElementById('edit-name').value.trim();
+            const newMat = document.getElementById('edit-matricola').value.trim();
+            const newHome = document.getElementById('edit-home').value.trim();
+
+            const activeAcc = getActiveAccount();
+            const oldName = activeAcc.name;
+            const oldMat = '#' + activeAcc.matricola;
+
+            if (newMat && newMat !== activeAcc.matricola && appState.accounts.some(a => a.matricola === newMat)) {
+                showToast(`La matricola #${newMat} è già assegnata a un altro cittadino!`, 'alert');
+                return;
+            }
+
+            if (newName) {
+                appState.user.name = newName;
+                activeAcc.name = newName;
+            }
+            if (newMat && newMat.length === 4) {
+                appState.user.matricola = newMat;
+                activeAcc.matricola = newMat;
+            }
+            if (newHome) {
+                appState.user.home = newHome;
+                activeAcc.home = newHome;
+            }
+
+            if (newName && oldName !== newName) {
+                appState.posts.forEach(post => {
+                    if (post.author === oldName && post.matricola === oldMat) {
+                        post.author = newName;
+                        post.matricola = '#' + activeAcc.matricola;
+                    }
+                    const pIdx = post.participants.indexOf(oldName);
+                    if (pIdx !== -1) post.participants[pIdx] = newName;
+                    post.comments.forEach(c => {
+                        if (c.author === oldName) c.author = newName;
+                    });
+                });
+            }
+
+            saveState();
+            renderPassport();
+            renderPiazza();
+            renderSuperAdmin();
+            closeModal('modal-edit-profile');
+            showToast('Passaporto aggiornato!', 'success');
+        }
+
+        // ==========================================
+        // 7. CONSOLE SUPERGESTORE (USER & CARICHE REPUBBLICA)
+        // ==========================================
+        function unlockSuperAdmin(e) {
+            e.preventDefault();
+            const pinInput = document.getElementById('superadmin-pin-input');
+            if (!pinInput) return;
+
+            if (pinInput.value.trim() === SUPERADMIN_PIN) {
+                appState.isSuperAdminUnlocked = true;
+                pinInput.value = '';
+                saveState();
+                renderSuperAdmin();
+                renderPiazza();
+                showToast('Accesso Supergestore sbloccato!', 'success');
+            } else {
+                showToast('PIN errato! (Suggerimento demo: 1970)', 'alert');
+            }
+        }
+
+        function lockSuperAdmin() {
+            appState.isSuperAdminUnlocked = false;
+            saveState();
+            renderSuperAdmin();
+            renderPiazza();
+            showToast('Console Supergestore bloccata.', 'info');
+        }
+
+        function handleCreateUserAccount(e) {
+            e.preventDefault();
+            if (!appState.isSuperAdminUnlocked) {
+                showToast('Sblocca prima la Console Supergestore!', 'alert');
+                return;
+            }
+
+            const name = document.getElementById('new-user-name').value.trim();
+            const matricola = document.getElementById('new-user-matricola').value.trim();
+            const home = document.getElementById('new-user-home').value.trim();
+            const role = document.getElementById('new-user-role').value;
+            const verified = document.getElementById('new-user-verified').checked;
+
+            if (appState.accounts.some(a => a.matricola === matricola)) {
+                showToast(`La matricola #${matricola} è già assegnata a un altro cittadino!`, 'alert');
+                return;
+            }
+
+            const newAccount = {
+                id: 'acc-' + Date.now(),
+                name,
+                matricola,
+                home,
+                role,
+                verified,
+                stamps: verified ? { 'cp-cecina': '02 DIC 2026' } : {},
+                redeemedRewards: []
+            };
+
+            appState.accounts.push(newAccount);
+            saveState();
+            renderSuperAdmin();
+            e.target.reset();
+            document.getElementById('new-user-verified').checked = true;
+            const roleMeta = ROLE_DEFINITIONS[role] || ROLE_DEFINITIONS.citizen;
+            showToast(`Account #${matricola} (${name}) nominato ${roleMeta.fullTitle}!`, 'success');
+        }
+
+        function changeAccountRole(accountId, newRole) {
+            if (!appState.isSuperAdminUnlocked) return;
+            const acc = appState.accounts.find(a => a.id === accountId);
+            if (!acc) return;
+
+            acc.role = newRole;
+            if (appState.user.id === acc.id || appState.user.matricola === acc.matricola) {
+                appState.user.role = newRole;
+            }
+            saveState();
+            renderSuperAdmin();
+            renderPassport();
+            renderPiazza();
+            const roleMeta = ROLE_DEFINITIONS[newRole] || ROLE_DEFINITIONS.citizen;
+            showToast(`Carica aggiornata per ${acc.name}: ${roleMeta.fullTitle}`, 'success');
+        }
+
+        function switchActiveAccount(accountId) {
+            const acc = appState.accounts.find(a => a.id === accountId);
+            if (!acc) return;
+
+            appState.user = {
+                id: acc.id,
+                name: acc.name,
+                matricola: acc.matricola,
+                home: acc.home,
+                role: acc.role,
+                verified: acc.verified
+            };
+            saveState();
+            renderPassport();
+            renderPiazza();
+            renderMapMarkers();
+            renderSuperAdmin();
+            closeModal('modal-superadmin');
+            const roleMeta = ROLE_DEFINITIONS[acc.role] || ROLE_DEFINITIONS.citizen;
+            showToast(`Profilo attivo: ${acc.name} (#${acc.matricola}) • ${roleMeta.fullTitle}`, 'success');
+        }
+
+        function deleteUserAccount(accountId) {
+            if (!appState.isSuperAdminUnlocked) return;
+            if (appState.accounts.length <= 1) {
+                showToast('Deve rimanere almeno un account nella Repubblica!', 'alert');
+                return;
+            }
+            const acc = appState.accounts.find(a => a.id === accountId);
+            if (!acc) return;
+
+            appState.accounts = appState.accounts.filter(a => a.id !== accountId);
+
+            if (appState.user.id === accountId || appState.user.matricola === acc.matricola) {
+                const fallback = appState.accounts[0];
+                appState.user = {
+                    id: fallback.id,
+                    name: fallback.name,
+                    matricola: fallback.matricola,
+                    home: fallback.home,
+                    role: fallback.role,
+                    verified: fallback.verified
+                };
+            }
+
+            saveState();
+            renderSuperAdmin();
+            renderPassport();
+            renderPiazza();
+            renderMapMarkers();
+            showToast(`Account ${acc.name} rimosso dall'anagrafe.`, 'info');
+        }
+
+        function renderSuperAdmin() {
+            const lockBox = document.getElementById('superadmin-lock-box');
+            const panelBox = document.getElementById('superadmin-panel');
+            const headerDot = document.getElementById('superadmin-active-dot');
+            const listEl = document.getElementById('superadmin-accounts-list');
+            const countEl = document.getElementById('accounts-total-count');
+
+            if (!lockBox || !panelBox) return;
+
+            if (appState.isSuperAdminUnlocked) {
+                lockBox.classList.add('hidden');
+                panelBox.classList.remove('hidden');
+                if (headerDot) headerDot.classList.remove('hidden');
+            } else {
+                lockBox.classList.remove('hidden');
+                panelBox.classList.add('hidden');
+                if (headerDot) headerDot.classList.add('hidden');
+                return;
+            }
+
+            if (countEl) countEl.textContent = appState.accounts.length;
+
+            listEl.innerHTML = appState.accounts.map(acc => {
+                const roleMeta = ROLE_DEFINITIONS[acc.role] || ROLE_DEFINITIONS.citizen;
+                const isCurrent = acc.id === appState.user.id || acc.matricola === appState.user.matricola;
+                const userStampsCount = acc.stamps ? Object.keys(acc.stamps).length : 0;
+
+                return `
+                    <div class="bg-white border-2 ${isCurrent ? 'border-crimson' : 'border-ink'} rounded-xl p-2.5 space-y-2 shadow-hard-sm">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="font-mono text-xs font-bold text-crimson">#${escapeHTML(acc.matricola)}</span>
+                                    <span class="font-bold text-xs text-ink">${escapeHTML(acc.name)}</span>
+                                    ${isCurrent ? '<span class="text-[9px] font-mono bg-crimson text-white px-1.5 py-0.2 rounded uppercase font-bold">Attivo</span>' : ''}
+                                </div>
+                                <p class="text-[10px] font-mono text-slate">${escapeHTML(acc.home)} • ${userStampsCount} visti</p>
+                            </div>
+                            <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded border border-ink font-bold shrink-0 ${roleMeta.badgeClass}">
+                                ${escapeHTML(roleMeta.label)}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-1.5 pt-1 border-t border-ink/10">
+                            <select onchange="changeAccountRole('${escapeHTML(acc.id)}', this.value)" class="bg-paperDark border border-ink rounded-lg px-2 py-1 text-[11px] font-bold flex-1">
+                                <option value="president" ${acc.role === 'president' ? 'selected' : ''}>👑 Presidente</option>
+                                <option value="governor" ${acc.role === 'governor' ? 'selected' : ''}>🏛️ Governatore</option>
+                                <option value="minister_territory" ${acc.role === 'minister_territory' ? 'selected' : ''}>🧭 Ministro Territorio</option>
+                                <option value="minister_trails" ${acc.role === 'minister_trails' ? 'selected' : ''}>🚵 Ministro Sentieri</option>
+                                <option value="minister_food" ${acc.role === 'minister_food' ? 'selected' : ''}>🍷 Ministro Enogastronomia</option>
+                                <option value="citizen" ${acc.role === 'citizen' ? 'selected' : ''}>🐗 Cittadino</option>
+                            </select>
+
+                            ${!isCurrent ? `
+                                <button type="button" onclick="switchActiveAccount('${escapeHTML(acc.id)}')" class="bg-macchia hover:bg-macchiaLight text-white border border-ink rounded-lg px-2.5 py-1 text-[11px] font-bold whitespace-nowrap">
+                                    Usa Profilo
+                                </button>
+                            ` : ''}
+
+                            ${appState.accounts.length > 1 && !isCurrent ? `
+                                <button type="button" onclick="deleteUserAccount('${escapeHTML(acc.id)}')" class="bg-white hover:bg-crimson hover:text-white text-crimson border border-ink rounded-lg p-1" title="Elimina account">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function resetDemoData() {
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+                localStorage.removeItem(CUSTOM_FLAG_STORAGE_KEY);
+            } catch (e) {}
+            appState = JSON.parse(JSON.stringify(defaultState));
+            saveState();
+            mountOfficialFlags();
+            renderMapMarkers();
+            renderPiazza();
+            renderPassport();
+            renderSuperAdmin();
+            closeModal('modal-reset-confirm');
+            showToast('Dati demo ripristinati!', 'info');
+        }
+
+        // ==========================================
+        // 8. GESTIONE MODALI & AVVIO
+        // ==========================================
+        function openModal(id) {
+            if (id === 'modal-edit-profile') {
+                const activeAcc = getActiveAccount();
+                document.getElementById('edit-name').value = activeAcc.name;
+                document.getElementById('edit-matricola').value = activeAcc.matricola;
+                document.getElementById('edit-home').value = activeAcc.home;
+            }
+            if (id === 'modal-superadmin') {
+                renderSuperAdmin();
+            }
+            const modalEl = document.getElementById(id);
+            if (modalEl) modalEl.classList.remove('hidden');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function closeModal(id) {
+            const modalEl = document.getElementById(id);
+            if (modalEl) modalEl.classList.add('hidden');
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                ['modal-flag', 'modal-new-pin', 'modal-new-post', 'modal-stamp', 'modal-qr', 'modal-edit-profile', 'modal-reset-confirm', 'modal-superadmin'].forEach(closeModal);
+                if (isMapPickMode) {
+                    isMapPickMode = false;
+                    const banner = document.getElementById('map-pick-banner');
+                    if (banner) banner.classList.add('hidden');
+                }
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            mountOfficialFlags();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+            initMap();
+            renderPiazza();
+            renderPassport();
+            renderSuperAdmin();
+        });
+    </script>
+</body>
+</html>
