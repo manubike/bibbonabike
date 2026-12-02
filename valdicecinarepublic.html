@@ -71,6 +71,10 @@
             font-size: 16px !important;
         }
 
+        main {
+            padding-bottom: 6.5rem !important;
+        }
+
         /* Mappa con altezza esplicita compatibile anche con GitHub Pages */
         #vcr-map {
             width: 100%;
@@ -151,6 +155,9 @@
                     <button type="button" onclick="openModal('modal-superadmin')" id="btn-superadmin-header" class="hidden bg-white hover:bg-boar hover:text-white text-boar border-2 border-ink rounded-lg p-1.5 shadow-hard-sm transition active:scale-95 relative" title="Console Supergestore & Cariche">
                         <i data-lucide="shield" class="w-4 h-4"></i>
                         <span id="superadmin-active-dot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 bg-macchia border border-ink rounded-full"></span>
+                    </button>
+                    <button type="button" onclick="openModal('modal-checkpoints-admin')" id="btn-checkpoints-header" class="hidden bg-white hover:bg-macchia hover:text-white text-macchia border-2 border-ink rounded-lg p-1.5 shadow-hard-sm transition active:scale-95" title="Impostazioni Timbri & Checkpoint Passaporto">
+                        <i data-lucide="stamp" class="w-4 h-4"></i>
                     </button>
                     <button type="button" onclick="openModal('modal-flag')" class="bg-white hover:bg-crimson hover:text-white text-boar border-2 border-ink rounded-lg p-1.5 shadow-hard-sm transition active:scale-95" title="Vessillo Ufficiale">
                         <i data-lucide="flag" class="w-4 h-4"></i>
@@ -353,7 +360,7 @@
         <!-- =========================================================
              TAB 3: IL PASSAPORTO VCR & VISTI DIGITALI
              ========================================================= -->
-        <main id="view-passport" class="hidden flex-1 flex flex-col p-4 pb-24 space-y-5">
+        <main id="view-passport" class="hidden flex-1 flex flex-col p-4 pb-28 space-y-5 overflow-y-auto">
 
             <!-- TESSERA PASSAPORTO UFFICIALE -->
             <section class="bg-white border-2 border-ink rounded-2xl shadow-hard overflow-hidden">
@@ -424,6 +431,10 @@
                     <button type="button" id="btn-superadmin-footer" onclick="openModal('modal-superadmin')" class="hidden font-mono text-[11px] font-bold text-boar hover:text-crimson flex items-center gap-1 py-1">
                         <i data-lucide="shield" class="w-3.5 h-3.5"></i>
                         <span>Console Supergestore</span>
+                    </button>
+                    <button type="button" id="btn-checkpoints-footer" onclick="openModal('modal-checkpoints-admin')" class="hidden font-mono text-[11px] font-bold text-macchia hover:text-crimson flex items-center gap-1 py-1">
+                        <i data-lucide="stamp" class="w-3.5 h-3.5"></i>
+                        <span>Gestione Timbri & Checkpoint</span>
                     </button>
                     <button type="button" onclick="logoutUser()" class="font-mono text-[11px] font-bold text-crimson hover:underline flex items-center gap-1 py-1">
                         <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
@@ -776,6 +787,91 @@
     </div>
 
     <!-- =========================================================
+         MODALE 7: IMPOSTAZIONI TIMBRI & CHECKPOINT (GESTORI & SUPERGESTORE)
+         ========================================================= -->
+    <div id="modal-checkpoints-admin" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 bg-ink/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+        <div class="bg-paper border-2 border-ink rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-hard-lg overflow-hidden">
+            <!-- Header -->
+            <div class="p-3.5 bg-macchia text-white border-b-2 border-ink flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="stamp" class="w-5 h-5 text-amber-200"></i>
+                    <div>
+                        <h3 class="font-flag font-bold text-lg uppercase tracking-wide leading-none">Impostazioni Timbri & Checkpoint</h3>
+                        <p class="text-[10px] font-mono opacity-90">Dogane Visti Passaporto • Accesso Gestori & Supergestore</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('modal-checkpoints-admin')" class="p-1.5 hover:bg-macchiaLight rounded-lg text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Corpo -->
+            <div class="p-4 overflow-y-auto space-y-4">
+                <!-- Form Nuovo / Modifica Checkpoint -->
+                <form onsubmit="handleSaveCheckpoint(event)" class="bg-white border-2 border-ink rounded-xl p-3.5 space-y-2.5 shadow-hard-sm">
+                    <div class="flex items-center justify-between border-b border-ink/15 pb-1.5">
+                        <h4 id="cp-form-title" class="font-flag font-bold text-sm uppercase text-boar">+ Nuovo Presidio / Checkpoint Timbro</h4>
+                        <button type="button" id="btn-cancel-edit-cp" onclick="resetCheckpointForm()" class="hidden text-[10px] font-mono font-bold text-crimson underline">Annulla modifica</button>
+                    </div>
+                    <input type="hidden" id="cp-edit-id">
+
+                    <div class="grid grid-cols-4 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-mono font-bold uppercase mb-1 text-slate">Icona</label>
+                            <input type="text" id="cp-icon" required maxlength="4" value="🛂" placeholder="🌲" class="w-full bg-paper border-2 border-ink rounded-lg p-2 text-center text-sm">
+                        </div>
+                        <div class="col-span-3">
+                            <label class="block text-[10px] font-mono font-bold uppercase mb-1 text-slate">Nome Presidio / Dogana</label>
+                            <input type="text" id="cp-name" required maxlength="36" placeholder="Es. Rifugio del Crinale" class="w-full bg-paper border-2 border-ink rounded-lg p-2 text-xs font-bold">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-mono font-bold uppercase mb-1 text-slate">Zona / Comune</label>
+                            <input type="text" id="cp-zone" required maxlength="32" placeholder="Es. Riparbella / Colline" class="w-full bg-paper border-2 border-ink rounded-lg p-2 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-mono font-bold uppercase mb-1 text-slate">Motto / Descrizione Visto</label>
+                            <input type="text" id="cp-desc" required maxlength="60" placeholder="Es. Presidio DOC & Singletrack" class="w-full bg-paper border-2 border-ink rounded-lg p-2 text-xs">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-mono font-bold uppercase mb-1 text-slate">Latitudine GPS</label>
+                            <input type="number" step="any" id="cp-lat" required placeholder="43.3350" class="w-full bg-paper border-2 border-ink rounded-lg p-2 text-xs font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-mono font-bold uppercase mb-1 text-slate">Longitudine GPS</label>
+                            <input type="number" step="any" id="cp-lng" required placeholder="10.6010" class="w-full bg-paper border-2 border-ink rounded-lg p-2 text-xs font-mono">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <button type="button" onclick="fillCheckpointFromMapCenter()" class="bg-paperDark hover:bg-ink hover:text-white text-ink border border-ink rounded-lg px-2.5 py-1.5 text-[11px] font-bold flex items-center gap-1 transition">
+                            <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+                            <span>Usa Centro Mappa</span>
+                        </button>
+                        <button type="submit" id="btn-submit-cp" class="bg-macchia hover:bg-macchiaLight text-white border-2 border-ink rounded-xl px-4 py-2 text-xs font-bold shadow-hard-sm transition">
+                            Salva Checkpoint
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Elenco Checkpoint Attivi -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-flag font-bold text-sm uppercase text-boar">Checkpoint & Visti Attivi (<span id="checkpoints-admin-count">0</span>)</h4>
+                        <span class="text-[10px] font-mono text-slate">Visibili su Mappa e Passaporto</span>
+                    </div>
+                    <div id="checkpoints-admin-list" class="space-y-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
          LOGICA APPLICATIVA & DATASET VAL DI CECINA
          ========================================================= -->
     <script>
@@ -946,7 +1042,7 @@
         // ==========================================
         // 2. PRESIDI & VISTI UFFICIALI VAL DI CECINA
         // ==========================================
-        const CHECKPOINTS = [
+        const DEFAULT_CHECKPOINTS = [
             {
                 id: 'cp-magona',
                 name: 'Bosco della Magona',
@@ -1002,6 +1098,18 @@
                 desc: 'Cuore Caldo della Repubblica'
             }
         ];
+
+        function getCheckpointsList() {
+            if (appState && Array.isArray(appState.checkpoints) && appState.checkpoints.length > 0) {
+                return appState.checkpoints;
+            }
+            return DEFAULT_CHECKPOINTS;
+        }
+
+        function canManageCheckpoints() {
+            const role = appState && appState.user ? appState.user.role : 'citizen';
+            return Boolean(appState && appState.isSuperAdminUnlocked) || (role && role !== 'citizen');
+        }
 
         const REWARDS = [
             {
@@ -1275,11 +1383,16 @@
                 }
                 if (!Array.isArray(parsed.pins)) parsed.pins = JSON.parse(JSON.stringify(defaultState.pins));
                 if (!Array.isArray(parsed.posts)) parsed.posts = JSON.parse(JSON.stringify(defaultState.posts));
+                if (!Array.isArray(parsed.checkpoints) || parsed.checkpoints.length === 0) {
+                    parsed.checkpoints = JSON.parse(JSON.stringify(DEFAULT_CHECKPOINTS));
+                }
                 if (!Array.isArray(parsed.user.stamps)) parsed.user.stamps = [];
                 if (!Array.isArray(parsed.user.redeemedRewards)) parsed.user.redeemedRewards = [];
                 return parsed;
             } catch (e) {
-                return JSON.parse(JSON.stringify(defaultState));
+                const fallback = JSON.parse(JSON.stringify(defaultState));
+                fallback.checkpoints = JSON.parse(JSON.stringify(DEFAULT_CHECKPOINTS));
+                return fallback;
             }
         }
 
@@ -1543,9 +1656,10 @@
             if (!markersLayer) return;
             markersLayer.clearLayers();
 
+            const checkpoints = getCheckpointsList();
             const allItems = [
                 ...appState.pins.map(p => ({ ...p, isCheckpoint: false })),
-                ...CHECKPOINTS.map(cp => ({
+                ...checkpoints.map(cp => ({
                     id: cp.id,
                     type: 'dogana',
                     title: cp.name,
@@ -1907,9 +2021,12 @@
 
         function renderPassport() {
             const u = appState.user;
+            if (!Array.isArray(u.stamps)) u.stamps = [];
+            if (!Array.isArray(u.redeemedRewards)) u.redeemedRewards = [];
+            const checkpoints = getCheckpointsList();
             const stampsCount = u.stamps.length;
-            const totalStamps = CHECKPOINTS.length;
-            const pct = Math.min(100, Math.round((stampsCount / totalStamps) * 100));
+            const totalStamps = checkpoints.length;
+            const pct = totalStamps > 0 ? Math.min(100, Math.round((stampsCount / totalStamps) * 100)) : 0;
             const roleInfo = REPUBLIC_ROLES[u.role] || REPUBLIC_ROLES.citizen;
 
             document.getElementById('header-matricola').textContent = '#' + u.matricola;
@@ -1928,64 +2045,66 @@
             }
 
             const trustSummary = document.getElementById('piazza-role-summary');
-            if (trustSummary) {
-                trustSummary.textContent = `${u.name} • ${roleInfo.label} (#${u.matricola})`;
-            }
-
-            document.getElementById('passport-rank-title').textContent = getRankTitle(stampsCount);
-            document.getElementById('stamps-count').textContent = stampsCount;
-            document.getElementById('stamps-total').textContent = totalStamps;
-            document.getElementById('stamps-progress-bar').style.width = pct + '%';
-
-            // Indicatore & pulsanti riservati al Supergestore
+            // Indicatore & pulsanti riservati al Supergestore e ai Gestori
             const isSuper = !!appState.isSuperAdminUnlocked;
+            const isManager = canManageCheckpoints();
             const dot = document.getElementById('superadmin-active-dot');
             const btnSuperHeader = document.getElementById('btn-superadmin-header');
             const btnSuperFooter = document.getElementById('btn-superadmin-footer');
             const btnEditPassport = document.getElementById('btn-edit-profile-passport');
+            const btnCpHeader = document.getElementById('btn-checkpoints-header');
+            const btnCpFooter = document.getElementById('btn-checkpoints-footer');
 
             if (dot) dot.classList.toggle('hidden', !isSuper);
             if (btnSuperHeader) btnSuperHeader.classList.toggle('hidden', !isSuper);
             if (btnSuperFooter) btnSuperFooter.classList.toggle('hidden', !isSuper);
             if (btnEditPassport) btnEditPassport.classList.toggle('hidden', !isSuper);
+            if (btnCpHeader) btnCpHeader.classList.toggle('hidden', !isManager);
+            if (btnCpFooter) btnCpFooter.classList.toggle('hidden', !isManager);
 
             // Griglia Visti / Timbri
             const stampsGrid = document.getElementById('stamps-grid');
-            stampsGrid.innerHTML = CHECKPOINTS.map(cp => {
-                const isStamped = u.stamps.includes(cp.id);
-                if (isStamped) {
-                    return `
-                        <div class="vcr-stamp bg-white border-2 border-crimson rounded-2xl p-3 shadow-hard-sm relative overflow-hidden">
-                            <div class="absolute -right-2 -bottom-2 text-4xl opacity-15 pointer-events-none">${cp.icon}</div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-xl">${cp.icon}</span>
-                                <span class="text-[9px] font-mono font-bold uppercase bg-crimson text-white px-1.5 py-0.5 rounded">TIMBRATO</span>
-                            </div>
-                            <h4 class="font-bold text-xs text-ink mt-1.5 leading-tight">${cp.name}</h4>
-                            <p class="text-[10px] text-slate mt-0.5">${cp.zone}</p>
-                            <div class="mt-2 pt-1 border-t border-crimson/20 text-[9px] font-mono font-bold text-crimson uppercase">
-                                ✓ Visto Ufficiale VCR
-                            </div>
-                        </div>
-                    `;
-                } else {
-                    return `
-                        <div class="bg-paperDark/60 border-2 border-dashed border-ink/40 rounded-2xl p-3 flex flex-col justify-between">
-                            <div>
-                                <div class="flex items-center justify-between opacity-60">
-                                    <span class="text-xl grayscale">${cp.icon}</span>
-                                    <span class="text-[9px] font-mono uppercase border border-ink/40 px-1.5 py-0.5 rounded">DA TIMBRARE</span>
+            if (stampsGrid) {
+                stampsGrid.innerHTML = checkpoints.map(cp => {
+                    const isStamped = u.stamps.includes(cp.id);
+                    const safeCpId = escapeHTML(cp.id);
+                    const safeCpIcon = escapeHTML(cp.icon);
+                    const safeCpName = escapeHTML(cp.name);
+                    const safeCpZone = escapeHTML(cp.zone);
+                    if (isStamped) {
+                        return `
+                            <div class="vcr-stamp bg-white border-2 border-crimson rounded-2xl p-3 shadow-hard-sm relative overflow-hidden">
+                                <div class="absolute -right-2 -bottom-2 text-4xl opacity-15 pointer-events-none">${safeCpIcon}</div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xl">${safeCpIcon}</span>
+                                    <span class="text-[9px] font-mono font-bold uppercase bg-crimson text-white px-1.5 py-0.5 rounded">TIMBRATO</span>
                                 </div>
-                                <h4 class="font-bold text-xs text-ink/80 mt-1.5 leading-tight">${cp.name}</h4>
-                                <p class="text-[10px] text-slate mt-0.5">${cp.zone}</p>
+                                <h4 class="font-bold text-xs text-ink mt-1.5 leading-tight">${safeCpName}</h4>
+                                <p class="text-[10px] text-slate mt-0.5">${safeCpZone}</p>
+                                <div class="mt-2 pt-1 border-t border-crimson/20 text-[9px] font-mono font-bold text-crimson uppercase">
+                                    ✓ Visto Ufficiale VCR
+                                </div>
                             </div>
-                            <button type="button" onclick="stampCheckpoint('${cp.id}')" class="mt-2.5 w-full bg-white hover:bg-macchia hover:text-white text-ink border border-ink rounded-lg py-1.5 text-[10px] font-bold transition shadow-hard-sm">
-                                📍 Check-in Ora
-                            </button>
-                        </div>
-                    `;
-                }
-            }).join('');
+                        `;
+                    } else {
+                        return `
+                            <div class="bg-paperDark/60 border-2 border-dashed border-ink/40 rounded-2xl p-3 flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between opacity-60">
+                                        <span class="text-xl grayscale">${safeCpIcon}</span>
+                                        <span class="text-[9px] font-mono uppercase border border-ink/40 px-1.5 py-0.5 rounded">DA TIMBRARE</span>
+                                    </div>
+                                    <h4 class="font-bold text-xs text-ink/80 mt-1.5 leading-tight">${safeCpName}</h4>
+                                    <p class="text-[10px] text-slate mt-0.5">${safeCpZone}</p>
+                                </div>
+                                <button type="button" onclick="stampCheckpoint('${safeCpId}')" class="mt-2.5 w-full bg-white hover:bg-macchia hover:text-white text-ink border border-ink rounded-lg py-1.5 text-[10px] font-bold transition shadow-hard-sm">
+                                    📍 Check-in Ora
+                                </button>
+                            </div>
+                        `;
+                    }
+                }).join('');
+            }
 
             // Lista Privilegi / Reward
             const rewardsList = document.getElementById('rewards-list');
@@ -2015,7 +2134,7 @@
         }
 
         function stampCheckpoint(cpId) {
-            const cp = CHECKPOINTS.find(c => c.id === cpId);
+            const cp = getCheckpointsList().find(c => c.id === cpId);
             if (!cp) return;
 
             if (appState.user.stamps.includes(cpId)) {
@@ -2356,11 +2475,166 @@
         }
 
         // ==========================================
+        // 7B. GESTIONE TIMBRI & CHECKPOINT (GESTORI & SUPERGESTORE)
+        // ==========================================
+        function fillCheckpointFromMapCenter() {
+            if (!vcrMap) return;
+            const center = vcrMap.getCenter();
+            document.getElementById('cp-lat').value = center.lat.toFixed(4);
+            document.getElementById('cp-lng').value = center.lng.toFixed(4);
+            showToast('Coordinate acquisite dal centro della mappa!', 'info');
+        }
+
+        function resetCheckpointForm() {
+            document.getElementById('cp-edit-id').value = '';
+            document.getElementById('cp-icon').value = '🛂';
+            document.getElementById('cp-name').value = '';
+            document.getElementById('cp-zone').value = '';
+            document.getElementById('cp-desc').value = '';
+            document.getElementById('cp-lat').value = '';
+            document.getElementById('cp-lng').value = '';
+            document.getElementById('cp-form-title').textContent = '+ Nuovo Presidio / Checkpoint Timbro';
+            document.getElementById('btn-submit-cp').textContent = 'Salva Checkpoint';
+            document.getElementById('btn-cancel-edit-cp').classList.add('hidden');
+        }
+
+        function editCheckpointItem(cpId) {
+            if (!canManageCheckpoints()) return;
+            const cp = getCheckpointsList().find(c => c.id === cpId);
+            if (!cp) return;
+
+            document.getElementById('cp-edit-id').value = cp.id;
+            document.getElementById('cp-icon').value = cp.icon;
+            document.getElementById('cp-name').value = cp.name;
+            document.getElementById('cp-zone').value = cp.zone;
+            document.getElementById('cp-desc').value = cp.desc;
+            document.getElementById('cp-lat').value = cp.lat;
+            document.getElementById('cp-lng').value = cp.lng;
+            document.getElementById('cp-form-title').textContent = '✏️ Modifica Checkpoint Timbro';
+            document.getElementById('btn-submit-cp').textContent = 'Aggiorna Checkpoint';
+            document.getElementById('btn-cancel-edit-cp').classList.remove('hidden');
+        }
+
+        function handleSaveCheckpoint(e) {
+            e.preventDefault();
+            if (!canManageCheckpoints()) {
+                showToast('Accesso riservato a Gestori e Supergestore!', 'alert');
+                return;
+            }
+
+            if (!Array.isArray(appState.checkpoints) || appState.checkpoints.length === 0) {
+                appState.checkpoints = JSON.parse(JSON.stringify(DEFAULT_CHECKPOINTS));
+            }
+
+            const editId = document.getElementById('cp-edit-id').value.trim();
+            const icon = document.getElementById('cp-icon').value.trim() || '🛂';
+            const name = document.getElementById('cp-name').value.trim();
+            const zone = document.getElementById('cp-zone').value.trim();
+            const desc = document.getElementById('cp-desc').value.trim();
+            const lat = parseFloat(document.getElementById('cp-lat').value);
+            const lng = parseFloat(document.getElementById('cp-lng').value);
+
+            if (!name || !zone || !desc || isNaN(lat) || isNaN(lng)) {
+                showToast('Compila tutti i campi e inserisci coordinate GPS valide.', 'alert');
+                return;
+            }
+
+            if (editId) {
+                const idx = appState.checkpoints.findIndex(c => c.id === editId);
+                if (idx > -1) {
+                    appState.checkpoints[idx] = { ...appState.checkpoints[idx], icon, name, zone, desc, lat, lng };
+                    showToast(`Checkpoint "${name}" aggiornato!`, 'success');
+                }
+            } else {
+                appState.checkpoints.push({
+                    id: 'cp-' + Date.now(),
+                    icon,
+                    name,
+                    zone,
+                    desc,
+                    lat,
+                    lng
+                });
+                showToast(`Nuovo checkpoint "${name}" aggiunto ai Passaporti!`, 'success');
+            }
+
+            saveState();
+            resetCheckpointForm();
+            renderCheckpointsAdminPanel();
+            renderPassport();
+            renderMapMarkers();
+        }
+
+        function deleteCheckpointItem(cpId) {
+            if (!canManageCheckpoints()) return;
+            const list = getCheckpointsList();
+            if (list.length <= 1) {
+                showToast('Deve rimanere almeno un checkpoint attivo nella Repubblica.', 'alert');
+                return;
+            }
+
+            appState.checkpoints = list.filter(c => c.id !== cpId);
+            saveState();
+            renderCheckpointsAdminPanel();
+            renderPassport();
+            renderMapMarkers();
+            showToast('Checkpoint rimosso dal Passaporto e dalla Mappa.', 'info');
+        }
+
+        function renderCheckpointsAdminPanel() {
+            const listEl = document.getElementById('checkpoints-admin-list');
+            const countEl = document.getElementById('checkpoints-admin-count');
+            if (!listEl) return;
+
+            const checkpoints = getCheckpointsList();
+            if (countEl) countEl.textContent = checkpoints.length;
+
+            listEl.innerHTML = checkpoints.map(cp => {
+                const safeId = escapeHTML(cp.id);
+                const safeIcon = escapeHTML(cp.icon);
+                const safeName = escapeHTML(cp.name);
+                const safeZone = escapeHTML(cp.zone);
+                const safeDesc = escapeHTML(cp.desc);
+
+                return `
+                    <div class="bg-white border-2 border-ink rounded-xl p-3 shadow-hard-sm flex items-center justify-between gap-2">
+                        <div class="flex items-start gap-2.5 min-w-0">
+                            <span class="text-2xl shrink-0">${safeIcon}</span>
+                            <div class="min-w-0">
+                                <h5 class="font-bold text-xs text-ink truncate">${safeName}</h5>
+                                <p class="text-[10px] text-slate truncate">${safeZone} • ${safeDesc}</p>
+                                <p class="text-[9px] font-mono text-macchia font-bold mt-0.5">GPS: ${Number(cp.lat).toFixed(4)}, ${Number(cp.lng).toFixed(4)}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="editCheckpointItem('${safeId}')" class="bg-paperDark hover:bg-boar hover:text-white text-ink border border-ink rounded-lg p-1.5 text-[10px]" title="Modifica Checkpoint">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="deleteCheckpointItem('${safeId}')" class="bg-paperDark hover:bg-crimson hover:text-white text-ink border border-ink rounded-lg p-1.5 text-[10px]" title="Elimina Checkpoint">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // ==========================================
         // 8. GESTIONE MODALI & AVVIO
         // ==========================================
         function openModal(id) {
             const el = document.getElementById(id);
             if (!el) return;
+            if (id === 'modal-checkpoints-admin') {
+                if (!canManageCheckpoints()) {
+                    showToast('Accesso riservato a Gestori e Supergestore!', 'alert');
+                    return;
+                }
+                resetCheckpointForm();
+                renderCheckpointsAdminPanel();
+            }
             el.classList.remove('hidden');
             if (id === 'modal-superadmin') {
                 renderSuperAdminPanel();
@@ -2431,7 +2705,7 @@
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 if (isMapPickMode) cancelMapPickMode();
-                ['modal-new-pin', 'modal-new-post', 'modal-qr', 'modal-flag', 'modal-edit-profile', 'modal-superadmin'].forEach(closeModal);
+                ['modal-new-pin', 'modal-new-post', 'modal-qr', 'modal-flag', 'modal-edit-profile', 'modal-superadmin', 'modal-checkpoints-admin'].forEach(closeModal);
             }
         });
 
