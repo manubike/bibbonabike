@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Toscana Bike Tour" />
+<meta name="application-name" content="Toscana Bike Tour" />
 <link rel="manifest" href="./manifest.json" />
 <meta name="theme-color" content="#141413" />
 <link rel="apple-touch-icon" href="./logo.png" />
@@ -614,8 +616,9 @@ class="absolute top-3 left-3 z-[450] bg-white/95 hover:bg-white text-stone-900 b
 <option value="openmtbmap">🚵 OpenMTBMap</option>
 <option value="satellite">🛰️ Satellite</option>
 </select>
-<button id="overlay-toggle-fountains" onclick="toggleOsmFountainsLayer()" title="Fontanelle OpenStreetMap"
-class="absolute bottom-4 left-3 z-[450] bg-white/95 hover:bg-white text-sky-900 border border-sky-400 rounded-xl px-3 py-2 text-xs font-bold shadow cursor-pointer">💧<span id="osm-fountains-count">0</span>
+<button id="overlay-toggle-fountains" onclick="toggleOsmFountainsLayer()" title="Fontanelle OpenStreetMap" aria-pressed="false"
+class="absolute bottom-4 left-3 z-[450] bg-white/95 hover:bg-white text-sky-900 border border-sky-400 rounded-xl px-3 py-2 text-xs font-bold shadow cursor-pointer opacity-60">
+💧 <span id="osm-fountains-count">0</span>
 </button>
 <button id="overlay-toggle-chargers" onclick="toggleChargingStationsLayer()" data-i18n-title="chargingTitle" title="Stazioni di ricarica e-bike" aria-pressed="false"
 class="absolute bottom-14 left-3 z-[450] bg-white/95 hover:bg-white text-emerald-900 border border-emerald-500 rounded-xl px-3 py-2 text-xs font-bold shadow cursor-pointer opacity-60">
@@ -3107,7 +3110,7 @@ let pendingFormCoords = null;
 let poiMarkersLayer = null;
 let osmFountainsLayer = null;
 let osmDrinkingFountains = [];
-let osmFountainsVisible = true;
+let osmFountainsVisible = false;
 let activePoiTypeFilter = "all";
 let elevationProfileCache = {};
 let activeRouteElevations = [];
@@ -4099,7 +4102,9 @@ return ts > 0 && (Date.now() - ts) < OSM_FOUNTAINS_CACHE_TTL_MS;
 
 function ensureOsmFountainFraming() {
 if (!map || !osmFountainsVisible || osmFountainUserMovedMap || osmFountainFramingApplied) return;
-const latlngs = Array.from(osmFountainMarkers.values()).map((marker) => marker.getLatLng());
+const latlngs = Array.from(osmFountainMarkers.values())
+.map((marker) => marker.getLatLng())
+.filter((latlng) => isWithinMapPoiRadius([latlng.lat, latlng.lng]));
 if (latlngs.length === 0) return;
 const bounds = L.latLngBounds(latlngs);
 if (map.getBounds().contains(bounds)) return;
@@ -4281,7 +4286,8 @@ function syncOsmFountainVisibleMarkers() {
 if (!map || !osmFountainsLayer) return;
 const viewport = map.getBounds().pad(OSM_FOUNTAINS_VIEWPORT_PADDING);
 osmFountainMarkers.forEach((marker) => {
-const visible = viewport.contains(marker.getLatLng());
+const latlng = marker.getLatLng();
+const visible = isWithinMapPoiRadius([latlng.lat, latlng.lng]) && viewport.contains(latlng);
 const attached = osmFountainsLayer.hasLayer(marker);
 if (visible && !attached) {
 marker.addTo(osmFountainsLayer);
@@ -6801,7 +6807,7 @@ if (s2) s2.value = currentLang;
 document.querySelectorAll("[data-i18n]").forEach((el) => {
 const key = el.getAttribute("data-i18n");
 if (key && Object.prototype.hasOwnProperty.call(t, key)) {
-el.textContent = t[key];
+el.textContent = key === "chargingBtn" ? "⚡" : t[key];
 }
 });
 
@@ -6894,6 +6900,7 @@ const t = getActiveDict();
 const newCoords = [pos.coords.latitude, pos.coords.longitude];
 updateHeadingFromPosition(pos, newCoords);
 userCoords = newCoords;
+refreshMapPoiRangeVisibility();
 if (weatherLocationLabelIsMissing()) void updateWeatherLocationName(userCoords[0], userCoords[1]);
 refreshWeatherForGps();
 
@@ -6921,6 +6928,7 @@ setTimeout(dismissStartupPermissions, 300);
 function requestStartupPermissions() {
 markStartupPermissionsSeen();
 updateNetworkStatusUI();
+setTimeout(dismissStartupPermissions, 300);
 const gpsStatus = document.getElementById("perm-gps-status");
 const t = getActiveDict();
 
@@ -7743,6 +7751,7 @@ activeAllowedTourIds = null;
 sessionDepartureIso = "";
 activeRouteId = "";
 userCoords = null;
+refreshMapPoiRangeVisibility();
 prevGpsCoords = null;
 currentHeadingDeg = 0;
 targetHeadingDeg = 0;
@@ -8189,6 +8198,17 @@ Math.sin(dLon / 2) * Math.sin(dLon / 2);
 return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+function isWithinMapPoiRadius(coords, radiusM = 10000) {
+if (!isValidLatLngPair(userCoords) || !isValidLatLngPair(coords)) return false;
+return haversineMeters(userCoords, coords) <= radiusM;
+}
+
+function refreshMapPoiRangeVisibility() {
+if (!map) return;
+scheduleOsmFountainViewportSync();
+if (chargingStationsVisible) renderChargingStationsOnMap();
+}
+
 function distancePointToSegmentMeters(p, a, b) {
 const latScale = 111320;
 const lonScale = 111320 * Math.cos((p[0] * Math.PI) / 180);
@@ -8464,6 +8484,7 @@ const onPos = (pos) => {
 const newCoords = [pos.coords.latitude, pos.coords.longitude];
 updateHeadingFromPosition(pos, newCoords);
 userCoords = newCoords;
+refreshMapPoiRangeVisibility();
 if (weatherLocationLabelIsMissing()) void updateWeatherLocationName(userCoords[0], userCoords[1]);
 refreshWeatherForGps();
 renderUserPositionMarker(userCoords, pos.coords.accuracy);
@@ -10022,6 +10043,7 @@ return;
 }
 const fresh = [lat, lng];
 userCoords = fresh;
+refreshMapPoiRangeVisibility();
 if (weatherLocationLabelIsMissing()) void updateWeatherLocationName(lat, lng);
 if (map) {
 renderUserPositionMarker(userCoords, pos.coords.accuracy);
@@ -18418,7 +18440,7 @@ function renderChargingStationsOnMap() {
   const view = map.getBounds().pad(0.2);
   chargingStations.forEach((s) => {
     const existing = chargingMarkers.get(s.id);
-    const wanted = view.contains(s.coords);
+    const wanted = isWithinMapPoiRadius(s.coords) && view.contains(s.coords);
     if (wanted) {
       let marker = existing;
       if (!marker) {
