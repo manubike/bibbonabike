@@ -1093,6 +1093,9 @@ Genera Nuovo Codice
 <button id="btn-loc-fit-all" onclick="fitLocalizationAllUsers()" class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold cursor-pointer">
 ◎ Centra su tutti
 </button>
+<button id="btn-loc-clear-stale" onclick="clearDisconnectedLocalizationUsers()" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold cursor-pointer">
+Cancella disconnessi
+</button>
 <button id="btn-loc-force-update" onclick="triggerForceLocationUpdate()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
 <span id="loc-force-spinner" class="hidden inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
 <span id="loc-force-btn-text">↻ Aggiorna posizioni ora</span>
@@ -5074,6 +5077,11 @@ function partnerTourCollapsedSet() {
   return collapsedPartnerTourLists;
 }
 
+function reloadPartnerTourCollapsedSetFromStorage() {
+  collapsedPartnerTourLists = null;
+  return partnerTourCollapsedSet();
+}
+
 function savePartnerTourCollapsedSet() {
   try {
     localStorage.setItem(PARTNER_TOUR_COLLAPSED_STORAGE_KEY, JSON.stringify([...partnerTourCollapsedSet()]));
@@ -5082,12 +5090,12 @@ function savePartnerTourCollapsedSet() {
 
 function togglePartnerTourList(partnerId) {
   const key = String(partnerId);
-  const collapsed = !partnerTourCollapsedSet().has(key);
-  if (collapsed) partnerTourCollapsedSet().add(key);
-  else partnerTourCollapsedSet().delete(key);
+  const set = partnerTourCollapsedSet();
+  const isCurrentlyCollapsed = set.has(key);
+  if (isCurrentlyCollapsed) set.delete(key);
+  else set.add(key);
   savePartnerTourCollapsedSet();
-  const container = document.getElementById(`partner-tour-checkboxes-${partnerId}`);
-  if (container) container.classList.toggle("hidden", collapsed);
+  renderPartnerManagersUI();
 }
 
 async function handlePartnerTourCheckboxChange(partnerId) {
@@ -5143,7 +5151,9 @@ const coordsInfo = isValidLatLngPair(p.baseCoords)
   const isAllTours = !Array.isArray(p.allowedTourIds);
   const selectedTourIds = Array.isArray(p.allowedTourIds) ? p.allowedTourIds : [];
   const tourBadge = isAllTours ? "Tour: Tutti" : `Tour: ${selectedTourIds.length} selezionati`;
-  const hiddenTourList = isAllTours || partnerTourCollapsedSet().has(String(p.id));
+  const partnerTourKey = String(p.id);
+  const isTourListCollapsed = partnerTourCollapsedSet().has(partnerTourKey);
+  const hiddenTourList = isAllTours || isTourListCollapsed;
 return `
 <div class="flex flex-wrap items-center justify-between gap-2 bg-stone-50 px-3 py-2 rounded-xl border border-stone-200 text-xs">
 <div class="space-y-0.5">
@@ -5169,7 +5179,7 @@ class="border border-stone-300 rounded-lg px-2 py-1 text-[11px] focus:outline-no
   <div class="flex flex-wrap items-center gap-2 text-[11px]">
     <label class="inline-flex items-center gap-1"><input type="radio" name="tourmode_${safeId}" value="all" ${isAllTours ? "checked" : ""} onchange="setPartnerTourMode('${safeId}', this.value)" /> Tutti i tour</label>
     <label class="inline-flex items-center gap-1"><input type="radio" name="tourmode_${safeId}" value="selected" ${!isAllTours ? "checked" : ""} onchange="setPartnerTourMode('${safeId}', this.value)" /> Solo tour selezionati</label>
-    ${!isAllTours ? `<button type="button" onclick="togglePartnerTourList('${safeId}')" class="px-2 py-0.5 rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-900 font-semibold cursor-pointer">▾ Comprimi / espandi</button>` : ""}
+    ${!isAllTours ? `<button type="button" id="partner-tour-toggle-${safeId}" onclick="togglePartnerTourList('${safeId}')" aria-expanded="${isTourListCollapsed ? "false" : "true"}" class="px-2 py-0.5 rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-900 font-semibold cursor-pointer">${isTourListCollapsed ? "▸ Espandi" : "▾ Comprimi"}</button>` : ""}
   </div>
   <div id="partner-tour-checkboxes-${safeId}" class="${hiddenTourList ? "hidden" : ""} grid grid-cols-1 gap-1 text-[11px]">
     ${ROUTES_LIST.map((r) => { const checked = selectedTourIds.includes(r.id) ? "checked" : ""; const tag = r.category === "gravel" ? "Gravel" : "MTB"; return `<label class="inline-flex items-center gap-1.5"><input type="checkbox" value="${escapeHtml(r.id)}" ${checked} onchange="handlePartnerTourCheckboxChange('${safeId}')" /> <span>${escapeHtml(r.name)}</span> <span class="px-1.5 py-0.5 rounded bg-stone-200 text-stone-700 font-bold">${tag}</span></label>`; }).join("")}
@@ -5335,6 +5345,10 @@ let alert1500mInviato = false;
 let sessionInitialRoadDistM = null;
 let sessionRemainingRoadDistM = null;
 let sessionRemainingBaseRoadDistM = null;
+let sessionRouteStartFixCoords = null;
+let maxSequentialProgressRatio = 0;
+let routeProgressAlongM = 0;
+let routeProgressLastCoords = null;
 let lastBaseRoadCalcTs = 0;
 let lastBaseRoadCalcCoords = null;
 let baseRoadCalcInFlight = false;
@@ -5383,6 +5397,10 @@ alert1500mInviato = false;
 hasLeftBaseArea = false;
 sessionRemainingRoadDistM = null;
 sessionRemainingBaseRoadDistM = null;
+sessionRouteStartFixCoords = null;
+maxSequentialProgressRatio = 0;
+routeProgressAlongM = 0;
+routeProgressLastCoords = null;
 lastBaseRoadCalcTs = 0;
 lastBaseRoadCalcCoords = null;
 lastRouteRoadCalcTs = 0;
@@ -5547,16 +5565,28 @@ routeRoadCalcInFlight = true;
 lastRouteRoadCalcTs = now;
 lastRouteRoadCalcCoords = [...userCoords];
 try {
-if (!sessionInitialRoadDistM || sessionInitialRoadDistM <= 0) {
 const startPt = route.coords[0];
-const initFromRouting = await queryEffectiveRoadDistanceMeters(startPt, routeEndPt);
+const startEndDistanceM = haversineMeters(startPt, routeEndPt);
+const isClosedLoopAtStart = startEndDistanceM < 120 && (!sessionRouteStartFixCoords || haversineMeters(userCoords, sessionRouteStartFixCoords || startPt) < 500);
 const polyLen = computePolylineLengthMeters(route.coords);
-sessionInitialRoadDistM = Math.max(initFromRouting || 0, Math.round(polyLen), Math.round((Number(route.distanceKm) || 0) * 1000));
+if (!sessionInitialRoadDistM || sessionInitialRoadDistM <= 0) {
+const initFromRouting = await queryEffectiveRoadDistanceMeters(startPt, routeEndPt);
+// Negli anelli chiusi la distanza punto-punto verso l'arrivo è quasi zero: usare sempre
+// la lunghezza reale del tracciato come distanza iniziale di sessione.
+sessionInitialRoadDistM = isClosedLoopAtStart
+? Math.max(Math.round(polyLen), Math.round((Number(route.distanceKm) || 0) * 1000))
+: Math.max(initFromRouting || 0, Math.round(polyLen), Math.round((Number(route.distanceKm) || 0) * 1000));
 persistSessionAlertFlags();
 }
 const remRouteM = await queryEffectiveRoadDistanceMeters(userCoords, routeEndPt);
 if (typeof remRouteM === "number" && remRouteM >= 0) {
-sessionRemainingRoadDistM = remRouteM;
+// Non lasciare valori "quasi zero" all'inizio di un anello chiuso: fare da fallback
+// la distanza residua calcolata in progressione sul tracciato.
+const fallbackRemM = Math.round(sessionInitialRoadDistM * (1 - Math.min(1, Math.max(0, maxSequentialProgressRatio))));
+const nearStart = haversineMeters(userCoords, sessionRouteStartFixCoords || startPt) < 500;
+sessionRemainingRoadDistM = (isClosedLoopAtStart && nearStart && remRouteM < sessionInitialRoadDistM * 0.5)
+? Math.max(remRouteM, fallbackRemM)
+: remRouteM;
 }
 } finally {
 routeRoadCalcInFlight = false;
@@ -5591,24 +5621,55 @@ refreshRoadDistancesThrottled(route);
 
 // Calcolo distanza stradale iniziale e rimanente del tour
 if (route && Array.isArray(route.coords) && route.coords.length >= 2) {
+const routeStartPt = route.coords[0];
+const routeEndPt = route.coords[route.coords.length - 1];
+const isClosedLoop = isValidLatLngPair(routeStartPt) && isValidLatLngPair(routeEndPt)
+? haversineMeters(routeStartPt, routeEndPt) < 120
+: false;
+const pctValue = Number(pct);
+const progressRatio = Number.isFinite(pctValue) ? Math.min(1, Math.max(0, pctValue / 100)) : 0;
+const sequentialProgressRatio = Math.max(0, Math.min(1, maxSequentialProgressRatio));
+
 if (!sessionInitialRoadDistM || sessionInitialRoadDistM <= 0) {
 const polyMeters = computePolylineLengthMeters(route.coords);
 const declaredMeters = (Number(route.distanceKm) || 0) * 1000;
+// Negli anelli chiusi non usare la distanza punto-punto start/arrivo (quasi 0).
 sessionInitialRoadDistM = Math.round(Math.max(declaredMeters, polyMeters));
 persistSessionAlertFlags();
 }
 
-const fallbackRemM = Math.round(sessionInitialRoadDistM * (1 - Math.min(1, Math.max(0, pct / 100))));
+if (isValidLatLngPair(userCoords) && !sessionRouteStartFixCoords) {
+sessionRouteStartFixCoords = [...userCoords];
+}
+const movedFromStartM = isValidLatLngPair(userCoords) && isValidLatLngPair(sessionRouteStartFixCoords)
+? haversineMeters(userCoords, sessionRouteStartFixCoords)
+: 0;
+const totalKm = (Number(route.distanceKm) || 0) > 0
+? Number(route.distanceKm)
+: sessionInitialRoadDistM / 1000;
+const doneKm = totalKm * progressRatio;
+const isMovingOrNavigating = liveNavActive || (Date.now() - lastGpsFixTs < 15000);
+
+const fallbackRemM = Math.round(sessionInitialRoadDistM * (1 - progressRatio));
 const effectiveRemRouteM = (typeof sessionRemainingRoadDistM === "number" && sessionRemainingRoadDistM >= 0)
 ? sessionRemainingRoadDistM
 : fallbackRemM;
 const sogliaMetaPercorso = sessionInitialRoadDistM / 2;
+const computedPctFromRoad = Math.round(((sessionInitialRoadDistM - effectiveRemRouteM) / sessionInitialRoadDistM) * 100);
 
-if (!alertMetaInviato && sessionInitialRoadDistM > 0 && effectiveRemRouteM <= sogliaMetaPercorso) {
+if (!alertMetaInviato
+&& sessionInitialRoadDistM > 0
+&& effectiveRemRouteM <= sogliaMetaPercorso
+&& pctValue >= 50
+&& doneKm >= totalKm * 0.48
+&& doneKm >= 0.5
+&& sequentialProgressRatio >= 0.48
+&& movedFromStartM >= 500
+&& isMovingOrNavigating) {
 alertMetaInviato = true;
 persistSessionAlertFlags();
 const halfwayKey = `halfway_${clientCode}_${route.id}`;
-const computedPct = Math.min(99, Math.max(50, Math.round(((sessionInitialRoadDistM - effectiveRemRouteM) / sessionInitialRoadDistM) * 100)));
+const computedPct = Math.min(99, Math.max(50, Number.isFinite(computedPctFromRoad) ? computedPctFromRoad : Math.round(pctValue)));
 enqueueRiderAlert(halfwayKey, "halfway", {
 pct: computedPct,
 remainingRoadKm: +(effectiveRemRouteM / 1000).toFixed(1)
@@ -5875,6 +5936,28 @@ if (value) return value.slice(0, 120);
 return null;
 }
 
+function weatherLocationLabelIsMissing() {
+const el = document.getElementById("weather-location");
+const value = el ? String(el.textContent || "").trim() : "--";
+return !value || value === "--";
+}
+
+function pickBigDataCloudLocationName(json) {
+const candidates = [
+json?.locality,
+json?.city,
+json?.postalCity,
+json?.administrativeArea,
+json?.principalSubdivision,
+json?.countryName
+];
+for (const candidate of candidates) {
+const value = String(candidate || "").trim();
+if (value) return value.slice(0, 120);
+}
+return null;
+}
+
 async function updateWeatherLocationName(lat, lon) {
 const key = weatherLocationKey(lat, lon);
 const requestId = ++weatherLocationRequestSeq;
@@ -5921,10 +6004,33 @@ if (!name) throw new Error("Locality not found");
 if (requestId !== weatherLocationRequestSeq) return;
 writeWeatherLocationCache(key, name);
 setWeatherLocationLabel(name);
+return;
 } catch (e) {
-if (requestId === weatherLocationRequestSeq) setWeatherLocationLabel(null);
+if (requestId !== weatherLocationRequestSeq) return;
 } finally {
 clearTimeout(timeoutId);
+if (requestId === weatherLocationRequestSeq) weatherLocationAbortController = null;
+}
+
+// Fallback gratuito senza API key quando Nominatim non risponde o è rate-limited.
+const fallbackController = new AbortController();
+weatherLocationAbortController = fallbackController;
+const fallbackTimeoutId = setTimeout(() => fallbackController.abort(), 8000);
+try {
+const fallbackUrl = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${roundedLat}&longitude=${roundedLon}&localityLanguage=${language}`;
+const resp = await fetch(fallbackUrl, { cache: "no-store", signal: fallbackController.signal });
+if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+const json = await resp.json();
+if (json && json.error) throw new Error(String(json.error));
+const name = pickBigDataCloudLocationName(json);
+if (!name) throw new Error("Locality not found");
+if (requestId !== weatherLocationRequestSeq) return;
+writeWeatherLocationCache(key, name);
+setWeatherLocationLabel(name);
+} catch (e) {
+if (requestId === weatherLocationRequestSeq && weatherLocationLabelIsMissing()) setWeatherLocationLabel(null);
+} finally {
+clearTimeout(fallbackTimeoutId);
 if (requestId === weatherLocationRequestSeq) weatherLocationAbortController = null;
 }
 }
@@ -5932,6 +6038,7 @@ if (requestId === weatherLocationRequestSeq) weatherLocationAbortController = nu
 function refreshWeatherForGps() {
 if (!isValidLatLngPair(userCoords)) return;
 saveLastGpsCoords(userCoords);
+if (weatherLocationLabelIsMissing()) void updateWeatherLocationName(userCoords[0], userCoords[1]);
 if (lastWeatherCoords && haversineMeters(lastWeatherCoords, userCoords) < 2000) return;
 fetchTrailWeather(true);
 }
@@ -5944,6 +6051,13 @@ if (cachedRaw) {
 const cached = JSON.parse(cachedRaw);
 if (cached && cached.data) {
 renderWeatherData(cached.data);
+const cachedWeatherCoords = isValidLatLngPair(userCoords)
+? userCoords
+: (cached.coords && isValidLatLngPair(cached.coords) ? cached.coords : loadLastGpsCoords());
+if (cachedWeatherCoords && weatherLocationLabelIsMissing()) {
+lastWeatherCoords = [...cachedWeatherCoords];
+void updateWeatherLocationName(cachedWeatherCoords[0], cachedWeatherCoords[1]);
+}
 if (!forceRefresh && Date.now() - cached.ts < 15 * 60 * 1000) {
 return;
 }
@@ -5986,7 +6100,7 @@ rainProb: typeof rainProb === "number" ? rainProb : 0
 };
 
 try {
-localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: weatherData }));
+localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ ts: Date.now(), coords: [lat, lon], data: weatherData }));
 } catch (e) {}
 
 renderWeatherData(weatherData);
@@ -6781,6 +6895,7 @@ const t = getActiveDict();
 const newCoords = [pos.coords.latitude, pos.coords.longitude];
 updateHeadingFromPosition(pos, newCoords);
 userCoords = newCoords;
+if (weatherLocationLabelIsMissing()) void updateWeatherLocationName(userCoords[0], userCoords[1]);
 refreshWeatherForGps();
 
 if (gpsStatus) {
@@ -7583,6 +7698,7 @@ updatePoiOwnerVisibility();
 
 if (isSuperManager) {
 renderToursManagerList();
+reloadPartnerTourCollapsedSetFromStorage();
 renderPartnerManagersUI();
 setSaveBadgeState(true, `✓ (${ROUTES_LIST.length})`);
 setPoisSaveBadgeState(true, `✓ (${POIS.length})`);
@@ -7641,6 +7757,8 @@ hasLeftBaseArea = false;
 sessionInitialRoadDistM = null;
 sessionRemainingRoadDistM = null;
 sessionRemainingBaseRoadDistM = null;
+sessionRouteStartFixCoords = null;
+maxSequentialProgressRatio = 0;
 riderAlertsList = [];
 riderDeparturesList = [];
 partnerManagersList = [];
@@ -8130,6 +8248,8 @@ if (!coords || !routeCoords || routeCoords.length < 2) return null;
 if (routeAdherenceRouteId !== activeRouteId) {
 routeAdherenceRouteId = activeRouteId;
 routeAdherenceHistory = [];
+routeProgressAlongM = 0;
+routeProgressLastCoords = null;
 }
 
 const distToRoute = getMinDistanceToRouteMeters(coords, routeCoords);
@@ -8156,13 +8276,54 @@ if (totalLen <= 0) return 0;
 
 let bestDist = Infinity;
 let bestAlong = 0;
-for (let i = 0; i < routeCoords.length; i++) {
-const d = haversineMeters(coords, routeCoords[i]);
-if (d < bestDist) {
+for (let i = 1; i < routeCoords.length; i++) {
+const a = routeCoords[i - 1];
+const b = routeCoords[i];
+if (!isValidLatLngPair(a) || !isValidLatLngPair(b)) continue;
+const latScale = 111320;
+const lonScale = 111320 * Math.cos((coords[0] * Math.PI) / 180);
+const px = (coords[1] - a[1]) * lonScale;
+const py = (coords[0] - a[0]) * latScale;
+const bx = (b[1] - a[1]) * lonScale;
+const by = (b[0] - a[0]) * latScale;
+const lenSq = bx * bx + by * by;
+let tProj = 0;
+if (lenSq > 0) tProj = Math.max(0, Math.min(1, (px * bx + py * by) / lenSq));
+const proj = [a[0] + (b[0] - a[0]) * tProj, a[1] + (b[1] - a[1]) * tProj];
+const d = haversineMeters(coords, proj);
+const candidateAlong = cumulative[i - 1] + ((cumulative[i] - cumulative[i - 1]) * tProj);
+// Progressione sequenziale: se abbiamo già avanzato sul percorso, non agganciare
+// punti molto più avanti/indietro (tipico degli anelli chiusi start≈end).
+const moved = routeProgressLastCoords ? haversineMeters(routeProgressLastCoords, coords) : 0;
+const firstPointDist = isValidLatLngPair(routeCoords[0]) ? haversineMeters(coords, routeCoords[0]) : Infinity;
+const lastPointDist = isValidLatLngPair(routeCoords[routeCoords.length - 1]) ? haversineMeters(coords, routeCoords[routeCoords.length - 1]) : Infinity;
+const nearStart = Math.min(firstPointDist, lastPointDist) <= 200;
+const maxJumpForward = nearStart ? Math.max(1200, moved * 4 + 200) : Math.max(400, moved * 4 + 200);
+const maxJumpBackward = nearStart ? 300 : 120;
+const progressHint = Number.isFinite(routeProgressAlongM) ? routeProgressAlongM : 0;
+const isSequentialCandidate = candidateAlong <= progressHint + maxJumpForward && candidateAlong >= progressHint - maxJumpBackward;
+if (d < bestDist && isSequentialCandidate) {
 bestDist = d;
-bestAlong = cumulative[i];
+bestAlong = candidateAlong;
 }
 }
+
+// Fix anelli chiusi: se start/end coincidono, evitare aggancio all'ultimo punto
+// quando il rider è ancora vicino alla partenza e non ha percorso distanza reale.
+const startPt = routeCoords[0];
+const endPt = routeCoords[routeCoords.length - 1];
+const isClosedLoop = isValidLatLngPair(startPt) && isValidLatLngPair(endPt) && haversineMeters(startPt, endPt) < 120;
+if (isClosedLoop) {
+const distFromStart = haversineMeters(coords, startPt);
+const remM = Math.max(0, totalLen - bestAlong);
+if (distFromStart <= 180 && remM <= 260 && routeProgressAlongM < 500) {
+bestAlong = 0;
+}
+}
+if (bestAlong > routeProgressAlongM) {
+routeProgressAlongM = bestAlong;
+}
+routeProgressLastCoords = [...coords];
 return Math.min(1, Math.max(0, bestAlong / totalLen));
 }
 
@@ -8193,6 +8354,7 @@ return;
 }
 
 const gpsRatio = userCoords ? computeProgressFromGps(userCoords, route.coords) : null;
+maxSequentialProgressRatio = Math.max(maxSequentialProgressRatio, gpsRatio !== null ? gpsRatio : 0);
 const ratio = gpsRatio !== null ? gpsRatio : Math.min(1, Math.max(0, simulatedProgressRatio));
 
 const totalKm = Number(route.distanceKm) || 0;
@@ -8303,6 +8465,7 @@ const onPos = (pos) => {
 const newCoords = [pos.coords.latitude, pos.coords.longitude];
 updateHeadingFromPosition(pos, newCoords);
 userCoords = newCoords;
+if (weatherLocationLabelIsMissing()) void updateWeatherLocationName(userCoords[0], userCoords[1]);
 refreshWeatherForGps();
 renderUserPositionMarker(userCoords, pos.coords.accuracy);
 renderPoiList();
@@ -9860,6 +10023,7 @@ return;
 }
 const fresh = [lat, lng];
 userCoords = fresh;
+if (weatherLocationLabelIsMissing()) void updateWeatherLocationName(lat, lng);
 if (map) {
 renderUserPositionMarker(userCoords, pos.coords.accuracy);
 }
@@ -9897,7 +10061,9 @@ onFallbackError(e);
 function isExcludedFromLocalizationMap(u) {
 if (!u || typeof u !== "object") return true;
 const role = String(u.role || "").trim().toLowerCase();
-if (role === "manager" || role === "admin" || role === "super") return true;
+// Escludere solo account di sistema/gestione: i rider/clienti devono restare visibili
+// anche quando sono in officina/struttura (vicino alla base) durante la consegna bici.
+if (role === "manager" || role === "admin" || role === "super" || role === "supermanager" || role === "super_manager") return true;
 const uid = String(u.userId || "").trim().toUpperCase();
 if (uid === "SUPER_GESTORE" || uid.startsWith("GESTORE_") || uid === "GESTORE" || uid === "ADMIN") return true;
 const uname = String(u.userName || "").trim().toLowerCase();
@@ -9905,15 +10071,11 @@ if (uname.includes("(admin)") || uname.includes("(gestore)")) return true;
 const lat = Number(u.lat);
 const lng = Number(u.lng);
 if (Number.isNaN(lat) || Number.isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return true;
-const pt = [lat, lng];
-if (isValidLatLngPair(DEFAULT_BASE_COORDS) && haversineMeters(pt, DEFAULT_BASE_COORDS) < 15) return true;
-if (isValidLatLngPair(activeBaseCoords) && haversineMeters(pt, activeBaseCoords) < 15) return true;
-if (Array.isArray(partnerManagersList)) {
-for (const p of partnerManagersList) {
-if (isValidLatLngPair(p?.baseCoords) && haversineMeters(pt, p.baseCoords) < 15) return true;
-}
-}
 return false;
+}
+
+function getLocalizationUserId(u, fallbackKey) {
+return String(u?.userId || u?.clientCode || fallbackKey || "").trim().toUpperCase();
 }
 
 function getFilteredLocalizationUsers(usersObj) {
@@ -9921,14 +10083,14 @@ const source = usersObj && typeof usersObj === "object" ? usersObj : {};
 const normMgr = String(activeManagerId || SUPER_MANAGER_ID).trim().toLowerCase() || SUPER_MANAGER_ID;
 const revokedMap = loadRevokedCodesMapSync(normMgr);
 const managerPool = !isSuperManager ? loadClientCodesPool(normMgr) : [];
-const hasLoadedManagerPool = Boolean(managerCodesLoadedMap[normMgr] || managerPool.length > 0);
 const activeCodesSet = new Set(managerPool.map((c) => String(c.code).trim().toUpperCase()));
+const hasLoadedManagerPool = Boolean(managerCodesLoadedMap[normMgr] || managerPool.length > 0);
 
 return Object.entries(source)
 .filter(([key, u]) => {
 if (isExcludedFromLocalizationMap(u)) return false;
 const keyUpper = String(key || "").trim().toUpperCase();
-const uidUpper = String(u.userId || key || "").trim().toUpperCase();
+const uidUpper = getLocalizationUserId(u, key);
 const codeUpper = String(u.clientCode || uidUpper).trim().toUpperCase();
 if (!uidUpper) return false;
 
@@ -9938,16 +10100,74 @@ return false;
 
 if (!isSuperManager) {
 const uMgr = String(u.managerId || "").trim().toLowerCase();
-if (!uMgr || uMgr !== normMgr) {
+// Record legacy senza managerId: se il codice appartiene al pool del gestore, mostrarlo comunque.
+const isKnownClientCode = hasLoadedManagerPool && (activeCodesSet.has(uidUpper) || activeCodesSet.has(codeUpper));
+if (uMgr && uMgr !== normMgr && !isKnownClientCode) {
 return false;
 }
-if (hasLoadedManagerPool && !activeCodesSet.has(uidUpper) && !activeCodesSet.has(codeUpper)) {
+if (!uMgr && !isKnownClientCode) {
 return false;
 }
 }
 return true;
 })
 .map(([, u]) => u);
+}
+
+async function removeLocalizationUser(userIdToRemove) {
+if (!isManagerUser) return false;
+const userId = String(userIdToRemove || "").trim();
+if (!userId) return false;
+
+const cacheKeys = Object.keys(locUsersCache || {}).filter((key) => {
+const u = locUsersCache[key];
+return getLocalizationUserId(u, key) === userId.toUpperCase()
+|| String(key || "").trim().toUpperCase() === userId.toUpperCase();
+});
+if (cacheKeys.length === 0) return false;
+
+const nextCache = { ...locUsersCache };
+cacheKeys.forEach((key) => { delete nextCache[key]; });
+renderLocalizationUsersOnMapAndList(nextCache);
+
+const firebasePath = `users_locations/${encodeURIComponent(cacheKeys[0])}`;
+const ok = await cloudDeleteJson(firebasePath);
+showToast(ok ? "✓ Utente rimosso dalla mappa e da Firebase" : "Utente rimosso dalla mappa (verifica connessione Firebase)");
+if (isFirebaseConfigured() && navigator.onLine) {
+await fetchUsersLocationsFromFirebase();
+}
+return ok;
+}
+
+async function clearDisconnectedLocalizationUsers() {
+if (!isManagerUser) return;
+const staleEntries = getFilteredLocalizationUsers(locUsersCache).filter((u) => {
+const tsNum = Number(u.timestamp) || 0;
+return tsNum <= 0 || (Date.now() - tsNum) > LOCALIZATION_STALE_THRESHOLD_MS;
+});
+if (staleEntries.length === 0) {
+showToast("Nessun utente disconnesso/inattivo da rimuovere");
+return;
+}
+const userIds = [...new Set(staleEntries.map((u) => getLocalizationUserId(u, "")).filter(Boolean))];
+if (userIds.length === 0) return;
+
+const nextCache = { ...locUsersCache };
+Object.keys(nextCache).forEach((key) => {
+const currentId = getLocalizationUserId(nextCache[key], key);
+if (userIds.includes(currentId)) delete nextCache[key];
+});
+renderLocalizationUsersOnMapAndList(nextCache);
+
+let deletedCount = 0;
+for (const uid of userIds) {
+const firebasePath = `users_locations/${encodeURIComponent(uid)}`;
+if (await cloudDeleteJson(firebasePath)) deletedCount++;
+}
+showToast(`✓ Rimossi ${userIds.length} utenti disconnessi${deletedCount > 0 ? " da Firebase" : ""}`);
+if (isFirebaseConfigured() && navigator.onLine) {
+await fetchUsersLocationsFromFirebase();
+}
 }
 
 let isHandlingRevokedClientLogout = false;
@@ -10062,8 +10282,9 @@ return false;
 const activeRoute = activeRouteId ? getRouteById(activeRouteId) : null;
 const payload = {
 userId,
+clientCode: sessionCodeUpper || activeSessionClientCode || userId,
 userName: getCurrentDeviceDisplayName() || userId,
-managerId: activeManagerId || SUPER_MANAGER_ID,
+managerId: String(activeManagerId || SUPER_MANAGER_ID).trim().toLowerCase(),
 role: "client",
 lat: +Number(coordsToSend[0]).toFixed(6),
 lng: +Number(coordsToSend[1]).toFixed(6),
@@ -10148,6 +10369,7 @@ iconAnchor: [40, 14],
 popupAnchor: [0, -14]
 });
 
+const popupUserId = escapeHtml(getLocalizationUserId(u, String(u.clientCode || u.userId || "")));
 const popupHtml = `
 <div style="min-width:185px;font-size:12px;">
 <div style="font-weight:800;color:#141413;">${displayName}</div>
@@ -10155,6 +10377,7 @@ const popupHtml = `
 <div style="margin-top:2px;color:#57534e;">Ultimo agg.: <strong>${escapeHtml(relTime)}</strong> (${exactTime})</div>
 ${u.routeName ? `<div style="margin-top:2px;color:#44403c;">Tour: ${escapeHtml(u.routeName)}</div>` : ""}
 <div style="margin-top:2px;font-size:11px;color:#78716c;">${lat.toFixed(5)}, ${lng.toFixed(5)}</div>
+<button type="button" onclick="removeLocalizationUser('${popupUserId}')" style="margin-top:6px;padding:4px 8px;border-radius:6px;background:#fef2f2;color:#b91c1c;font-weight:700;cursor:pointer;">Rimuovi</button>
 </div>
 `;
 
@@ -10175,6 +10398,7 @@ const ageMs = tsNum > 0 ? Math.max(0, Date.now() - tsNum) : Infinity;
 const isStale = ageMs > LOCALIZATION_STALE_THRESHOLD_MS;
 const relTime = formatRelativeMinutesLabel(tsNum);
 const exactTime = tsNum > 0 ? new Date(tsNum).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "--:--";
+const listUserId = escapeHtml(getLocalizationUserId(u, String(u.clientCode || u.userId || "")));
 return `
 <div onclick="focusSingleLocalizationUser(${lat}, ${lng})" class="p-3 rounded-xl bg-stone-50 hover:bg-stone-100 border border-stone-200 text-xs space-y-1 cursor-pointer transition">
 <div class="flex items-center justify-between gap-2">
@@ -10186,6 +10410,7 @@ ${isStale ? "Inattivo" : "Attivo"}
 <div class="text-stone-600">🕒 ${escapeHtml(relTime)} (${exactTime})</div>
 <div class="text-[11px] text-stone-400">${lat.toFixed(5)}, ${lng.toFixed(5)}</div>
 ${u.routeName ? `<div class="text-stone-500 truncate">🚵 ${escapeHtml(u.routeName)}</div>` : ""}
+<button onclick="event.stopPropagation(); removeLocalizationUser('${listUserId}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-bold cursor-pointer">Rimuovi</button>
 </div>
 `;
 }).join("");
@@ -18219,5 +18444,4 @@ function toggleChargingStationsLayer() {
     : t.chargingHiddenToast);
 }
 </script>
-</body>
-</html>
+</body></html>
