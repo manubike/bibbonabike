@@ -288,17 +288,20 @@
                         <div class="flex items-center gap-1"><span>📸</span> <span>Velox</span></div>
                         <div class="flex items-center gap-1"><span>📯</span> <span>Caccia</span></div>
                         <div class="flex items-center gap-1"><span>⚠️</span> <span>Ostacolo</span></div>
-                        <div class="flex items-center gap-1"><span>🚧</span> <span>Lavori</span></div>
-                        <div class="flex items-center gap-1"><span>🔥</span> <span>Aperto</span></div>
-                        <div class="flex items-center gap-1"><span>🔧</span> <span>Bike</span></div>
                     </div>
                 </div>
 
-                <!-- Pulsante Flottante Segnala (FAB) -->
-                <button type="button" onclick="openNewPinModal()" class="absolute bottom-4 right-3 z-20 bg-crimson hover:bg-crimsonDark text-white border-2 border-ink rounded-2xl px-4 py-3 shadow-hard font-bold text-xs flex items-center gap-2 transition active:translate-y-0.5">
-                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                    <span>Segnala</span>
-                </button>
+                <!-- Pulsanti Flottanti Segnalazione (FAB nell'angolo in basso a destra) -->
+                <div class="absolute bottom-4 right-3 z-20 flex flex-col gap-2 items-end">
+                    <button type="button" onclick="openNewSmokeModal()" class="bg-orange-600 hover:bg-orange-700 text-white border-2 border-ink rounded-xl px-2.5 py-1.5 shadow-hard-sm font-bold text-[11px] flex items-center gap-1.5 active:scale-95 transition">
+                        <span>🔥</span>
+                        <span>Segnale di Fumo</span>
+                    </button>
+                    <button type="button" onclick="openNewPinModal()" class="bg-crimson hover:bg-crimsonDark text-white border-2 border-ink rounded-xl px-2.5 py-1.5 shadow-hard-sm font-bold text-[11px] flex items-center gap-1.5 active:scale-95 transition">
+                        <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                        <span>Segnala</span>
+                    </button>
+                </div>
             </div>
         </main>
 
@@ -1558,7 +1561,7 @@
                 }
             });
 
-            // Selettore rapido tra CyclOSM MTB, Topografica e Stradale
+            // Selettore rapido tra CyclOSM MTB, Topografica e Stradale (in alto a sinistra)
             L.control.layers(
                 {
                     '🚵 CyclOSM + Sentieri MTB': cyclOsmLayer,
@@ -1568,7 +1571,7 @@
                 {
                     '🛤️ Rete Sentieri MTB': waymarkedMtbOverlay
                 },
-                { position: 'bottomright' }
+                { position: 'topleft' }
             ).addTo(vcrMap);
 
             L.control.zoom({ position: 'topright' }).addTo(vcrMap);
@@ -1746,6 +1749,13 @@
 
         function openNewPinModal() {
             customPickedLatLng = null;
+            document.getElementById('pin-zone').value = '43.3065,10.5582';
+            openModal('modal-new-pin');
+        }
+
+        function openNewSmokeModal() {
+            customPickedLatLng = null;
+            document.getElementById('pin-type').value = 'smoke';
             document.getElementById('pin-zone').value = '43.3065,10.5582';
             openModal('modal-new-pin');
         }
