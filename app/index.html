@@ -347,6 +347,128 @@ line-height: 1;
 .charging-popup .leaflet-popup-content {
 margin: 10px 12px;
 }
+.gpx-start-wrap {
+position: relative;
+width: 100%;
+height: 100%;
+display: flex;
+align-items: center;
+justify-content: center;
+pointer-events: none;
+}
+.gpx-start-rotor {
+position: absolute;
+left: 50%;
+top: 50%;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+pointer-events: none;
+transform: translate(-50%, -50%) rotate(var(--gpx-start-angle, 0deg)) scale(var(--gpx-start-scale, 1));
+transform-origin: 50% 50%;
+transition: transform 120ms ease-out;
+will-change: transform;
+}
+.gpx-start-badge {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+padding: 2px 6px;
+border-radius: 7px;
+background: #16a34a;
+border: 2px solid #ffffff;
+box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+color: #ffffff;
+font-size: 8.5px;
+font-weight: 800;
+letter-spacing: 0.05em;
+line-height: 1;
+text-transform: uppercase;
+white-space: nowrap;
+pointer-events: none;
+user-select: none;
+transform-origin: center center;
+}
+#crossing-alert-banner {
+position: absolute;
+top: 56px;
+left: 50%;
+transform: translateX(-50%);
+z-index: 470;
+display: flex;
+align-items: center;
+gap: 10px;
+width: max-content;
+max-width: min(420px, calc(100% - 108px));
+padding: 8px 16px 8px 10px;
+border-radius: 9999px;
+background: rgba(15, 23, 42, 0.94);
+border: 2px solid #22c55e;
+box-shadow: 0 8px 26px rgba(0, 0, 0, 0.42);
+pointer-events: none;
+}
+#crossing-alert-banner.hidden {
+display: none;
+}
+#crossing-alert-icon {
+width: 42px;
+height: 42px;
+flex: 0 0 42px;
+border-radius: 9999px;
+display: flex;
+align-items: center;
+justify-content: center;
+background: rgba(255, 255, 255, 0.14);
+}
+#crossing-alert-icon svg {
+width: 30px;
+height: 30px;
+display: block;
+}
+#crossing-alert-copy {
+display: flex;
+flex-direction: column;
+gap: 1px;
+min-width: 0;
+}
+#crossing-alert-title {
+font-size: 10px;
+font-weight: 700;
+letter-spacing: 0.08em;
+text-transform: uppercase;
+color: #cbd5e1;
+white-space: normal;
+}
+#crossing-alert-action {
+font-size: 15px;
+font-weight: 800;
+line-height: 1.15;
+color: #ffffff;
+white-space: normal;
+}
+@media (max-width: 380px) {
+#crossing-alert-title {
+font-size: 9px;
+}
+#crossing-alert-action {
+font-size: 13px;
+}
+#crossing-alert-icon {
+width: 36px;
+height: 36px;
+flex-basis: 36px;
+}
+#crossing-alert-icon svg {
+width: 26px;
+height: 26px;
+}
+}
+#map-rotator.heading-up-active .gpx-start-badge {
+transform: rotate(calc(var(--map-rot, 0deg) * -1));
+}
+#map-rotator.heading-up-active .gpx-start-rotor .gpx-start-badge {
+transform: none;
+}
 </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -610,6 +732,13 @@ I percorsi e i tasselli mappa restano consultabili nell'app anche senza campo ne
 <div class="map-wrapper relative w-full">
 <div id="map-rotator">
 <div id="map-container"></div>
+</div>
+<div id="crossing-alert-banner" class="hidden" role="status" aria-live="assertive" aria-atomic="true">
+<div id="crossing-alert-icon" aria-hidden="true"></div>
+<div id="crossing-alert-copy">
+<span id="crossing-alert-title"></span>
+<span id="crossing-alert-action"></span>
+</div>
 </div>
 <select id="map-layer-select" onchange="changeMapBaseLayer(this.value)" title="Stile mappa"
 class="absolute top-3 left-3 z-[450] bg-white/95 hover:bg-white text-stone-900 border border-stone-300 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow cursor-pointer">
@@ -3084,6 +3213,13 @@ let activeSessionClientCode = localStorage.getItem(SESSION_CLIENT_CODE_KEY) || "
 let sessionDepartureIso = localStorage.getItem(SESSION_DEPARTURE_ISO_KEY) || "";
 let map = null;
 let routePolyline = null;
+let gpxStartMarker = null;
+let gpxCrossingAlertData = null;
+let gpxCrossingAlertTriggeredPassIds = new Set();
+let gpxCrossingAlertActive = null;
+let gpxCrossingAlertHideTimer = null;
+let gpxCrossingAlertVoiceTimer = null;
+let gpxCrossingAlertAudioCtx = null;
 let userMarker = null;
 let userAccuracyCircle = null;
 let watchId = null;
@@ -7863,6 +7999,14 @@ locUsersCache = {};
 managerCodesLoadedMap = {};
 ROUTES_LIST = JSON.parse(JSON.stringify(DEFAULT_ROUTES));
 setActiveBaseLocation(DEFAULT_BASE_COORDS, `${SUPER_MANAGER_NAME} · ${DEFAULT_BASE_ADDRESS_LABEL}`);
+clearGpxRouteAnnotations();
+clearGpxCrossingAlertData();
+if (gpxCrossingAlertAudioCtx) {
+try {
+gpxCrossingAlertAudioCtx.close();
+} catch (e) {}
+gpxCrossingAlertAudioCtx = null;
+}
 if (map) {
 if (routePolyline) { map.removeLayer(routePolyline); routePolyline = null; }
 if (poiRouteLayer) { map.removeLayer(poiRouteLayer); poiRouteLayer = null; }
@@ -8204,6 +8348,558 @@ surfText.textContent = locSurface ? `· ${t.surfacePrefix}: ${locSurface}` : "";
 descText.textContent = getLocalizedRouteField(route, "description");
 }
 
+function clearGpxRouteAnnotations() {
+if (map) map.off("zoom zoomend", handleGpxStartMarkerZoom);
+if (gpxStartMarker) {
+if (map) map.removeLayer(gpxStartMarker);
+gpxStartMarker = null;
+}
+}
+
+function gpxNormalizeAngleDelta(deg) {
+return ((deg + 540) % 360) - 180;
+}
+
+function gpxSegmentIntersectionInfo(a, b, c, d) {
+const rx = b[0] - a[0];
+const ry = b[1] - a[1];
+const sx = d[0] - c[0];
+const sy = d[1] - c[1];
+const denom = rx * sy - ry * sx;
+if (Math.abs(denom) < 1e-9) return null;
+const qpx = c[0] - a[0];
+const qpy = c[1] - a[1];
+const t = (qpx * sy - qpy * sx) / denom;
+const u = (qpx * ry - qpy * rx) / denom;
+if (t <= 0.001 || t >= 0.999 || u <= 0.001 || u >= 0.999) return null;
+return { t, u, x: a[0] + t * rx, y: a[1] + t * ry };
+}
+
+function gpxInterpolatePointAtDistance(coords, cumulative, distance) {
+const n = coords.length;
+if (n === 0) return null;
+if (n === 1) return [coords[0][0], coords[0][1]];
+const total = cumulative[n - 1];
+const target = Math.max(0, Math.min(total, distance));
+let low = 0;
+let high = n - 1;
+while (low < high - 1) {
+const mid = (low + high) >> 1;
+if (cumulative[mid] <= target) low = mid;
+else high = mid;
+}
+const seg = Math.min(low, n - 2);
+const segLength = Math.max(0.0001, cumulative[seg + 1] - cumulative[seg]);
+const t = Math.max(0, Math.min(1, (target - cumulative[seg]) / segLength));
+const lat0 = Number(coords[seg][0]);
+const lng0 = Number(coords[seg][1]);
+const lat1 = Number(coords[seg + 1][0]);
+const lng1 = Number(coords[seg + 1][1]);
+return [
+lat0 + (lat1 - lat0) * t,
+lng0 + (lng1 - lng0) * t
+];
+}
+
+function gpxClassifyCrossingManeuver(coords, cumulative, atDistance) {
+const total = cumulative[coords.length - 1];
+const sample = 20;
+const before = gpxInterpolatePointAtDistance(coords, cumulative, Math.max(0, atDistance - sample));
+const at = gpxInterpolatePointAtDistance(coords, cumulative, atDistance);
+const after = gpxInterpolatePointAtDistance(coords, cumulative, Math.min(total, atDistance + sample));
+if (!before || !at || !after) return "straight";
+let incoming = null;
+let outgoing = null;
+if (haversineMeters(before, at) >= 0.5) incoming = computeBearingDegrees(before, at);
+if (haversineMeters(at, after) >= 0.5) outgoing = computeBearingDegrees(at, after);
+if (incoming === null && outgoing === null) return "straight";
+if (incoming === null) incoming = outgoing;
+if (outgoing === null) outgoing = incoming;
+const delta = gpxNormalizeAngleDelta(outgoing - incoming);
+if (delta > 135 || delta < -135) return "uturn";
+if (delta > 25) return "right";
+if (delta < -25) return "left";
+return "straight";
+}
+
+function buildGpxCrossingEvents(coords) {
+const n = Array.isArray(coords) ? coords.length : 0;
+if (n < 5) return [];
+const R = 6371000;
+const toRad = (deg) => (deg * Math.PI) / 180;
+const toDeg = (rad) => (rad * 180) / Math.PI;
+let latSum = 0;
+for (let i = 0; i < n; i++) latSum += Number(coords[i][0]);
+const cosLat0 = Math.cos(toRad(latSum / n)) || 1e-6;
+const px = new Float64Array(n);
+const py = new Float64Array(n);
+for (let i = 0; i < n; i++) {
+px[i] = toRad(Number(coords[i][1])) * R * cosLat0;
+py[i] = toRad(Number(coords[i][0])) * R;
+}
+const cumulative = new Float64Array(n);
+const segLength = new Float64Array(n - 1);
+for (let i = 0; i < n - 1; i++) {
+const dx = px[i + 1] - px[i];
+const dy = py[i + 1] - py[i];
+segLength[i] = Math.hypot(dx, dy);
+cumulative[i + 1] = cumulative[i] + segLength[i];
+}
+
+const CELL = 60;
+const grid = new Map();
+for (let i = 0; i < n - 1; i++) {
+if (segLength[i] < 0.5) continue;
+const minCX = Math.floor(Math.min(px[i], px[i + 1]) / CELL);
+const maxCX = Math.floor(Math.max(px[i], px[i + 1]) / CELL);
+const minCY = Math.floor(Math.min(py[i], py[i + 1]) / CELL);
+const maxCY = Math.floor(Math.max(py[i], py[i + 1]) / CELL);
+if ((maxCX - minCX + 1) * (maxCY - minCY + 1) > 2500) continue;
+for (let cx = minCX; cx <= maxCX; cx++) {
+for (let cy = minCY; cy <= maxCY; cy++) {
+const key = cx + ":" + cy;
+let bucket = grid.get(key);
+if (!bucket) {
+bucket = [];
+grid.set(key, bucket);
+}
+if (bucket[bucket.length - 1] !== i) bucket.push(i);
+}
+}
+}
+
+const testedPairs = new Set();
+const candidates = [];
+const neighborOffsets = [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+grid.forEach((bucket, key) => {
+const parts = key.split(":");
+const cx = Number(parts[0]);
+const cy = Number(parts[1]);
+const segments = new Set(bucket);
+neighborOffsets.forEach(([ox, oy]) => {
+const neighbor = grid.get((cx + ox) + ":" + (cy + oy));
+if (neighbor) neighbor.forEach((seg) => segments.add(seg));
+});
+const segmentList = Array.from(segments);
+for (let a = 0; a < segmentList.length; a++) {
+for (let b = a + 1; b < segmentList.length; b++) {
+const i = Math.min(segmentList[a], segmentList[b]);
+const j = Math.max(segmentList[a], segmentList[b]);
+if (i === j || j - i < 3) continue;
+if (cumulative[j] - cumulative[i + 1] < 25) continue;
+const pairKey = i + ":" + j;
+if (testedPairs.has(pairKey)) continue;
+testedPairs.add(pairKey);
+const info = gpxSegmentIntersectionInfo(
+[px[i], py[i]], [px[i + 1], py[i + 1]],
+[px[j], py[j]], [px[j + 1], py[j + 1]]
+);
+if (info) {
+candidates.push({
+lat: toDeg(info.y / R),
+lng: toDeg(info.x / (R * cosLat0)),
+passes: [
+cumulative[i] + info.t * segLength[i],
+cumulative[j] + info.u * segLength[j]
+],
+kind: "cross"
+});
+continue;
+}
+}
+}
+});
+
+const merged = [];
+candidates.forEach((candidate) => {
+let target = null;
+for (let i = 0; i < merged.length; i++) {
+if (haversineMeters([merged[i].lat, merged[i].lng], [candidate.lat, candidate.lng]) < 25) {
+target = merged[i];
+break;
+}
+}
+if (!target) {
+target = { lat: candidate.lat, lng: candidate.lng, passes: [], kind: candidate.kind };
+merged.push(target);
+}
+candidate.passes.forEach((distance) => target.passes.push(distance));
+if (candidate.kind === "cross") target.kind = "cross";
+});
+
+const events = [];
+merged.forEach((event, eventIndex) => {
+const uniqueDistances = [];
+event.passes.sort((a, b) => a - b).forEach((distance) => {
+if (!Number.isFinite(distance)) return;
+if (uniqueDistances.some((existing) => Math.abs(existing - distance) < 25)) return;
+uniqueDistances.push(distance);
+});
+let passes = uniqueDistances.map((distance, passIndex) => ({
+id: eventIndex + ":" + passIndex,
+distance,
+maneuver: gpxClassifyCrossingManeuver(coords, cumulative, distance)
+}));
+if (event.kind === "uturn") {
+const turnaroundPasses = passes.filter((pass) => pass.maneuver === "uturn");
+passes = turnaroundPasses.length > 0
+? [turnaroundPasses.reduce((best, pass) => (pass.distance < best.distance ? pass : best))]
+: [passes[Math.floor(passes.length / 2)]];
+}
+if (passes.length === 0) return;
+events.push({
+id: "crossing-" + eventIndex,
+lat: event.lat,
+lng: event.lng,
+kind: event.kind,
+passes
+});
+});
+return events;
+}
+
+function computeGpxInitialTrackAngleDegrees(coords) {
+if (!Array.isArray(coords) || coords.length < 2 || !map) return 0;
+const start = coords[0];
+if (!isValidLatLngPair(start)) return 0;
+let fallback = null;
+let target = null;
+const scanLimit = Math.min(coords.length, 120);
+for (let i = 1; i < scanLimit; i++) {
+const candidate = coords[i];
+if (!isValidLatLngPair(candidate)) continue;
+if (haversineMeters(start, candidate) < 8) continue;
+if (fallback === null) fallback = candidate;
+target = candidate;
+const p0 = map.latLngToLayerPoint(L.latLng(start[0], start[1]));
+const p1 = map.latLngToLayerPoint(L.latLng(candidate[0], candidate[1]));
+if (Math.hypot(p1.x - p0.x, p1.y - p0.y) >= 2) break;
+}
+if (!target) target = fallback;
+if (!target) {
+const last = coords[coords.length - 1];
+if (isValidLatLngPair(last) && haversineMeters(start, last) > 0.5) target = last;
+}
+if (!target) return 0;
+const p0 = map.latLngToLayerPoint(L.latLng(start[0], start[1]));
+const p1 = map.latLngToLayerPoint(L.latLng(target[0], target[1]));
+if (!Number.isFinite(p0.x) || !Number.isFinite(p0.y) || !Number.isFinite(p1.x) || !Number.isFinite(p1.y)) return 0;
+if (Math.hypot(p1.x - p0.x, p1.y - p0.y) < 0.01) return 0;
+return (Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180) / Math.PI;
+}
+
+function applyGpxStartMarkerOrientation(trackAngleDeg) {
+if (!gpxStartMarker) return;
+const markerEl = gpxStartMarker.getElement();
+if (!markerEl) return;
+const rotorEl = markerEl.querySelector(".gpx-start-rotor");
+if (!rotorEl) return;
+const angle = Number.isFinite(trackAngleDeg) ? trackAngleDeg : 0;
+const perpendicularAngle = ((angle + 90) % 360 + 360) % 360;
+rotorEl.style.setProperty("--gpx-start-angle", perpendicularAngle.toFixed(2) + "deg");
+}
+
+function createGpxStartIcon() {
+return L.divIcon({
+className: "",
+html: `<div class="gpx-start-wrap"><div class="gpx-start-rotor"><span class="gpx-start-badge">START</span></div></div>`,
+iconSize: [60, 24],
+iconAnchor: [30, 12],
+popupAnchor: [0, -14]
+});
+}
+
+const GPX_START_ROAD_WIDTH_METERS = 7;
+const GPX_START_MIN_VISIBLE_ZOOM = 12;
+const GPX_START_MIN_SCALE = 0.5;
+const GPX_START_MAX_SCALE = 1;
+
+function getGpxStartBadgeBaseWidthPx() {
+const badgeEl = gpxStartMarker ? gpxStartMarker.getElement()?.querySelector(".gpx-start-badge") : null;
+const measured = badgeEl ? badgeEl.offsetWidth : 0;
+return measured > 0 ? measured : 60;
+}
+
+function getGpxStartScaleForZoom(zoom, lat) {
+const z = Number(zoom);
+const latitude = Number(lat);
+if (!Number.isFinite(z) || !Number.isFinite(latitude)) return 1;
+const metersPerPixel = 156543.03392 * Math.cos(latitude * Math.PI / 180) / Math.pow(2, z);
+const targetRoadWidthPx = GPX_START_ROAD_WIDTH_METERS / metersPerPixel;
+const badgeWidthPx = getGpxStartBadgeBaseWidthPx();
+const roadScale = targetRoadWidthPx / badgeWidthPx;
+const legibilityProgress = Math.min(1, Math.max(0, (z - GPX_START_MIN_VISIBLE_ZOOM) / Math.max(1, 17 - GPX_START_MIN_VISIBLE_ZOOM)));
+const legibilityFloor = GPX_START_MIN_SCALE + (GPX_START_MAX_SCALE - GPX_START_MIN_SCALE) * legibilityProgress;
+return Math.min(GPX_START_MAX_SCALE, Math.max(GPX_START_MIN_SCALE, Math.max(roadScale, legibilityFloor)));
+}
+
+function applyGpxStartMarkerScale() {
+if (!gpxStartMarker || !map) return;
+const markerEl = gpxStartMarker.getElement();
+if (!markerEl) return;
+const wrapEl = markerEl.querySelector(".gpx-start-wrap");
+if (!wrapEl) return;
+const zoom = map.getZoom();
+if (zoom < GPX_START_MIN_VISIBLE_ZOOM) {
+wrapEl.style.display = "none";
+return;
+}
+wrapEl.style.display = "";
+const lat = gpxStartMarker.getLatLng().lat;
+wrapEl.style.setProperty("--gpx-start-scale", getGpxStartScaleForZoom(zoom, lat).toFixed(3));
+}
+
+function handleGpxStartMarkerZoom() {
+applyGpxStartMarkerScale();
+}
+
+function getGpxCrossingLanguage() {
+const lang = String(currentLang || "it").toLowerCase();
+return lang.startsWith("en") ? "en" : "it";
+}
+
+function getGpxCrossingStrings() {
+if (getGpxCrossingLanguage() === "en") {
+return {
+title: (meters) => `Junction in ${meters} m`,
+straight: "Keep straight",
+right: "Turn right",
+left: "Turn left",
+uturn: "U-turn · Turn back",
+speechPrefix: (meters) => `In ${meters} meters`,
+speechAction: {
+straight: "keep straight",
+right: "turn right",
+left: "turn left",
+uturn: "make a U-turn, turn back"
+}
+};
+}
+return {
+title: (meters) => `Incrocio tra ${meters} m`,
+straight: "Prosegui dritto",
+right: "Gira a destra",
+left: "Gira a sinistra",
+uturn: "Inversione · Torna indietro",
+speechPrefix: (meters) => `Tra ${meters} metri`,
+speechAction: {
+straight: "prosegui dritto",
+right: "gira a destra",
+left: "gira a sinistra",
+uturn: "fai inversione, torna indietro"
+}
+};
+}
+
+const GPX_CROSSING_ALERT_ARROWS = {
+straight: "M18 36 V9 M10 18 L18 8 L26 18",
+right: "M12 36 V20 H27 M20 13 L28 20 L20 27",
+left: "M24 36 V20 H9 M16 13 L8 20 L16 27",
+uturn: "M24 36 V20 A7 7 0 0 0 10 20 V8 M4 15 L10 8 L16 15"
+};
+
+function getGpxCrossingAlertColor(maneuver) {
+if (maneuver === "right") return "#38bdf8";
+if (maneuver === "left") return "#fbbf24";
+if (maneuver === "uturn") return "#f87171";
+return "#22c55e";
+}
+
+function getGpxCrossingAlertArrowSvg(maneuver) {
+const path = GPX_CROSSING_ALERT_ARROWS[maneuver] || GPX_CROSSING_ALERT_ARROWS.straight;
+return `<svg viewBox="0 0 36 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="${path}" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+function hideGpxCrossingAlertBanner() {
+if (gpxCrossingAlertHideTimer) {
+clearTimeout(gpxCrossingAlertHideTimer);
+gpxCrossingAlertHideTimer = null;
+}
+gpxCrossingAlertActive = null;
+const banner = document.getElementById("crossing-alert-banner");
+if (banner) banner.classList.add("hidden");
+}
+
+function showGpxCrossingAlert(event, pass, distanceMeters) {
+const banner = document.getElementById("crossing-alert-banner");
+const iconEl = document.getElementById("crossing-alert-icon");
+const titleEl = document.getElementById("crossing-alert-title");
+const actionEl = document.getElementById("crossing-alert-action");
+if (!banner || !iconEl || !titleEl || !actionEl) return;
+const strings = getGpxCrossingStrings();
+const rounded = Math.max(0, Math.round(distanceMeters));
+const action = strings[pass.maneuver] || strings.straight;
+titleEl.textContent = strings.title(rounded);
+actionEl.textContent = action;
+iconEl.innerHTML = getGpxCrossingAlertArrowSvg(pass.maneuver);
+banner.style.borderColor = getGpxCrossingAlertColor(pass.maneuver);
+banner.classList.remove("hidden");
+banner.setAttribute("aria-label", `${titleEl.textContent} · ${action}`);
+gpxCrossingAlertActive = { passId: pass.id, eventId: event.id, distance: pass.distance };
+clearTimeout(gpxCrossingAlertHideTimer);
+gpxCrossingAlertHideTimer = setTimeout(hideGpxCrossingAlertBanner, 10000);
+}
+
+function ensureGpxCrossingAudio() {
+if (gpxCrossingAlertAudioCtx) {
+if (gpxCrossingAlertAudioCtx.state === "suspended") {
+gpxCrossingAlertAudioCtx.resume().catch(() => {});
+}
+return gpxCrossingAlertAudioCtx;
+}
+const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+if (!AudioContextCtor) return null;
+try {
+gpxCrossingAlertAudioCtx = new AudioContextCtor();
+} catch (e) {
+gpxCrossingAlertAudioCtx = null;
+}
+return gpxCrossingAlertAudioCtx;
+}
+
+function playGpxCrossingBeeps() {
+const ctx = ensureGpxCrossingAudio();
+if (!ctx) return;
+const now = ctx.currentTime + 0.01;
+[0, 0.17].forEach((offset, index) => {
+const oscillator = ctx.createOscillator();
+const gain = ctx.createGain();
+oscillator.type = "sine";
+oscillator.frequency.setValueAtTime(index === 0 ? 880 : 1046.5, now + offset);
+gain.gain.setValueAtTime(0.0001, now + offset);
+gain.gain.exponentialRampToValueAtTime(0.18, now + offset + 0.012);
+gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.09);
+oscillator.connect(gain);
+gain.connect(ctx.destination);
+oscillator.start(now + offset);
+oscillator.stop(now + offset + 0.105);
+});
+}
+
+function speakGpxCrossingAlert(pass, distanceMeters) {
+const synth = window.speechSynthesis;
+if (!synth || typeof window.SpeechSynthesisUtterance !== "function") return;
+const strings = getGpxCrossingStrings();
+const rounded = Math.max(0, Math.round(distanceMeters));
+const action = strings.speechAction[pass.maneuver] || strings.speechAction.straight;
+const text = `${strings.speechPrefix(rounded)}, ${action}.`;
+try {
+synth.cancel();
+const utterance = new SpeechSynthesisUtterance(text);
+utterance.lang = getGpxCrossingLanguage() === "en" ? "en-US" : "it-IT";
+utterance.rate = 0.95;
+utterance.pitch = 1;
+utterance.volume = 0.9;
+synth.speak(utterance);
+} catch (e) {}
+}
+
+function maybeEvaluateGpxCrossingAlert() {
+if (!liveNavActive || !isValidLatLngPair(userCoords)) return;
+const data = gpxCrossingAlertData;
+if (!data || data.routeId !== activeRouteId || !Array.isArray(data.events) || data.events.length === 0) return;
+const progress = Number.isFinite(routeProgressAlongM) ? routeProgressAlongM : 0;
+
+if (gpxCrossingAlertActive) {
+if (progress > gpxCrossingAlertActive.distance + 4) {
+hideGpxCrossingAlertBanner();
+} else {
+return;
+}
+}
+
+let best = null;
+data.events.forEach((event) => {
+event.passes.forEach((pass) => {
+if (gpxCrossingAlertTriggeredPassIds.has(pass.id)) return;
+const remaining = pass.distance - progress;
+if (remaining < -10 || remaining > 40) return;
+if (haversineMeters(userCoords, [event.lat, event.lng]) > 70) return;
+const score = Math.abs(remaining);
+if (!best || score < best.score) best = { event, pass, remaining, score };
+});
+});
+if (!best) return;
+
+const distanceMeters = Math.max(0, best.remaining);
+gpxCrossingAlertTriggeredPassIds.add(best.pass.id);
+if (best.event.kind === "uturn") {
+best.event.passes.forEach((pass) => gpxCrossingAlertTriggeredPassIds.add(pass.id));
+}
+showGpxCrossingAlert(best.event, best.pass, distanceMeters);
+playGpxCrossingBeeps();
+if (gpxCrossingAlertVoiceTimer) clearTimeout(gpxCrossingAlertVoiceTimer);
+gpxCrossingAlertVoiceTimer = setTimeout(() => {
+gpxCrossingAlertVoiceTimer = null;
+speakGpxCrossingAlert(best.pass, distanceMeters);
+}, 300);
+}
+
+function resetGpxCrossingAlertSystem() {
+gpxCrossingAlertTriggeredPassIds.clear();
+gpxCrossingAlertActive = null;
+if (gpxCrossingAlertHideTimer) {
+clearTimeout(gpxCrossingAlertHideTimer);
+gpxCrossingAlertHideTimer = null;
+}
+if (gpxCrossingAlertVoiceTimer) {
+clearTimeout(gpxCrossingAlertVoiceTimer);
+gpxCrossingAlertVoiceTimer = null;
+}
+const banner = document.getElementById("crossing-alert-banner");
+if (banner) banner.classList.add("hidden");
+if (window.speechSynthesis) {
+try {
+window.speechSynthesis.cancel();
+} catch (e) {}
+}
+}
+
+function clearGpxCrossingAlertData() {
+resetGpxCrossingAlertSystem();
+gpxCrossingAlertData = null;
+}
+
+function getGpxRouteCoordsSignature(coords) {
+if (!Array.isArray(coords) || coords.length === 0) return "";
+let hash = 2166136261;
+for (let i = 0; i < coords.length; i++) {
+const lat = Math.round(Number(coords[i][0]) * 1e6);
+const lng = Math.round(Number(coords[i][1]) * 1e6);
+hash ^= lat;
+hash = Math.imul(hash, 16777619);
+hash ^= lng;
+hash = Math.imul(hash, 16777619);
+}
+return `${coords.length}:${(hash >>> 0).toString(36)}`;
+}
+
+function rebuildGpxCrossingAlertData(coords) {
+const signature = getGpxRouteCoordsSignature(coords);
+const previous = gpxCrossingAlertData;
+if (previous && previous.routeId === activeRouteId && previous.signature === signature) return;
+const events = buildGpxCrossingEvents(coords);
+gpxCrossingAlertData = { routeId: activeRouteId, coords, events, signature };
+resetGpxCrossingAlertSystem();
+}
+
+function renderGpxRouteAnnotations(coords) {
+clearGpxRouteAnnotations();
+if (!map || !Array.isArray(coords) || coords.length === 0) return;
+if (isValidLatLngPair(coords[0])) {
+gpxStartMarker = L.marker(coords[0], {
+icon: createGpxStartIcon(),
+zIndexOffset: 650,
+interactive: false,
+keyboard: false
+}).addTo(map);
+map.off("zoom zoomend", handleGpxStartMarkerZoom);
+map.on("zoom zoomend", handleGpxStartMarkerZoom);
+applyGpxStartMarkerOrientation(computeGpxInitialTrackAngleDegrees(coords));
+applyGpxStartMarkerScale();
+}
+}
+
 function selectRoute(routeId) {
 const matches = getFilteredRoutesList();
 const chosenId = routeId && matches.some((r) => r.id === routeId) ? routeId : "";
@@ -8216,6 +8912,7 @@ routeAdherenceRouteId = activeRouteId;
 updateOffRouteBanner(false);
 const nextRouteObj = activeRouteId ? getRouteById(activeRouteId) : null;
 resetSessionProximityAlerts(nextRouteObj);
+clearGpxCrossingAlertData();
 }
 
 const sel = document.getElementById("route-select");
@@ -8229,17 +8926,25 @@ if (map && routePolyline) {
 map.removeLayer(routePolyline);
 routePolyline = null;
 }
+clearGpxRouteAnnotations();
+clearGpxCrossingAlertData();
 updateRouteProgressMetrics();
 return;
 }
 
 const route = matches.find((r) => r.id === activeRouteId);
-if (!route) return;
+if (!route) {
+clearGpxRouteAnnotations();
+clearGpxCrossingAlertData();
+return;
+}
 
 updateRouteInfoCard(route);
 ensureRouteElevationSeries(route);
 
 const validRouteCoords = Array.isArray(route.coords) ? route.coords.filter(isValidLatLngPair) : [];
+clearGpxRouteAnnotations();
+rebuildGpxCrossingAlertData(validRouteCoords);
 if (map && validRouteCoords.length > 0) {
 if (routePolyline) map.removeLayer(routePolyline);
 routePolyline = L.polyline(validRouteCoords, {
@@ -8247,6 +8952,8 @@ color: "#0f766e",
 weight: 5,
 opacity: 0.9
 }).addTo(map);
+
+renderGpxRouteAnnotations(validRouteCoords);
 
 if (liveNavActive) {
 recenterNavigator();
@@ -8498,6 +9205,7 @@ flushPendingRiderAlertsWithCurrentCoords();
 if (pendingDeparturesQueue.length > 0 && navigator.onLine) {
 flushPendingRiderDepartures();
 }
+maybeEvaluateGpxCrossingAlert();
 }
 
 function createMiniCyclistIcon() {
@@ -8618,6 +9326,8 @@ if (liveNavActive) {
 followUserCenter = true;
 clearTimeout(followPauseTimer);
 hasInitialNavZoomed = false;
+ensureGpxCrossingAudio();
+resetGpxCrossingAlertSystem();
 if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
 DeviceOrientationEvent.requestPermission().catch(() => {});
 }
@@ -8642,11 +9352,13 @@ hasInitialNavZoomed = true;
 startWatchingUserLocation();
 recordRiderDeparture("nav_start");
 updateRouteProgressMetrics();
+maybeEvaluateGpxCrossingAlert();
 } else {
 clearTimeout(followPauseTimer);
 applyMapHeadingRotation(0, false);
 updateOffRouteBanner(false);
 banner.classList.add("hidden");
+resetGpxCrossingAlertSystem();
 btn.textContent = t.navStart;
 btn.className = "px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer";
 }
