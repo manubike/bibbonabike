@@ -3374,7 +3374,7 @@ ctx.fillText("Premi ◎ Centra GPS", size.x / 2, size.y / 2 + 8);
 }
 }
 
-function loadCanvasImage(url, fallbackUrl = null) {
+function loadCanvasImage(url, fallbackUrl = null, timeoutMs = 2500) {
 return new Promise(async (resolve) => {
 for (const candidateUrl of [url, fallbackUrl].filter(Boolean)) {
 const cachedBlob = await readBlobFromOfflineCaches(candidateUrl);
@@ -3420,14 +3420,14 @@ res(null);
 img.src = targetUrl;
 });
 
-const primaryImg = await tryLoadWithTimeout(url, 2500);
+const primaryImg = await tryLoadWithTimeout(url, timeoutMs);
 if (primaryImg) {
 resolve(primaryImg);
 return;
 }
 
 if (fallbackUrl && fallbackUrl !== url) {
-const fbImg = await tryLoadWithTimeout(fallbackUrl, 2500);
+const fbImg = await tryLoadWithTimeout(fallbackUrl, timeoutMs);
 resolve(fbImg);
 return;
 }
@@ -3453,7 +3453,7 @@ ctx.fillRect(0, 0, size.x, size.y);
 const primaryUrl = getTileUrlForCoords(layerKey, coords);
 const fallbackUrl = `https://a.tile.openstreetmap.org/${coords.z}/${coords.x}/${coords.y}.png`;
 
-loadCanvasImage(primaryUrl, layerKey === "osm" ? null : fallbackUrl).then(async (img) => {
+loadCanvasImage(primaryUrl, layerKey === "osm" ? null : fallbackUrl, layerKey === "satellite" ? 10000 : 2500).then(async (img) => {
 if (img && ctx) {
 ctx.drawImage(img, 0, 0, size.x, size.y);
 done(null, tile);
@@ -5985,7 +5985,6 @@ if (cachedName) {
 setWeatherLocationLabel(cachedName);
 return;
 }
-setWeatherLocationLabel(null);
 if (navigator.onLine === false) return;
 
 const waitMs = Math.max(0, WEATHER_LOCATION_MIN_INTERVAL_MS - (Date.now() - weatherLocationLastAt));
@@ -6049,9 +6048,16 @@ if (requestId === weatherLocationRequestSeq) weatherLocationAbortController = nu
 }
 }
 
+let lastWeatherRefreshAt = 0;
+let lastWeatherRefreshCoords = null;
+
 function refreshWeatherForGps() {
 if (!isValidLatLngPair(userCoords)) return;
 saveLastGpsCoords(userCoords);
+const movedMeters = lastWeatherRefreshCoords ? haversineMeters(lastWeatherRefreshCoords, userCoords) : Infinity;
+if (movedMeters < 1000 && Date.now() - lastWeatherRefreshAt < 10 * 60 * 1000) return;
+lastWeatherRefreshAt = Date.now();
+lastWeatherRefreshCoords = [userCoords[0], userCoords[1]];
 void updateWeatherLocationName(userCoords[0], userCoords[1]);
 fetchTrailWeather(true);
 }
@@ -6990,7 +6996,6 @@ applyMapHeadingRotation(currentHeadingDeg, true);
 }
 renderPoiList();
 updateRouteProgressMetrics();
-fetchTrailWeather(true);
 
 if (closeModalAfter) {
 setTimeout(dismissStartupPermissions, 300);
