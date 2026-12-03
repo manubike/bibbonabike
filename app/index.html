@@ -3374,45 +3374,6 @@ ctx.fillText("Premi ◎ Centra GPS", size.x / 2, size.y / 2 + 8);
 }
 }
 
-function getTileMirrorUrls(url) {
-const m = /^https:\/\/a\.tile\.openstreetmap\.org\/(.*)$/.exec(url || "");
-return m ? [`https://b.tile.openstreetmap.org/${m[1]}`, `https://c.tile.openstreetmap.org/${m[1]}`] : [];
-}
-
-async function fetchTileImageToCache(targetUrl, cacheKeyUrl, timeoutMs) {
-if (!targetUrl) return null;
-const ctrl = new AbortController();
-const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-let blob = null;
-try {
-const resp = await fetch(targetUrl, { mode: "cors", cache: "default", signal: ctrl.signal });
-if (resp && resp.ok) blob = await resp.blob();
-} catch (e) {}
-clearTimeout(timer);
-if (!blob || blob.size === 0) return null;
-const img = await decodeBlobToImage(blob);
-if (img && "caches" in window) {
-caches.open(OFFLINE_CACHE_NAME)
-.then((cache) => cache.put(cacheKeyUrl, new Response(blob, { headers: { "Content-Type": blob.type || "image/png" } })))
-.catch(() => {});
-}
-return img;
-}
-
-function firstLoadedImage(promises) {
-return new Promise((resolve) => {
-let pending = promises.length;
-if (pending === 0) {
-resolve(null);
-return;
-}
-promises.forEach((p) => p.then((img) => {
-if (img) resolve(img);
-if (--pending === 0) resolve(null);
-}));
-});
-}
-
 function loadCanvasImage(url, fallbackUrl = null) {
 return new Promise(async (resolve) => {
 for (const candidateUrl of [url, fallbackUrl].filter(Boolean)) {
@@ -3428,19 +3389,6 @@ return;
 
 if (!navigator.onLine) {
 resolve(null);
-return;
-}
-
-const fetchedImg = await fetchTileImageToCache(url, url, 5000);
-if (fetchedImg) {
-resolve(fetchedImg);
-return;
-}
-
-const mirrorCandidates = [...getTileMirrorUrls(url), fallbackUrl].filter((u, i, arr) => u && u !== url && arr.indexOf(u) === i);
-const mirrorImg = await firstLoadedImage(mirrorCandidates.map((u) => fetchTileImageToCache(u, url, 5000)));
-if (mirrorImg) {
-resolve(mirrorImg);
 return;
 }
 
@@ -3505,24 +3453,9 @@ ctx.fillRect(0, 0, size.x, size.y);
 const primaryUrl = getTileUrlForCoords(layerKey, coords);
 const fallbackUrl = `https://a.tile.openstreetmap.org/${coords.z}/${coords.x}/${coords.y}.png`;
 
-const paintTile = (img) => {
-ctx.fillStyle = "#f2efe9";
-ctx.fillRect(0, 0, size.x, size.y);
-ctx.drawImage(img, 0, 0, size.x, size.y);
-};
-
-const scheduleTileRefresh = (delayMs) => {
-setTimeout(() => {
-if (!ctx || !tile.isConnected || !navigator.onLine) return;
-loadCanvasImage(primaryUrl, layerKey === "osm" ? null : fallbackUrl).then((img) => {
-if (img && ctx && tile.isConnected) paintTile(img);
-});
-}, delayMs);
-};
-
 loadCanvasImage(primaryUrl, layerKey === "osm" ? null : fallbackUrl).then(async (img) => {
 if (img && ctx) {
-paintTile(img);
+ctx.drawImage(img, 0, 0, size.x, size.y);
 done(null, tile);
 return;
 }
@@ -3545,8 +3478,6 @@ size.y
 ctx.drawImage(overzoomTile.img, 0, 0, size.x, size.y);
 }
 done(null, tile);
-scheduleTileRefresh(4000);
-scheduleTileRefresh(12000);
 return;
 }
 
@@ -3556,8 +3487,6 @@ lastOfflineNoticeTs = Date.now();
 showToast("Fuori area mappa offline · Usa ◎ Centra GPS per rientrare");
 }
 done(null, tile);
-scheduleTileRefresh(4000);
-scheduleTileRefresh(12000);
 }).catch(() => { done(null, tile); });
 
 return tile;
@@ -7068,9 +6997,25 @@ setTimeout(dismissStartupPermissions, 300);
 }
 }
 
+function requestMotionAndOrientationPermission() {
+if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+DeviceOrientationEvent.requestPermission().then((state) => {
+if (state === "granted") {
+enableCompassHeadingListener();
+}
+}).catch(() => {});
+} else {
+enableCompassHeadingListener();
+}
+if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+DeviceMotionEvent.requestPermission().catch(() => {});
+}
+}
+
 function requestStartupPermissions() {
 markStartupPermissionsSeen();
 updateNetworkStatusUI();
+requestMotionAndOrientationPermission();
 setTimeout(dismissStartupPermissions, 300);
 const gpsStatus = document.getElementById("perm-gps-status");
 const t = getActiveDict();
