@@ -7068,12 +7068,25 @@ setTimeout(dismissStartupPermissions, 300);
 }
 }
 
+let compassPermissionGranted = false;
+
 function requestStartupPermissions() {
 markStartupPermissionsSeen();
 updateNetworkStatusUI();
 setTimeout(dismissStartupPermissions, 300);
 const gpsStatus = document.getElementById("perm-gps-status");
 const t = getActiveDict();
+
+if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+DeviceOrientationEvent.requestPermission().then((state) => {
+if (state === "granted") {
+compassPermissionGranted = true;
+enableCompassHeadingListener();
+}
+}).catch(() => {});
+} else {
+enableCompassHeadingListener();
+}
 
 if (!("geolocation" in navigator)) {
 if (gpsStatus) {
@@ -8681,8 +8694,10 @@ if (liveNavActive) {
 followUserCenter = true;
 clearTimeout(followPauseTimer);
 hasInitialNavZoomed = false;
-if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-DeviceOrientationEvent.requestPermission().catch(() => {});
+if (!compassPermissionGranted && typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+DeviceOrientationEvent.requestPermission().then((state) => {
+if (state === "granted") compassPermissionGranted = true;
+}).catch(() => {});
 }
 enableCompassHeadingListener();
 
@@ -8720,8 +8735,10 @@ const t = getActiveDict();
 if (!map) return;
 followUserCenter = true;
 clearTimeout(followPauseTimer);
-if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-DeviceOrientationEvent.requestPermission().catch(() => {});
+if (!compassPermissionGranted && typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+DeviceOrientationEvent.requestPermission().then((state) => {
+if (state === "granted") compassPermissionGranted = true;
+}).catch(() => {});
 }
 enableCompassHeadingListener();
 const activeRoute = activeRouteId ? getRouteById(activeRouteId) : null;
@@ -10274,6 +10291,7 @@ const keyUpper = String(key || "").trim().toUpperCase();
 const uidUpper = getLocalizationUserId(u, key);
 const codeUpper = String(u.clientCode || uidUpper).trim().toUpperCase();
 if (!uidUpper) return false;
+if (keyUpper.startsWith("DEV_") || uidUpper.startsWith("DEV_")) return false;
 
 if (revokedMap[keyUpper] || revokedMap[uidUpper] || revokedMap[codeUpper]) {
 return false;
