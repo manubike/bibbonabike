@@ -1426,6 +1426,8 @@ const PARTNERS_STORAGE_KEY = "magona_partner_managers_v1";
 const THEME_STORAGE_KEY = "magona_theme_mode_v1";
 const LANG_STORAGE_KEY = "magona_lang_v1";
 const PERMISSIONS_PROMPT_KEY = "magona_permissions_prompt_seen_v1";
+const GPS_AUTHORIZED_KEY = "magona_gps_authorized_v1";
+const COMPASS_AUTHORIZED_KEY = "magona_compass_authorized_v1";
 const WEATHER_CACHE_KEY = "magona_weather_cache_v1";
 const PENDING_ALERTS_QUEUE_KEY = "magona_pending_rider_alerts_v1";
 const PENDING_DEPARTURES_QUEUE_KEY = "magona_pending_rider_departures_v1";
@@ -1680,7 +1682,18 @@ toastWakeOff: "Schermo sempre acceso disattivato",
 toastWakeUnsupported: "Browser non compatibile con Wake Lock: imposta blocco schermo su 'Mai' dal telefono",
 toastWakeError: "Impossibile mantenere lo schermo acceso (controlla risparmio batteria o HTTPS)",
 toastPoiGuided: "Percorso (asfalto → carrareccia → sentiero) calcolato verso:",
-toastPoiCalc: "Calcolo percorso (asfalto → carrareccia → sentiero) verso:"
+toastPoiCalc: "Calcolo percorso (asfalto → carrareccia → sentiero) verso:",
+crossingTitle: "Incrocio tra {m} m",
+crossingStraight: "Prosegui dritto",
+crossingRight: "Gira a destra",
+crossingLeft: "Gira a sinistra",
+crossingUturn: "Inversione · Torna indietro",
+crossingSpeechPrefix: "Tra {m} metri",
+crossingSpeechStraight: "prosegui dritto",
+crossingSpeechRight: "gira a destra",
+crossingSpeechLeft: "gira a sinistra",
+crossingSpeechUturn: "fai inversione, torna indietro",
+speechLang: "it-IT",
 },
 en: {
 themeLight: "Light",
@@ -1861,7 +1874,18 @@ toastWakeOff: "Keep screen on disabled",
 toastWakeUnsupported: "Browser does not support Wake Lock: set screen timeout to 'Never' in phone settings",
 toastWakeError: "Unable to keep screen awake (check battery saver or HTTPS)",
 toastPoiGuided: "Route (asphalt → dirt track → trail) calculated to:",
-toastPoiCalc: "Calculating route (asphalt → dirt track → trail) to:"
+toastPoiCalc: "Calculating route (asphalt → dirt track → trail) to:",
+crossingTitle: "Junction in {m} m",
+crossingStraight: "Keep straight",
+crossingRight: "Turn right",
+crossingLeft: "Turn left",
+crossingUturn: "U-turn · Turn back",
+crossingSpeechPrefix: "In {m} meters",
+crossingSpeechStraight: "keep straight",
+crossingSpeechRight: "turn right",
+crossingSpeechLeft: "turn left",
+crossingSpeechUturn: "make a U-turn, turn back",
+speechLang: "en-US",
 },
 de: {
 tourFormAddTitle: "Neue Tour hinzufügen oder bearbeiten",
@@ -2037,7 +2061,18 @@ toastWakeOff: "Display-Sperre wieder normal",
 toastWakeUnsupported: "Wake Lock wird vom Browser nicht unterstützt",
 toastWakeError: "Display konnte nicht aktiv gehalten werden",
 toastPoiGuided: "Route berechnet nach:",
-toastPoiCalc: "Route wird berechnet nach:"
+toastPoiCalc: "Route wird berechnet nach:",
+crossingTitle: "Kreuzung in {m} m",
+crossingStraight: "Geradeaus weiterfahren",
+crossingRight: "Rechts abbiegen",
+crossingLeft: "Links abbiegen",
+crossingUturn: "Wenden · Zurückfahren",
+crossingSpeechPrefix: "In {m} Metern",
+crossingSpeechStraight: "geradeaus weiterfahren",
+crossingSpeechRight: "rechts abbiegen",
+crossingSpeechLeft: "links abbiegen",
+crossingSpeechUturn: "bitte wenden, zurückfahren",
+speechLang: "de-DE",
 },
 nl: {
 poiFormAddTitle: "Nieuw nuttig punt toevoegen of bewerken",
@@ -2213,7 +2248,18 @@ toastWakeOff: "Schermstandaard hersteld",
 toastWakeUnsupported: "Browser ondersteunt Wake Lock niet",
 toastWakeError: "Kan scherm niet actief houden",
 toastPoiGuided: "Route berekend naar:",
-toastPoiCalc: "Route berekenen naar:"
+toastPoiCalc: "Route berekenen naar:",
+crossingTitle: "Kruising over {m} m",
+crossingStraight: "Rechtdoor rijden",
+crossingRight: "Rechtsaf slaan",
+crossingLeft: "Linksaf slaan",
+crossingUturn: "Omkeren · Terugrijden",
+crossingSpeechPrefix: "Over {m} meter",
+crossingSpeechStraight: "rechtdoor rijden",
+crossingSpeechRight: "rechtsaf slaan",
+crossingSpeechLeft: "linksaf slaan",
+crossingSpeechUturn: "omkeren, terugrijden",
+speechLang: "nl-NL",
 },
 es: {
 poiFormAddTitle: "Añadir nuevo punto útil o editar existente",
@@ -2389,7 +2435,18 @@ toastWakeOff: "Pantalla siempre encendida desactivada",
 toastWakeUnsupported: "El navegador no soporta Wake Lock",
 toastWakeError: "No se pudo mantener la pantalla encendida",
 toastPoiGuided: "Ruta calculada hacia:",
-toastPoiCalc: "Calculando ruta hacia:"
+toastPoiCalc: "Calculando ruta hacia:",
+crossingTitle: "Cruce en {m} m",
+crossingStraight: "Sigue recto",
+crossingRight: "Gira a la derecha",
+crossingLeft: "Gira a la izquierda",
+crossingUturn: "Cambio de sentido · Da la vuelta",
+crossingSpeechPrefix: "En {m} metros",
+crossingSpeechStraight: "sigue recto",
+crossingSpeechRight: "gira a la derecha",
+crossingSpeechLeft: "gira a la izquierda",
+crossingSpeechUturn: "haz un cambio de sentido, da la vuelta",
+speechLang: "es-ES",
 },
 fr: {
 poiFormAddTitle: "Ajouter un nouveau point utile ou modifier",
@@ -2565,7 +2622,18 @@ toastWakeOff: "Écran toujours allumé désactivé",
 toastWakeUnsupported: "Wake Lock non pris en charge par ce navigateur",
 toastWakeError: "Impossible de maintenir l'écran allumé",
 toastPoiGuided: "Itinéraire calculé vers :",
-toastPoiCalc: "Calcul de l'itinéraire vers :"
+toastPoiCalc: "Calcul de l'itinéraire vers :",
+crossingTitle: "Croisement dans {m} m",
+crossingStraight: "Continuez tout droit",
+crossingRight: "Tournez à droite",
+crossingLeft: "Tournez à gauche",
+crossingUturn: "Demi-tour · Revenez en arrière",
+crossingSpeechPrefix: "Dans {m} mètres",
+crossingSpeechStraight: "continuez tout droit",
+crossingSpeechRight: "tournez à droite",
+crossingSpeechLeft: "tournez à gauche",
+crossingSpeechUturn: "faites demi-tour, revenez en arrière",
+speechLang: "fr-FR",
 },
 pt: {
 poiFormAddTitle: "Adicionar novo ponto útil ou editar existente",
@@ -2741,7 +2809,18 @@ toastWakeOff: "Tela sempre ligada desactivada",
 toastWakeUnsupported: "Navegador incompatível com Wake Lock",
 toastWakeError: "Não foi possível manter a tela ligada",
 toastPoiGuided: "Rota calculada para:",
-toastPoiCalc: "Calculando rota para:"
+toastPoiCalc: "Calculando rota para:",
+crossingTitle: "Cruzamento em {m} m",
+crossingStraight: "Siga em frente",
+crossingRight: "Vire à direita",
+crossingLeft: "Vire à esquerda",
+crossingUturn: "Retorno · Volte para trás",
+crossingSpeechPrefix: "Em {m} metros",
+crossingSpeechStraight: "siga em frente",
+crossingSpeechRight: "vire à direita",
+crossingSpeechLeft: "vire à esquerda",
+crossingSpeechUturn: "faça o retorno, volte para trás",
+speechLang: "pt-PT",
 },
 zh: {
 poiFormAddTitle: "添加或编辑兴趣点",
@@ -2917,7 +2996,18 @@ toastWakeOff: "已关闭屏幕常亮",
 toastWakeUnsupported: "当前浏览器不支持屏幕常亮功能",
 toastWakeError: "无法保持屏幕常亮",
 toastPoiGuided: "已规划路线前往：",
-toastPoiCalc: "正在规划路线前往："
+toastPoiCalc: "正在规划路线前往：",
+crossingTitle: "前方 {m} 米路口",
+crossingStraight: "直行",
+crossingRight: "向右转",
+crossingLeft: "向左转",
+crossingUturn: "掉头 · 返回",
+crossingSpeechPrefix: "前方 {m} 米",
+crossingSpeechStraight: "直行",
+crossingSpeechRight: "向右转",
+crossingSpeechLeft: "向左转",
+crossingSpeechUturn: "请掉头返回",
+speechLang: "zh-CN",
 }
 };
 
@@ -6186,16 +6276,45 @@ if (requestId === weatherLocationRequestSeq) weatherLocationAbortController = nu
 
 let lastWeatherRefreshAt = 0;
 let lastWeatherRefreshCoords = null;
+let lastWeatherLocationGeoCoords = null;
+let lastWeatherLocationGeoKey = "";
+let lastResolvedWeatherLocality = "";
 
 function refreshWeatherForGps() {
 if (!isValidLatLngPair(userCoords)) return;
 saveLastGpsCoords(userCoords);
-const movedMeters = lastWeatherRefreshCoords ? haversineMeters(lastWeatherRefreshCoords, userCoords) : Infinity;
-if (movedMeters < 1000 && Date.now() - lastWeatherRefreshAt < 10 * 60 * 1000) return;
+const lat = userCoords[0];
+const lon = userCoords[1];
+const currentCellKey = weatherLocationKey(lat, lon);
+const movedSinceGeoM = lastWeatherLocationGeoCoords ? haversineMeters(lastWeatherLocationGeoCoords, userCoords) : Infinity;
+const cellChanged = currentCellKey !== lastWeatherLocationGeoKey;
+const prevLocality = (document.getElementById("weather-location")?.textContent || "").trim();
+
+if (movedSinceGeoM >= 250 || cellChanged || weatherLocationLabelIsMissing()) {
+lastWeatherLocationGeoCoords = [lat, lon];
+lastWeatherLocationGeoKey = currentCellKey;
+void updateWeatherLocationName(lat, lon).then(() => {
+const updatedLocality = (document.getElementById("weather-location")?.textContent || "").trim();
+if (updatedLocality && updatedLocality !== "--" && updatedLocality !== lastResolvedWeatherLocality) {
+lastResolvedWeatherLocality = updatedLocality;
 lastWeatherRefreshAt = Date.now();
-lastWeatherRefreshCoords = [userCoords[0], userCoords[1]];
-void updateWeatherLocationName(userCoords[0], userCoords[1]);
+lastWeatherRefreshCoords = [lat, lon];
 fetchTrailWeather(true);
+}
+});
+}
+
+const movedSinceWeatherM = lastWeatherRefreshCoords ? haversineMeters(lastWeatherRefreshCoords, userCoords) : Infinity;
+const elapsedWeatherMs = Date.now() - lastWeatherRefreshAt;
+const localityChangedNow = prevLocality && prevLocality !== "--" && prevLocality !== lastResolvedWeatherLocality;
+if (movedSinceWeatherM >= 250 || localityChangedNow || elapsedWeatherMs >= 5 * 60 * 1000) {
+if (prevLocality && prevLocality !== "--") {
+lastResolvedWeatherLocality = prevLocality;
+}
+lastWeatherRefreshAt = Date.now();
+lastWeatherRefreshCoords = [lat, lon];
+fetchTrailWeather(true);
+}
 }
 
 async function fetchTrailWeather(forceRefresh = false) {
@@ -6208,9 +6327,9 @@ try {
 const cachedRaw = localStorage.getItem(WEATHER_CACHE_KEY);
 if (cachedRaw) {
 const cached = JSON.parse(cachedRaw);
-if (cached && cached.data && cached.coords && isValidLatLngPair(cached.coords) && haversineMeters(cached.coords, userCoords) < 2000) {
+if (cached && cached.data && cached.coords && isValidLatLngPair(cached.coords) && haversineMeters(cached.coords, userCoords) < 500) {
 renderWeatherData(cached.data);
-if (!forceRefresh && Date.now() - cached.ts < 15 * 60 * 1000) {
+if (!forceRefresh && Date.now() - cached.ts < 5 * 60 * 1000) {
 return;
 }
 }
@@ -6218,6 +6337,8 @@ return;
 } catch (e) {}
 
 if (!navigator.onLine) {
+const cachedName = readWeatherLocationCache(weatherLocationKey(userCoords[0], userCoords[1]));
+if (cachedName) setWeatherLocationLabel(cachedName);
 const descEl = document.getElementById("weather-desc");
 if (descEl && descEl.textContent === t.weatherLoading) {
 descEl.textContent = t.weatherOffline;
@@ -7070,6 +7191,14 @@ renderRiderAlertsUI(false);
 if (userMarker) {
 userMarker.setPopupContent(t.yourGpsPopup);
 }
+if (gpxCrossingAlertActive && gpxCrossingAlertActive.event && gpxCrossingAlertActive.pass) {
+const bannerEl = document.getElementById("crossing-alert-banner");
+if (bannerEl && !bannerEl.classList.contains("hidden")) {
+const progressNow = Number.isFinite(routeProgressAlongM) ? routeProgressAlongM : 0;
+const remNow = Math.max(0, gpxCrossingAlertActive.distance - progressNow);
+showGpxCrossingAlert(gpxCrossingAlertActive.event, gpxCrossingAlertActive.pass, remNow);
+}
+}
 }
 
 function updateNetworkStatusUI() {
@@ -7092,6 +7221,146 @@ badge.classList.add("hidden");
 }
 }
 
+function isGpsAuthorizedStored() {
+try {
+return localStorage.getItem(GPS_AUTHORIZED_KEY) === "1";
+} catch (e) {
+return false;
+}
+}
+
+function isCompassAuthorizedStored() {
+try {
+return localStorage.getItem(COMPASS_AUTHORIZED_KEY) === "1";
+} catch (e) {
+return false;
+}
+}
+
+function setGpsAuthorizedStored(granted = true) {
+try {
+if (granted) {
+localStorage.setItem(GPS_AUTHORIZED_KEY, "1");
+localStorage.setItem(PERMISSIONS_PROMPT_KEY, "1");
+} else {
+localStorage.removeItem(GPS_AUTHORIZED_KEY);
+}
+} catch (e) {}
+}
+
+function setCompassAuthorizedStored(granted = true) {
+try {
+if (granted) {
+localStorage.setItem(COMPASS_AUTHORIZED_KEY, "1");
+} else {
+localStorage.removeItem(COMPASS_AUTHORIZED_KEY);
+}
+} catch (e) {}
+}
+
+function requestCompassPermissionSilently(fromGesture = false) {
+enableCompassHeadingListener();
+if (typeof DeviceOrientationEvent === "undefined" || typeof DeviceOrientationEvent.requestPermission !== "function") {
+setCompassAuthorizedStored(true);
+return;
+}
+if (!fromGesture && !isCompassAuthorizedStored()) return;
+DeviceOrientationEvent.requestPermission()
+.then((state) => {
+if (state === "granted") {
+setCompassAuthorizedStored(true);
+enableCompassHeadingListener();
+} else if (state === "denied") {
+setCompassAuthorizedStored(false);
+}
+})
+.catch(() => {
+// Su iOS Safari senza gesto utente esplicito requestPermission() può rigettare:
+// manteniamo il flag salvato e agganciamo un rinnovo silenzioso al primo touch/click.
+if (!fromGesture && isCompassAuthorizedStored()) {
+bindSilentCompassGestureRenewal();
+}
+});
+}
+
+let silentCompassGestureBound = false;
+function bindSilentCompassGestureRenewal() {
+if (silentCompassGestureBound || typeof window === "undefined") return;
+if (typeof DeviceOrientationEvent === "undefined" || typeof DeviceOrientationEvent.requestPermission !== "function") return;
+silentCompassGestureBound = true;
+const renewOnGesture = () => {
+silentCompassGestureBound = false;
+window.removeEventListener("touchstart", renewOnGesture, true);
+window.removeEventListener("pointerdown", renewOnGesture, true);
+window.removeEventListener("click", renewOnGesture, true);
+if (isCompassAuthorizedStored()) {
+requestCompassPermissionSilently(true);
+}
+};
+window.addEventListener("touchstart", renewOnGesture, { capture: true, passive: true, once: true });
+window.addEventListener("pointerdown", renewOnGesture, { capture: true, passive: true, once: true });
+window.addEventListener("click", renewOnGesture, { capture: true, passive: true, once: true });
+}
+
+async function checkStoredPermissionsAndAutoActivate(options = {}) {
+const { centerMap = false, hideModal = true } = options;
+let gpsAllowed = isGpsAuthorizedStored();
+const compassAllowed = isCompassAuthorizedStored();
+
+if (navigator.permissions && typeof navigator.permissions.query === "function") {
+try {
+const permStatus = await navigator.permissions.query({ name: "geolocation" });
+if (permStatus.state === "granted") {
+gpsAllowed = true;
+setGpsAuthorizedStored(true);
+} else if (permStatus.state === "denied") {
+gpsAllowed = false;
+setGpsAuthorizedStored(false);
+}
+permStatus.onchange = () => {
+if (permStatus.state === "granted") {
+setGpsAuthorizedStored(true);
+startWatchingUserLocation();
+} else if (permStatus.state === "denied") {
+setGpsAuthorizedStored(false);
+}
+};
+} catch (e) {}
+}
+
+if (gpsAllowed) {
+if (hideModal) {
+const modal = document.getElementById("startup-permissions-modal");
+if (modal) modal.classList.add("hidden");
+}
+const gpsStatus = document.getElementById("perm-gps-status");
+if (gpsStatus) {
+const t = getActiveDict();
+gpsStatus.textContent = t.gpsGranted;
+gpsStatus.className = "text-xs font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800";
+}
+if (centerMap) {
+autoCenterOnStartupPending = true;
+}
+startWatchingUserLocation();
+if (centerMap && map && isValidLatLngPair(userCoords)) {
+const targetZoom = !navigator.onLine ? Math.min(NAV_ZOOM_LEVEL, OFFLINE_TILE_MAX_ZOOM) : NAV_ZOOM_LEVEL;
+centerMapOnCoords(userCoords, targetZoom, false);
+autoCenterOnStartupPending = false;
+}
+}
+
+if (compassAllowed) {
+enableCompassHeadingListener();
+requestCompassPermissionSilently(false);
+bindSilentCompassGestureRenewal();
+}
+
+return { gpsAllowed, compassAllowed };
+}
+
+let autoCenterOnStartupPending = false;
+
 function markStartupPermissionsSeen() {
 try {
 localStorage.setItem(PERMISSIONS_PROMPT_KEY, "1");
@@ -7112,10 +7381,10 @@ if (modal) modal.classList.add("hidden");
 function handleGpsSuccessPosition(pos, gpsStatus, closeModalAfter = false) {
 const t = getActiveDict();
 const newCoords = [pos.coords.latitude, pos.coords.longitude];
+setGpsAuthorizedStored(true);
 updateHeadingFromPosition(pos, newCoords);
 userCoords = newCoords;
 refreshMapPoiRangeVisibility();
-if (weatherLocationLabelIsMissing()) void updateWeatherLocationName(userCoords[0], userCoords[1]);
 refreshWeatherForGps();
 
 if (gpsStatus) {
@@ -7139,9 +7408,7 @@ setTimeout(dismissStartupPermissions, 300);
 }
 
 function requestStartupPermissions() {
-if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-DeviceOrientationEvent.requestPermission().catch(() => {});
-}
+requestCompassPermissionSilently(true);
 markStartupPermissionsSeen();
 updateNetworkStatusUI();
 setTimeout(dismissStartupPermissions, 300);
@@ -7174,6 +7441,7 @@ startWatchingUserLocation();
 },
 (err2) => {
 const code = err2?.code || err?.code || 0;
+if (code === 1) setGpsAuthorizedStored(false);
 if (gpsStatus) {
 gpsStatus.textContent = `${t.gpsDenied} (${code})`;
 gpsStatus.className = "text-xs font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800";
@@ -7941,8 +8209,11 @@ renderRiderDeparturesUI();
 renderRiderAlertsUI(false);
 requestOwnerNotificationPermissionIfNeeded(false);
 startOwnerAlertsPolling();
+await checkStoredPermissionsAndAutoActivate({ centerMap: true, hideModal: true });
 } else {
 restoreSessionAlertFlags();
+autoCenterOnStartupPending = true;
+await checkStoredPermissionsAndAutoActivate({ centerMap: true, hideModal: true });
 startWatchingUserLocation();
 }
 startFirebaseLocationTrackingServices();
@@ -8654,40 +8925,27 @@ applyGpxStartMarkerScale();
 }
 
 function getGpxCrossingLanguage() {
-const lang = String(currentLang || "it").toLowerCase();
-return lang.startsWith("en") ? "en" : "it";
+const lang = String(currentLang || "it").toLowerCase().split("-")[0];
+return Object.prototype.hasOwnProperty.call(I18N, lang) ? lang : "it";
 }
 
 function getGpxCrossingStrings() {
-if (getGpxCrossingLanguage() === "en") {
+const t = getActiveDict();
+const formatMeters = (template, meters) => String(template || "").replace("{m}", String(meters));
 return {
-title: (meters) => `Junction in ${meters} m`,
-straight: "Keep straight",
-right: "Turn right",
-left: "Turn left",
-uturn: "U-turn · Turn back",
-speechPrefix: (meters) => `In ${meters} meters`,
+title: (meters) => formatMeters(t.crossingTitle || "Incrocio tra {m} m", meters),
+straight: t.crossingStraight || "Prosegui dritto",
+right: t.crossingRight || "Gira a destra",
+left: t.crossingLeft || "Gira a sinistra",
+uturn: t.crossingUturn || "Inversione · Torna indietro",
+speechPrefix: (meters) => formatMeters(t.crossingSpeechPrefix || "Tra {m} metri", meters),
 speechAction: {
-straight: "keep straight",
-right: "turn right",
-left: "turn left",
-uturn: "make a U-turn, turn back"
-}
-};
-}
-return {
-title: (meters) => `Incrocio tra ${meters} m`,
-straight: "Prosegui dritto",
-right: "Gira a destra",
-left: "Gira a sinistra",
-uturn: "Inversione · Torna indietro",
-speechPrefix: (meters) => `Tra ${meters} metri`,
-speechAction: {
-straight: "prosegui dritto",
-right: "gira a destra",
-left: "gira a sinistra",
-uturn: "fai inversione, torna indietro"
-}
+straight: t.crossingSpeechStraight || "prosegui dritto",
+right: t.crossingSpeechRight || "gira a destra",
+left: t.crossingSpeechLeft || "gira a sinistra",
+uturn: t.crossingSpeechUturn || "fai inversione, torna indietro"
+},
+speechLang: t.speechLang || "it-IT"
 };
 }
 
@@ -8735,7 +8993,14 @@ iconEl.innerHTML = getGpxCrossingAlertArrowSvg(pass.maneuver);
 banner.style.borderColor = getGpxCrossingAlertColor(pass.maneuver);
 banner.classList.remove("hidden");
 banner.setAttribute("aria-label", `${titleEl.textContent} · ${action}`);
-gpxCrossingAlertActive = { passId: pass.id, eventId: event.id, distance: pass.distance };
+gpxCrossingAlertActive = {
+passId: pass.id,
+eventId: event.id,
+distance: pass.distance,
+event,
+pass,
+distanceMeters: rounded
+};
 clearTimeout(gpxCrossingAlertHideTimer);
 gpxCrossingAlertHideTimer = setTimeout(hideGpxCrossingAlertBanner, 10000);
 }
@@ -8782,11 +9047,13 @@ if (!synth || typeof window.SpeechSynthesisUtterance !== "function") return;
 const strings = getGpxCrossingStrings();
 const rounded = Math.max(0, Math.round(distanceMeters));
 const action = strings.speechAction[pass.maneuver] || strings.speechAction.straight;
-const text = `${strings.speechPrefix(rounded)}, ${action}.`;
+const sep = getGpxCrossingLanguage() === "zh" ? "，" : ", ";
+const endPunct = getGpxCrossingLanguage() === "zh" ? "。" : ".";
+const text = `${strings.speechPrefix(rounded)}${sep}${action}${endPunct}`;
 try {
 synth.cancel();
 const utterance = new SpeechSynthesisUtterance(text);
-utterance.lang = getGpxCrossingLanguage() === "en" ? "en-US" : "it-IT";
+utterance.lang = strings.speechLang || "it-IT";
 utterance.rate = 0.95;
 utterance.pitch = 1;
 utterance.volume = 0.9;
@@ -8804,6 +9071,10 @@ if (gpxCrossingAlertActive) {
 if (progress > gpxCrossingAlertActive.distance + 4) {
 hideGpxCrossingAlertBanner();
 } else {
+const liveRem = Math.max(0, gpxCrossingAlertActive.distance - progress);
+if (gpxCrossingAlertActive.event && gpxCrossingAlertActive.pass) {
+showGpxCrossingAlert(gpxCrossingAlertActive.event, gpxCrossingAlertActive.pass, liveRem);
+}
 return;
 }
 }
@@ -8813,8 +9084,8 @@ data.events.forEach((event) => {
 event.passes.forEach((pass) => {
 if (gpxCrossingAlertTriggeredPassIds.has(pass.id)) return;
 const remaining = pass.distance - progress;
-if (remaining < -10 || remaining > 40) return;
-if (haversineMeters(userCoords, [event.lat, event.lng]) > 70) return;
+if (remaining > 20 || remaining < -8) return;
+if (haversineMeters(userCoords, [event.lat, event.lng]) > 45) return;
 const score = Math.abs(remaining);
 if (!best || score < best.score) best = { event, pass, remaining, score };
 });
@@ -9279,25 +9550,38 @@ if (!("geolocation" in navigator)) return;
 
 const onPos = (pos) => {
 const newCoords = [pos.coords.latitude, pos.coords.longitude];
+setGpsAuthorizedStored(true);
 updateHeadingFromPosition(pos, newCoords);
 userCoords = newCoords;
 refreshMapPoiRangeVisibility();
-if (weatherLocationLabelIsMissing()) void updateWeatherLocationName(userCoords[0], userCoords[1]);
 refreshWeatherForGps();
 renderUserPositionMarker(userCoords, pos.coords.accuracy);
 renderPoiList();
 updateRouteProgressMetrics();
 maybePublishMovementToFirebase(newCoords);
-if (liveNavActive && followUserCenter && map) {
+if (map) {
+if (autoCenterOnStartupPending) {
+autoCenterOnStartupPending = false;
+const targetZoom = !navigator.onLine ? Math.min(NAV_ZOOM_LEVEL, OFFLINE_TILE_MAX_ZOOM) : NAV_ZOOM_LEVEL;
+centerMapOnCoords(userCoords, targetZoom, false);
+} else if (liveNavActive && followUserCenter) {
 centerMapOnCoords(userCoords, NAV_ZOOM_LEVEL, false);
 applyMapHeadingRotation(currentHeadingDeg, true);
+}
+}
+};
+
+const onGeoErr = (err) => {
+if (err && err.code === 1) {
+setGpsAuthorizedStored(false);
 }
 };
 
 navigator.geolocation.getCurrentPosition(
 onPos,
-() => {
-navigator.geolocation.getCurrentPosition(onPos, () => {}, {
+(err) => {
+onGeoErr(err);
+navigator.geolocation.getCurrentPosition(onPos, onGeoErr, {
 enableHighAccuracy: false,
 timeout: 12000,
 maximumAge: 15000
@@ -9309,7 +9593,7 @@ maximumAge: 15000
 if (watchId !== null) return;
 watchId = navigator.geolocation.watchPosition(
 onPos,
-() => {},
+onGeoErr,
 { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
 );
 }
@@ -9328,10 +9612,7 @@ clearTimeout(followPauseTimer);
 hasInitialNavZoomed = false;
 ensureGpxCrossingAudio();
 resetGpxCrossingAlertSystem();
-if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-DeviceOrientationEvent.requestPermission().catch(() => {});
-}
-enableCompassHeadingListener();
+requestCompassPermissionSilently(true);
 
 banner.classList.remove("hidden");
 const routeLabel = activeRoute ? getLocalizedRouteField(activeRoute, "name") : (t.selectTourOption || "Seleziona tour");
@@ -9369,10 +9650,7 @@ const t = getActiveDict();
 if (!map) return;
 followUserCenter = true;
 clearTimeout(followPauseTimer);
-if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-DeviceOrientationEvent.requestPermission().catch(() => {});
-}
-enableCompassHeadingListener();
+requestCompassPermissionSilently(true);
 const activeRoute = activeRouteId ? getRouteById(activeRouteId) : null;
 const savedBounds = loadStoredOfflineBounds();
 const cachedCenter = savedBounds && Array.isArray(savedBounds.center) ? savedBounds.center : null;
@@ -11500,9 +11778,10 @@ window.addEventListener("pageshow", publishLocationOnResume);
 
 window.addEventListener("DOMContentLoaded", async () => {
 const modal = document.getElementById("startup-permissions-modal");
-if (modal && localStorage.getItem(PERMISSIONS_PROMPT_KEY) === "1") {
+if (modal && (localStorage.getItem(PERMISSIONS_PROMPT_KEY) === "1" || isGpsAuthorizedStored())) {
 modal.classList.add("hidden");
 }
+await checkStoredPermissionsAndAutoActivate({ centerMap: true, hideModal: true });
 applyThemeMode(currentThemeMode);
 const layerSel = document.getElementById("map-layer-select");
 if (layerSel) layerSel.value = currentMapLayerKey;
