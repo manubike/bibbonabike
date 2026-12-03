@@ -6052,26 +6052,22 @@ if (requestId === weatherLocationRequestSeq) weatherLocationAbortController = nu
 function refreshWeatherForGps() {
 if (!isValidLatLngPair(userCoords)) return;
 saveLastGpsCoords(userCoords);
-if (weatherLocationLabelIsMissing()) void updateWeatherLocationName(userCoords[0], userCoords[1]);
-if (lastWeatherCoords && haversineMeters(lastWeatherCoords, userCoords) < 2000) return;
+void updateWeatherLocationName(userCoords[0], userCoords[1]);
 fetchTrailWeather(true);
 }
 
 async function fetchTrailWeather(forceRefresh = false) {
 const t = getActiveDict();
+if (!isValidLatLngPair(userCoords)) {
+setWeatherLocationLabel(null);
+return;
+}
 try {
 const cachedRaw = localStorage.getItem(WEATHER_CACHE_KEY);
 if (cachedRaw) {
 const cached = JSON.parse(cachedRaw);
-if (cached && cached.data) {
+if (cached && cached.data && cached.coords && isValidLatLngPair(cached.coords) && haversineMeters(cached.coords, userCoords) < 2000) {
 renderWeatherData(cached.data);
-const cachedWeatherCoords = isValidLatLngPair(userCoords)
-? userCoords
-: (cached.coords && isValidLatLngPair(cached.coords) ? cached.coords : loadLastGpsCoords());
-if (cachedWeatherCoords && weatherLocationLabelIsMissing()) {
-lastWeatherCoords = [...cachedWeatherCoords];
-void updateWeatherLocationName(cachedWeatherCoords[0], cachedWeatherCoords[1]);
-}
 if (!forceRefresh && Date.now() - cached.ts < 15 * 60 * 1000) {
 return;
 }
@@ -6087,13 +6083,8 @@ descEl.textContent = t.weatherOffline;
 return;
 }
 
-const liveWeatherCoords = isValidLatLngPair(userCoords) ? userCoords : null;
-const weatherCoords = liveWeatherCoords || loadLastGpsCoords();
-if (!weatherCoords) {
-    return;
-}
-const lat = weatherCoords[0];
-const lon = weatherCoords[1];
+const lat = userCoords[0];
+const lon = userCoords[1];
 lastWeatherCoords = [lat, lon];
 void updateWeatherLocationName(lat, lon);
 const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,weather_code,wind_speed_10m&hourly=precipitation_probability&forecast_days=1&timezone=Europe%2FRome`;
