@@ -12,8 +12,8 @@
 <meta name="theme-color" content="#141413" />
 <link rel="apple-touch-icon" href="./logo.png" />
 <title>Toscana Bike Tour — Tour & Assistenza</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
 html, body {
@@ -6210,7 +6210,7 @@ let timeoutId = null;
 try {
 const controller = new AbortController();
 timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-const resp = await fetch(getFirebaseEndpoint(subPath) + "?ts=" + Date.now(), { cache: "no-store", signal: controller.signal });
+const resp = await fetch(workerDbUrl(subPath) + "&ts=" + Date.now(), { cache: "no-store", headers: workerDbHeaders(), signal: controller.signal });
 clearTimeout(timeoutId);
 timeoutId = null;
 if (!resp.ok) {
@@ -6250,6 +6250,49 @@ updateLocalizationFirebaseDiag("Errore rete", false);
 return { ok: false, data: null, status: 0, error: lastError };
 }
 
+function workerDbUrl(subPath) {
+return `${WORKER_API_BASE}/api/db?path=${encodeURIComponent(subPath)}`;
+}
+
+function workerDbHeaders(extra = {}) {
+const bearer = activeManagerToken || activeSessionClientCode || "";
+return bearer ? { ...extra, Authorization: `Bearer ${bearer}` } : { ...extra };
+}
+
+function readDeviceTokenEntry() {
+try { return JSON.parse(localStorage.getItem("magona_device_token_v1") || "null"); } catch (e) { return null; }
+}
+
+function deviceIdFromSubPath(subPath) {
+const m = String(subPath || "").match(/^users_locations\/(DEV_[A-Za-z0-9]+)$/);
+return m ? m[1] : null;
+}
+
+function deviceTokenHeader(subPath) {
+const id = deviceIdFromSubPath(subPath);
+const saved = id ? readDeviceTokenEntry() : null;
+return saved && saved.id === id && saved.token ? { "X-Device-Token": saved.token } : {};
+}
+
+async function ensureDeviceToken(subPath) {
+const id = deviceIdFromSubPath(subPath);
+if (!id) return;
+const saved = readDeviceTokenEntry();
+if (saved && saved.id === id && saved.token) return;
+try {
+const resp = await fetch(`${WORKER_API_BASE}/api/device/register`, {
+method: "POST",
+headers: { "Content-Type": "application/json" },
+body: JSON.stringify({ deviceId: id })
+});
+if (!resp.ok) return;
+const data = await resp.json();
+if (data && data.token) {
+localStorage.setItem("magona_device_token_v1", JSON.stringify({ id, token: data.token }));
+}
+} catch (e) {}
+}
+
 async function cloudReadJson(subPath) {
 const result = await cloudReadJsonResult(subPath);
 return result.ok ? result.data : null;
@@ -6278,9 +6321,10 @@ let timeoutId = null;
 try {
 const controller = new AbortController();
 timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-const resp = await fetch(getFirebaseEndpoint(subPath), {
+await ensureDeviceToken(subPath);
+const resp = await fetch(workerDbUrl(subPath), {
 method: "PUT",
-headers: { "Content-Type": "application/json" },
+headers: workerDbHeaders({ "Content-Type": "application/json", ...deviceTokenHeader(subPath) }),
 body: JSON.stringify(payload),
 signal: controller.signal
 });
@@ -6325,13 +6369,14 @@ return false;
 async function cloudDeleteJson(subPath) {
 if (!isFirebaseConfigured() || !navigator.onLine) return false;
 try {
-const resp = await fetch(getFirebaseEndpoint(subPath), {
-method: "DELETE"
+const resp = await fetch(workerDbUrl(subPath), {
+method: "DELETE",
+headers: workerDbHeaders(deviceTokenHeader(subPath))
 });
 if (resp.ok) return true;
-const fallbackResp = await fetch(getFirebaseEndpoint(subPath), {
+const fallbackResp = await fetch(workerDbUrl(subPath), {
 method: "PUT",
-headers: { "Content-Type": "application/json" },
+headers: workerDbHeaders({ "Content-Type": "application/json", ...deviceTokenHeader(subPath) }),
 body: "null"
 });
 return fallbackResp.ok;
@@ -7508,7 +7553,7 @@ errEl.classList.add("hidden");
 if (payload.role === "super") {
 isSuperManager = true;
 isManagerUser = true;
-activeManagerToken = payload.token || val;
+activeManagerToken = payload.token || "";
 activeManagerId = payload.managerId || SUPER_MANAGER_ID;
 activeManagerName = payload.managerName || SUPER_MANAGER_NAME;
 activeSessionClientCode = "SUPER-GESTORE";
@@ -7533,7 +7578,7 @@ return;
 if (payload.role === "partner") {
 isSuperManager = false;
 isManagerUser = true;
-activeManagerToken = payload.token || val;
+activeManagerToken = payload.token || "";
 activeManagerId = String(payload.managerId || localStorage.getItem(SESSION_MANAGER_ID_KEY) || payload.id || "").trim().toLowerCase();
 activeManagerName = String(payload.managerName || localStorage.getItem(SESSION_MANAGER_NAME_KEY) || payload.name || "").trim();
 activeSessionClientCode = "GESTORE";
