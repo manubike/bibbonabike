@@ -7003,6 +7003,9 @@ setTimeout(dismissStartupPermissions, 300);
 }
 
 function requestStartupPermissions() {
+if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+DeviceOrientationEvent.requestPermission().catch(() => {});
+}
 markStartupPermissionsSeen();
 updateNetworkStatusUI();
 setTimeout(dismissStartupPermissions, 300);
@@ -10175,6 +10178,8 @@ onFallbackError(e);
 
 function isExcludedFromLocalizationMap(u) {
 if (!u || typeof u !== "object") return true;
+const anonId = String(u.userId || u.clientCode || "").trim().toUpperCase();
+if (anonId.startsWith("DEV_")) return true;
 const role = String(u.role || "").trim().toLowerCase();
 // Escludere solo account di sistema/gestione: i rider/clienti devono restare visibili
 // anche quando sono in officina/struttura (vicino alla base) durante la consegna bici.
