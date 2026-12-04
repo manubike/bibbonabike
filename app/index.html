@@ -8469,6 +8469,32 @@ rotationActiveState = true;
 startSmoothRotationLoop();
 }
 
+const leafletMousePositionOriginal = L.DomEvent.getMousePosition;
+function getRotatorMatrixValues(el) {
+const m = (getComputedStyle(el).transform || "").match(/^matrix\(([^)]+)\)$/);
+if (!m) return null;
+const v = m[1].split(",").map(Number);
+return v.length === 6 && v.every((x) => Number.isFinite(x)) ? v : null;
+}
+L.DomEvent.getMousePosition = function (e, container) {
+const rotator = document.getElementById("map-rotator");
+if (!container || !rotator || !rotator.classList.contains("heading-up-active") || !rotator.contains(container)) {
+return leafletMousePositionOriginal.call(this, e, container);
+}
+const mat = getRotatorMatrixValues(rotator);
+if (!mat) return leafletMousePositionOriginal.call(this, e, container);
+const a = mat[0], b = mat[1], c = mat[2], d = mat[3];
+const det = a * d - b * c;
+if (!det) return leafletMousePositionOriginal.call(this, e, container);
+const rect = container.getBoundingClientRect();
+const vx = e.clientX - (rect.left + rect.width / 2);
+const vy = e.clientY - (rect.top + rect.height / 2);
+return new L.Point(
+container.offsetWidth / 2 + (d * vx - c * vy) / det,
+container.offsetHeight / 2 + (-b * vx + a * vy) / det
+);
+};
+
 function enableCompassHeadingListener() {
 if (compassListenerAttached || typeof window === "undefined") return;
 compassListenerAttached = true;
@@ -8480,7 +8506,7 @@ if (Date.now() - lastGpsFixTs < 3500) return;
 let heading = null;
 if (typeof ev.webkitCompassHeading === "number" && !Number.isNaN(ev.webkitCompassHeading)) {
 heading = ev.webkitCompassHeading;
-} else if (typeof ev.alpha === "number" && !Number.isNaN(ev.alpha)) {
+} else if (ev.absolute !== false && typeof ev.alpha === "number" && !Number.isNaN(ev.alpha)) {
 heading = (360 - ev.alpha) % 360;
 }
 
@@ -9578,6 +9604,7 @@ applyMapHeadingRotation(currentHeadingDeg, true);
 
 function followUserCenterSmooth() {
 if (!map || !isValidLatLngPair(userCoords)) return;
+if (map._animatingZoom || (map.touchZoom && map.touchZoom._zooming)) return;
 if (map.getZoom() < NAV_ZOOM_LEVEL) {
 centerMapOnCoords(userCoords, NAV_ZOOM_LEVEL, false);
 return;
