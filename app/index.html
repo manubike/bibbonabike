@@ -10444,7 +10444,7 @@ prevEle = ele;
 });
 
 return {
-coords: simplifyCoords(rawCoords, 600),
+coords: rawCoords.map((pt) => [+pt[0].toFixed(6), +pt[1].toFixed(6)]),
 originalCount: rawCoords.length,
 distanceKm: +(totalMeters / 1000).toFixed(1),
 elevationGainM: Math.round(elevGain)
