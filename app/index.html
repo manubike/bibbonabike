@@ -4520,9 +4520,10 @@ syncOsmFountainVisibleMarkers();
 function syncOsmFountainVisibleMarkers() {
 if (!map || !osmFountainsLayer) return;
 const viewport = map.getBounds().pad(OSM_FOUNTAINS_VIEWPORT_PADDING);
+const refCoords = isValidLatLngPair(userCoords) ? userCoords : [map.getCenter().lat, map.getCenter().lng];
 osmFountainMarkers.forEach((marker) => {
 const latlng = marker.getLatLng();
-const visible = isWithinMapPoiRadius([latlng.lat, latlng.lng]) && viewport.contains(latlng);
+const visible = haversineMeters(refCoords, [latlng.lat, latlng.lng]) <= 10000 && viewport.contains(latlng);
 const attached = osmFountainsLayer.hasLayer(marker);
 if (visible && !attached) {
 marker.addTo(osmFountainsLayer);
