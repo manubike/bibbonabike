@@ -9591,7 +9591,7 @@ const speed = pos?.coords?.speed;
 if (typeof sensorHeading === "number" && !Number.isNaN(sensorHeading) && (speed === null || speed > 0.4)) {
 currentHeadingDeg = sensorHeading;
 lastGpsFixTs = Date.now();
-} else if (prevGpsCoords && haversineMeters(prevGpsCoords, newCoords) >= 1.5) {
+} else if (typeof speed === "number" && speed > 0.4 && prevGpsCoords && haversineMeters(prevGpsCoords, newCoords) >= 1.5) {
 currentHeadingDeg = computeBearingDegrees(prevGpsCoords, newCoords);
 lastGpsFixTs = Date.now();
 }
