@@ -9038,6 +9038,17 @@ gpxCrossingAlertAudioCtx = null;
 return gpxCrossingAlertAudioCtx;
 }
 
+function unlockGpxCrossingSpeech() {
+const synth = window.speechSynthesis;
+if (!synth || typeof window.SpeechSynthesisUtterance !== "function") return;
+try {
+const warmUp = new SpeechSynthesisUtterance("");
+warmUp.volume = 0;
+synth.speak(warmUp);
+synth.resume();
+} catch (e) {}
+}
+
 function playGpxCrossingBeeps() {
 const ctx = ensureGpxCrossingAudio();
 if (!ctx) return;
@@ -9068,7 +9079,9 @@ const endPunct = getGpxCrossingLanguage() === "zh" ? "。" : ".";
 const text = `${strings.speechPrefix(rounded)}${sep}${action}${endPunct}`;
 try {
 synth.cancel();
+synth.resume();
 const utterance = new SpeechSynthesisUtterance(text);
+window.gpxCrossingSpeechUtterance = utterance;
 utterance.lang = strings.speechLang || "it-IT";
 utterance.rate = 0.95;
 utterance.pitch = 1;
@@ -9563,6 +9576,15 @@ applyMapHeadingRotation(currentHeadingDeg, true);
 }
 }
 
+function followUserCenterSmooth() {
+if (!map || !isValidLatLngPair(userCoords)) return;
+if (map.getZoom() < NAV_ZOOM_LEVEL) {
+centerMapOnCoords(userCoords, NAV_ZOOM_LEVEL, false);
+return;
+}
+map.panTo(userCoords, { animate: true, duration: 1, easeLinearity: 1 });
+}
+
 function startWatchingUserLocation() {
 if (!("geolocation" in navigator)) return;
 
@@ -9583,7 +9605,7 @@ autoCenterOnStartupPending = false;
 const targetZoom = !navigator.onLine ? Math.min(NAV_ZOOM_LEVEL, OFFLINE_TILE_MAX_ZOOM) : NAV_ZOOM_LEVEL;
 centerMapOnCoords(userCoords, targetZoom, false);
 } else if (liveNavActive && followUserCenter) {
-centerMapOnCoords(userCoords, NAV_ZOOM_LEVEL, false);
+followUserCenterSmooth();
 applyMapHeadingRotation(currentHeadingDeg, true);
 }
 }
@@ -9630,6 +9652,7 @@ clearTimeout(followPauseTimer);
 hasInitialNavZoomed = false;
 ensureGpxCrossingAudio();
 resetGpxCrossingAlertSystem();
+unlockGpxCrossingSpeech();
 requestCompassPermissionSilently(true);
 
 banner.classList.remove("hidden");
