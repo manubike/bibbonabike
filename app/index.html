@@ -9584,14 +9584,15 @@ userAccuracyCircle.setRadius(Math.min(accuracy, 80));
 }
 }
 
+const GPS_HEADING_MIN_SPEED_MS = 1.5;
 function updateHeadingFromPosition(pos, newCoords) {
 const sensorHeading = pos?.coords?.heading;
 const speed = pos?.coords?.speed;
 
-if (typeof sensorHeading === "number" && !Number.isNaN(sensorHeading) && (speed === null || speed > 0.4)) {
+if (typeof sensorHeading === "number" && !Number.isNaN(sensorHeading) && (speed === null || speed > GPS_HEADING_MIN_SPEED_MS)) {
 currentHeadingDeg = sensorHeading;
 lastGpsFixTs = Date.now();
-} else if (typeof speed === "number" && speed > 0.4 && prevGpsCoords && haversineMeters(prevGpsCoords, newCoords) >= 1.5) {
+} else if (typeof speed === "number" && speed > GPS_HEADING_MIN_SPEED_MS && prevGpsCoords && haversineMeters(prevGpsCoords, newCoords) >= 1.5) {
 currentHeadingDeg = computeBearingDegrees(prevGpsCoords, newCoords);
 lastGpsFixTs = Date.now();
 }
